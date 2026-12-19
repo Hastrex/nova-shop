@@ -100,7 +100,7 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
   const bySku = db.prepare('SELECT id FROM products WHERE supplier_id = ? AND supplier_sku = ?');
   let added = 0; let updated = 0; let skipped = 0; const errors = [];
 
-  const DESC = 'Изготавливается специально для вас после заказа. Печать высокого качества, производство 2–5 рабочих дней.';
+  const DESC = 'Izgatavots speciāli jums pēc pasūtījuma. Augstas kvalitātes druka, ražošana 2–5 darba dienas.';
   const variantLabel = (v, productName) => {
     const parts = [v.color, v.size].filter(Boolean);
     if (parts.length) return parts.join(' / ');

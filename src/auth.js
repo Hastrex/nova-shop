@@ -50,7 +50,7 @@ function csrf(req, res, next) {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const sent = (req.body && req.body._csrf) || req.get('x-csrf-token');
     if (!sent || sent !== req.cookies.csrf) {
-      return res.status(403).render('error', { title: 'Сессия устарела', message: 'Обновите страницу и попробуйте ещё раз.' });
+      return res.status(403).render('error', { title: 'Sesija ir novecojusi', message: 'Atsvaidziniet lapu un mēģiniet vēlreiz.' });
     }
   }
   next();
@@ -63,7 +63,7 @@ function requireUser(req, res, next) {
 
 function requireAdmin(req, res, next) {
   if (!req.user) return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
-  if (req.user.role !== 'admin') return res.status(403).render('error', { title: 'Нет доступа', message: 'Этот раздел только для администраторов.' });
+  if (req.user.role !== 'admin') return res.status(403).render('error', { title: 'Nav piekļuves', message: 'Šī sadaļa ir pieejama tikai administratoriem.' });
   next();
 }
 

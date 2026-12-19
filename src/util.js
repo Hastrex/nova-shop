@@ -4,6 +4,8 @@ const translit = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
   н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch',
   ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  // латышские буквы
+  ā: 'a', č: 'c', ē: 'e', ģ: 'g', ī: 'i', ķ: 'k', ļ: 'l', ņ: 'n', š: 's', ū: 'u', ž: 'z',
 };
 
 function slugify(str) {
@@ -98,4 +100,14 @@ function isSafeUrl(u) {
   }
 }
 
-module.exports = { slugify, uniqueSlug, money, toCents, orderNumber, STATUS_LABELS, parseCSV, isSafeUrl };
+const STATUS_LV = {
+  pending: 'Gaida apmaksu',
+  paid: 'Apmaksāts',
+  processing: 'Tiek sagatavots',
+  shipped: 'Nosūtīts',
+  delivered: 'Piegādāts',
+  cancelled: 'Atcelts',
+  refunded: 'Atmaksāts',
+};
+
+module.exports = { STATUS_LV, slugify, uniqueSlug, money, toCents, orderNumber, STATUS_LABELS, parseCSV, isSafeUrl };

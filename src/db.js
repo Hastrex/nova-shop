@@ -136,16 +136,16 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)')
 
 const DEFAULT_SETTINGS = {
   store_name: 'NOVA',
-  store_tagline: 'Вещи, которые делают жизнь проще',
+  store_tagline: 'Lietas, kas padara dzīvi vieglāku',
   currency: 'EUR',
-  locale: 'ru-RU',
+  locale: 'lv-LV',
   default_markup: '2.2',
   free_shipping_from: '4900',
   shipping_price: '490',
   support_email: 'support@example.com',
-  company_info: 'ООО «Ваша компания», рег. № 0000000000, адрес: ...',
+  company_info: 'SIA «Jūsu uzņēmums», reģ. Nr. 40000000000, adrese: ...',
   allow_cod: '0',
-  announcement: 'Бесплатная доставка от 49 € · Возврат 14 дней',
+  announcement: 'Bezmaksas piegāde no 49 € · Atgriešana 14 dienu laikā',
 };
 
 const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');
@@ -153,6 +153,17 @@ const setSettingStmt = db.prepare('INSERT INTO settings(key, value) VALUES(?, ?)
 
 for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
   if (!getSetting.get(k)) setSettingStmt.run(k, v);
+}
+// Переход витрины на латышский: заменяем прежние русские значения по умолчанию
+const OLD_RU = {
+  locale: 'ru-RU',
+  store_tagline: 'Вещи, которые делают жизнь проще',
+  company_info: 'ООО «Ваша компания», рег. № 0000000000, адрес: ...',
+  announcement: 'Бесплатная доставка от 49 € · Возврат 14 дней',
+};
+for (const [k, old] of Object.entries(OLD_RU)) {
+  const row = getSetting.get(k);
+  if (row && row.value === old) setSettingStmt.run(k, DEFAULT_SETTINGS[k]);
 }
 
 function settings() {

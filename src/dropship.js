@@ -1,6 +1,6 @@
 const { db, settings } = require('./db');
 const { sendMail } = require('./mailer');
-const { money, STATUS_LABELS } = require('./util');
+const { money, STATUS_LABELS, STATUS_LV } = require('./util');
 const printful = require('./printful');
 
 /**
@@ -66,8 +66,8 @@ async function forwardOrder(orderId) {
         response = `HTTP ${r.status}: ${body}`;
       } else if (supplier && supplier.method === 'email' && supplier.email) {
         const lines = list.map((i) => `• ${i.supplier_sku || '—'} — ${i.title} × ${i.qty}`).join('\n');
-        const text = `Новый заказ ${order.number}\n\nТовары:\n${lines}\n\nДоставка:\n${order.name}\n${order.address}\n${order.zip} ${order.city}, ${order.country}\nТел.: ${order.phone || '—'}\n\nПожалуйста, пришлите трек-номер в ответ на это письмо.`;
-        const r = await sendMail({ to: supplier.email, subject: `Заказ ${order.number}`, text });
+        const text = `Jauns pasūtījums / New order ${order.number}\n\nPreces / Items:\n${lines}\n\nPiegāde / Ship to:\n${order.name}\n${order.address}\n${order.zip} ${order.city}, ${order.country}${order.country_code ? ` (${order.country_code})` : ''}\nTālr. / Phone: ${order.phone || '—'}\n\nLūdzu, atbildot uz šo e-pastu, atsūtiet izsekošanas numuru.\nPlease reply with the tracking number.`;
+        const r = await sendMail({ to: supplier.email, subject: `Pasūtījums / Order ${order.number}`, text });
         status = r.skipped ? 'manual' : 'sent';
         response = r.skipped ? 'SMTP не настроен — письмо не отправлено.' : `Письмо отправлено на ${supplier.email}`;
       }
@@ -88,11 +88,11 @@ async function notifyCustomer(orderId) {
   if (!order) return;
   const s = settings();
   const base = process.env.BASE_URL || '';
-  let text = `Здравствуйте, ${order.name}!\n\nСтатус заказа ${order.number}: ${STATUS_LABELS[order.status] || order.status}.\nСумма: ${money(order.total_cents, order.currency, s.locale)}`;
-  if (order.tracking_number) text += `\nТрек-номер: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
-  text += `\n\nОтследить заказ: ${base}/account\n\n${s.store_name}`;
+  let text = `Labdien, ${order.name}!\n\nPasūtījuma ${order.number} statuss: ${STATUS_LV[order.status] || order.status}.\nSumma: ${money(order.total_cents, order.currency, s.locale)}`;
+  if (order.tracking_number) text += `\nIzsekošanas numurs: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
+  text += `\n\nSekot pasūtījumam: ${base}/account\n\nAr cieņu,\n${s.store_name}`;
   try {
-    await sendMail({ to: order.email, subject: `${s.store_name}: заказ ${order.number} — ${STATUS_LABELS[order.status]}`, text });
+    await sendMail({ to: order.email, subject: `${s.store_name}: pasūtījums ${order.number} — ${STATUS_LV[order.status]}`, text });
   } catch (e) {
     console.error('Ошибка отправки письма:', e.message);
   }

@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 const { settings } = require('./src/db');
 const { seed } = require('./src/seed');
 const { loadUser, csrf } = require('./src/auth');
-const { money, STATUS_LABELS } = require('./src/util');
+const { money, STATUS_LABELS, STATUS_LV } = require('./src/util');
 
 seed();
 if (require('./src/printful').enabled()) require('./src/printful').ensureSupplier();
@@ -52,6 +52,7 @@ app.use((req, res, next) => {
   res.locals.v = ASSET_V;
   res.locals.fmt = (c) => money(c, s.currency, s.locale);
   res.locals.STATUS = STATUS_LABELS;
+  res.locals.STATUS_LV = STATUS_LV;
   res.locals.path = req.path;
   res.locals.title = '';
   next();
@@ -64,11 +65,11 @@ app.use('/account', require('./routes/account'));
 app.use('/admin', require('./routes/admin'));
 app.use('/', require('./routes/shop'));
 
-app.use((req, res) => res.status(404).render('error', { title: 'Страница не найдена', message: 'Возможно, она была перемещена или удалена.' }));
+app.use((req, res) => res.status(404).render('error', { title: 'Lapa nav atrasta', message: 'Iespējams, tā ir pārvietota vai dzēsta.' }));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).render('error', { title: 'Что-то пошло не так', message: 'Мы уже разбираемся. Попробуйте ещё раз чуть позже.' });
+  res.status(500).render('error', { title: 'Kaut kas nogāja greizi', message: 'Mēs jau to risinām. Lūdzu, mēģiniet vēlreiz mazliet vēlāk.' });
 });
 
 const port = Number(process.env.PORT || 3000);

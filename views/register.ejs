@@ -2,25 +2,25 @@
 <div class="container">
   <div class="auth">
     <div class="auth-art">
-      <h2>Присоединяйтесь к <%= s.store_name %></h2>
-      <ul><li>Отслеживание заказов в реальном времени</li><li>Сохранённый адрес доставки</li><li>Закрытые распродажи для участников</li></ul>
+      <h2>Pievienojieties <%= s.store_name %></h2>
+      <ul><li>Pasūtījumu izsekošana reāllaikā</li><li>Saglabāta piegādes adrese</li><li>Slēgtas izpārdošanas dalībniekiem</li></ul>
     </div>
     <div class="auth-form">
-      <h1>Регистрация</h1>
-      <p class="sub">Это займёт меньше минуты</p>
+      <h1>Reģistrācija</h1>
+      <p class="sub">Tas aizņems mazāk nekā minūti</p>
       <form method="post" action="/register" class="form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <% if (error) { %><div class="alert err"><%= error %></div><% } %>
-        <div class="field"><label for="name">Имя</label><input id="name" name="name" required value="<%= form.name || '' %>" autocomplete="name"></div>
-        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required value="<%= form.email || '' %>" autocomplete="email"></div>
+        <div class="field"><label for="name">Vārds</label><input id="name" name="name" required value="<%= form.name || '' %>" autocomplete="name"></div>
+        <div class="field"><label for="email">E-pasts</label><input id="email" name="email" type="email" required value="<%= form.email || '' %>" autocomplete="email"></div>
         <div class="grid2">
-          <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"></div>
-          <div class="field"><label for="password2">Повторите пароль</label><input id="password2" name="password2" type="password" minlength="8" required autocomplete="new-password"></div>
+          <div class="field"><label for="password">Parole</label><input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"></div>
+          <div class="field"><label for="password2">Atkārtojiet paroli</label><input id="password2" name="password2" type="password" minlength="8" required autocomplete="new-password"></div>
         </div>
-        <label class="check"><input type="checkbox" name="agree" value="1" required> <span>Я согласен с <a href="/page/privacy" target="_blank">политикой конфиденциальности</a></span></label>
-        <button class="btn accent block">Создать аккаунт</button>
+        <label class="check"><input type="checkbox" name="agree" value="1" required> <span>Piekrītu <a href="/page/privacy" target="_blank">privātuma politikai</a></span></label>
+        <button class="btn accent block">Izveidot kontu</button>
       </form>
-      <div class="alt">Уже есть аккаунт? <a href="/login">Войти</a></div>
+      <div class="alt">Jau ir konts? <a href="/login">Pieslēgties</a></div>
     </div>
   </div>
 </div>

@@ -36,11 +36,11 @@
     e.preventDefault();
     const qty = btn.id === 'addBtn' ? Math.max(1, parseInt($('#qty')?.value, 10) || 1) : 1;
     add(Number(btn.dataset.add), qty);
-    toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>Добавлено в корзину</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">Оформить →</a>`);
+    toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>Pievienots grozam</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">Noformēt →</a>`);
     if (btn.classList.contains('quick')) {
       const lbl = btn.querySelector('.lbl');
       const old = lbl.textContent;
-      btn.classList.add('done'); lbl.textContent = 'Добавлено';
+      btn.classList.add('done'); lbl.textContent = 'Pievienots';
       setTimeout(() => { btn.classList.remove('done'); lbl.textContent = old; }, 1600);
     }
   });
@@ -58,7 +58,7 @@
     const fb = $('#freeBar');
     if (fb) {
       fb.hidden = !d.toFree;
-      if (d.toFree) { $('#freeText').innerHTML = `Добавьте ещё <b>${esc(d.toFree)}</b> для бесплатной доставки`; $('#freeFill').style.width = `${d.freePct}%`; }
+      if (d.toFree) { $('#freeText').innerHTML = `Pievienojiet vēl <b>${esc(d.toFree)}</b>, lai piegāde būtu bez maksas`; $('#freeFill').style.width = `${d.freePct}%`; }
     }
   }
 
@@ -73,11 +73,11 @@
     $('#cartLines').innerHTML = d.items.map((i) => `
       <div class="line">
         <a href="/product/${esc(i.slug)}"><img src="${esc(i.image)}" alt=""></a>
-        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a><span class="p">${esc(i.price)} / шт.</span></div>
+        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a><span class="p">${esc(i.price)} / gab.</span></div>
         <div class="r">
-          <div class="qty"><button data-cq="${i.id}" data-d="-1" aria-label="Меньше">−</button><input value="${i.qty}" readonly aria-label="Количество"><button data-cq="${i.id}" data-d="1" aria-label="Больше">+</button></div>
+          <div class="qty"><button data-cq="${i.id}" data-d="-1" aria-label="Mazāk">−</button><input value="${i.qty}" readonly aria-label="Daudzums"><button data-cq="${i.id}" data-d="1" aria-label="Vairāk">+</button></div>
           <b>${esc(i.line)}</b>
-          <button class="rm" data-rm="${i.id}">Удалить</button>
+          <button class="rm" data-rm="${i.id}">Dzēst</button>
         </div>
       </div>`).join('');
     fillSummary(d);
@@ -104,7 +104,7 @@
     $('#cartField').value = JSON.stringify(load());
     $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br><span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
     fillSummary(d);
-    form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = 'Подождите…'; });
+    form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = 'Uzgaidiet…'; });
   }
 
   if ($('[data-clear-cart]')) save([]);
@@ -128,7 +128,7 @@
     add.toggleAttribute('disabled', stock < 1);
     $('#variantName').textContent = b.dataset.label;
     $('#pdpPrice').innerHTML = `<b>${esc(b.dataset.price)}</b>${b.dataset.compare ? `<s>${esc(b.dataset.compare)}</s>` : ''}`;
-    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">В наличии${stock < 10 ? ` — осталось ${stock} шт.` : ''}</span>` : '<span class="status st-cancelled">Нет в наличии</span>';
+    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">Ir noliktavā${stock < 10 ? ` — atlikuši ${stock} gab.` : ''}</span>` : '<span class="status st-cancelled">Nav pieejams</span>';
     const q = $('#qty'); if (q) { q.max = Math.max(1, Math.min(stock, 99)); q.value = Math.min(Number(q.value) || 1, Number(q.max)); }
     if (b.dataset.image) {
       $('#mainImg').src = b.dataset.image;
@@ -151,7 +151,7 @@
     r.readAsText(f);
   });
   $('#burger')?.addEventListener('click', () => $('#nav').classList.toggle('open'));
-  $('#subForm')?.addEventListener('submit', (e) => { e.preventDefault(); e.target.innerHTML = '<p style="color:#d7f25c;font-weight:700;margin:12px 0 0">Спасибо! Вы подписаны ✦</p>'; });
+  $('#subForm')?.addEventListener('submit', (e) => { e.preventDefault(); e.target.innerHTML = '<p style="color:#d7f25c;font-weight:700;margin:12px 0 0">Paldies! Jūs esat pierakstījies ✦</p>'; });
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -40px' });

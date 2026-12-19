@@ -1,50 +1,49 @@
 <%- include('partials/head') %>
 <div class="container">
-  <div class="crumbs"><a href="/">Главная</a>/<span><%= title %></span></div>
+  <div class="crumbs"><a href="/">Sākums</a>/<span><%= title %></span></div>
   <h1 class="page-title" style="margin-bottom:20px"><%= title %></h1>
   <div class="prose">
-    <p class="note">Шаблон. Перед запуском проверьте текст с юристом и укажите реквизиты вашей компании (раздел «Настройки» в админ-панели).</p>
-
     <% if (slug === 'shipping') { %>
-      <h2>Доставка</h2>
-      <p>Товары отправляются напрямую со складов наших партнёров. Обработка заказа — 1–3 рабочих дня, доставка — обычно 5–12 рабочих дней в зависимости от товара и страны. Срок для конкретного товара указан на его странице.</p>
-      <p>Стоимость доставки — <%= fmt(parseInt(s.shipping_price, 10)) %>, при заказе от <%= fmt(parseInt(s.free_shipping_from, 10)) %> — бесплатно. Товары из одного заказа могут прийти разными посылками.</p>
-      <p>После отправки вы получите трек-номер по email и в личном кабинете.</p>
-      <h2>Оплата</h2>
-      <p>Принимаем банковские карты Visa и Mastercard, Apple Pay и Google Pay. Платежи обрабатывает Stripe — данные карты не передаются и не хранятся на нашем сервере.</p>
+      <h2>Piegāde</h2>
+      <p>Preces tiek nosūtītas tieši no mūsu partneru noliktavām un ražotnēm. Pasūtījuma apstrāde aizņem 1–3 darba dienas, piegāde — parasti 5–12 darba dienas atkarībā no preces un valsts. Konkrētās preces piegādes laiks ir norādīts tās lapā. Preces, kas tiek izgatavotas pēc pasūtījuma, ražošanai var būt nepieciešamas papildu 2–5 darba dienas.</p>
+      <p>Piegādes cena — <%= fmt(parseInt(s.shipping_price, 10)) %>, pasūtot no <%= fmt(parseInt(s.free_shipping_from, 10)) %> — bez maksas. Viena pasūtījuma preces var pienākt atsevišķos sūtījumos.</p>
+      <p>Pēc nosūtīšanas jūs saņemsiet izsekošanas numuru pa e-pastu un savā kontā.</p>
+      <h2>Apmaksa</h2>
+      <p>Pieņemam Visa un Mastercard kartes, Apple Pay un Google Pay. Maksājumus apstrādā Stripe — kartes dati netiek nodoti un glabāti mūsu serverī.</p>
     <% } else if (slug === 'returns') { %>
-      <h2>Право на отказ от покупки</h2>
-      <p>Вы можете отказаться от покупки в течение 14 дней с момента получения товара без объяснения причин. Для этого напишите нам на <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a> и укажите номер заказа.</p>
-      <h2>Как вернуть товар</h2>
-      <p>Мы пришлём адрес для возврата. Товар должен быть в исходном состоянии. Деньги возвращаются тем же способом оплаты в течение 14 дней после получения возврата.</p>
-      <h2>Брак или повреждение</h2>
-      <p>Если товар пришёл повреждённым или не соответствует описанию, пришлите фото — мы заменим товар или вернём деньги, включая доставку.</p>
+      <h2>Atteikuma tiesības</h2>
+      <p>Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu. Lai to izdarītu, rakstiet mums uz <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a> un norādiet pasūtījuma numuru.</p>
+      <h2>Kā atgriezt preci</h2>
+      <p>Mēs nosūtīsim atgriešanas adresi. Precei jābūt sākotnējā stāvoklī. Naudu atmaksājam ar to pašu maksājuma veidu 14 dienu laikā pēc atgrieztās preces saņemšanas.</p>
+      <p>Atteikuma tiesības neattiecas uz precēm, kas izgatavotas pēc patērētāja individuālām norādēm vai personalizētas.</p>
+      <h2>Bojāta vai neatbilstoša prece</h2>
+      <p>Ja prece pienākusi bojāta vai neatbilst aprakstam, atsūtiet fotoattēlu — mēs nomainīsim preci vai atmaksāsim naudu, ieskaitot piegādi.</p>
     <% } else if (slug === 'terms') { %>
-      <h2>1. Продавец</h2>
-      <p><%= s.company_info %>. Email: <%= s.support_email %>.</p>
-      <h2>2. Заказ и договор</h2>
-      <p>Договор купли-продажи заключается после подтверждения оплаты. Мы вправе отменить заказ при ошибке в цене или отсутствии товара — в этом случае деньги возвращаются полностью.</p>
-      <h2>3. Цены</h2>
-      <p>Цены указаны в <%= s.currency %> и включают применимые налоги. Стоимость доставки отображается до оплаты.</p>
-      <h2>4. Доставка и риски</h2>
-      <p>Товар отправляется партнёрскими складами. Риск случайной гибели переходит к покупателю после получения посылки.</p>
-      <h2>5. Отказ от покупки и гарантия</h2>
-      <p>Условия возврата описаны на странице <a href="/page/returns">«Возврат и обмен»</a>. Действует установленная законом гарантия соответствия товара.</p>
-      <h2>6. Споры</h2>
-      <p>Споры решаются путём переговоров, а также в порядке, предусмотренном законодательством страны покупателя. Платформа ЕС для онлайн-разрешения споров: ec.europa.eu/consumers/odr.</p>
+      <h2>1. Pārdevējs</h2>
+      <p><%= s.company_info %>. E-pasts: <%= s.support_email %>.</p>
+      <h2>2. Pasūtījums un līgums</h2>
+      <p>Pirkuma līgums tiek noslēgts pēc apmaksas apstiprināšanas. Mēs varam atcelt pasūtījumu, ja cenā ir kļūda vai prece nav pieejama, — šādā gadījumā nauda tiek atmaksāta pilnā apmērā.</p>
+      <h2>3. Cenas</h2>
+      <p>Cenas norādītas <%= s.currency %> un ietver piemērojamos nodokļus. Piegādes izmaksas tiek parādītas pirms apmaksas.</p>
+      <h2>4. Piegāde</h2>
+      <p>Preces nosūta partneru noliktavas un ražotnes. Nejaušas bojāejas risks pāriet uz pircēju pēc sūtījuma saņemšanas.</p>
+      <h2>5. Atteikuma tiesības un garantija</h2>
+      <p>Atgriešanas noteikumi aprakstīti lapā <a href="/page/returns">«Atgriešana un maiņa»</a>. Patērētājam ir likumā noteiktās tiesības uz preces atbilstību līgumam.</p>
+      <h2>6. Strīdi</h2>
+      <p>Strīdus risinām sarunu ceļā. Patērētājs var vērsties Patērētāju tiesību aizsardzības centrā (www.ptac.gov.lv) vai izmantot ES strīdu izšķiršanas tiešsaistes platformu: ec.europa.eu/consumers/odr.</p>
     <% } else if (slug === 'privacy') { %>
-      <h2>Какие данные мы собираем</h2>
-      <p>Имя, email, телефон и адрес доставки — для выполнения заказа; email и хеш пароля — для аккаунта. Данные карт обрабатывает Stripe, мы их не получаем.</p>
-      <h2>Кому передаём</h2>
-      <p>Поставщикам и службам доставки — только данные, необходимые для отправки (имя, адрес, телефон). Платёжному провайдеру Stripe — для оплаты.</p>
-      <h2>Cookie</h2>
-      <p>Мы используем только технически необходимые cookie: для входа в аккаунт, защиты форм и работы корзины. Рекламные и аналитические cookie не используются.</p>
-      <h2>Ваши права</h2>
-      <p>Вы можете запросить доступ к данным, их исправление или удаление, написав на <%= s.support_email %>. Мы храним данные заказов столько, сколько требует бухгалтерское законодательство.</p>
+      <h2>Kādus datus mēs vācam</h2>
+      <p>Vārdu, e-pastu, tālruni un piegādes adresi — pasūtījuma izpildei; e-pastu un paroles jaucējvērtību — kontam. Kartes datus apstrādā Stripe, mēs tos nesaņemam.</p>
+      <h2>Kam mēs nododam datus</h2>
+      <p>Piegādātājiem un kurjerdienestiem — tikai nosūtīšanai nepieciešamos datus (vārds, adrese, tālrunis). Maksājumu pakalpojumu sniedzējam Stripe — apmaksai.</p>
+      <h2>Sīkdatnes</h2>
+      <p>Mēs izmantojam tikai tehniski nepieciešamās sīkdatnes: pieslēgšanās kontam, veidlapu aizsardzībai un groza darbībai. Reklāmas un analītikas sīkdatnes netiek izmantotas.</p>
+      <h2>Jūsu tiesības</h2>
+      <p>Saskaņā ar VDAR jūs varat pieprasīt piekļuvi saviem datiem, to labošanu vai dzēšanu, rakstot uz <%= s.support_email %>. Pasūtījumu datus glabājam tik ilgi, cik to prasa grāmatvedības normatīvie akti. Jums ir tiesības iesniegt sūdzību Datu valsts inspekcijā (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
-      <h2>Служба поддержки</h2>
-      <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>Отвечаем в течение одного рабочего дня.</p>
-      <h2>Реквизиты</h2>
+      <h2>Klientu atbalsts</h2>
+      <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>Atbildam vienas darba dienas laikā.</p>
+      <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
     <% } %>
   </div>

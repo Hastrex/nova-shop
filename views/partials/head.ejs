@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="lv">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,23 +18,23 @@
 <% if (s.announcement) { %><div class="announce"><%= s.announcement %></div><% } %>
 <header class="header" id="header">
   <div class="container">
-    <button class="hicon burger" id="burger" aria-label="Меню"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+    <button class="hicon burger" id="burger" aria-label="Izvēlne"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
     <a href="/" class="logo"><i></i><%= s.store_name %></a>
     <nav class="nav" id="nav">
-      <a href="/catalog" class="<%= path === '/catalog' ? 'on' : '' %>">Каталог</a>
+      <a href="/catalog" class="<%= path === '/catalog' ? 'on' : '' %>">Katalogs</a>
       <% (typeof categories !== 'undefined' ? categories : []).slice(0, 4).forEach(c => { %>
         <a href="/catalog?cat=<%= c.slug %>"><%= c.name %></a>
       <% }) %>
     </nav>
     <form class="search" action="/catalog" role="search">
       <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 4 4"/></svg>
-      <input name="q" placeholder="Поиск товаров…" aria-label="Поиск" value="<%= typeof q !== 'undefined' ? q : '' %>">
+      <input name="q" placeholder="Meklēt preces…" aria-label="Meklēt" value="<%= typeof q !== 'undefined' ? q : '' %>">
     </form>
     <div class="hicons">
-      <a class="hicon" href="<%= user ? (user.role === 'admin' ? '/admin' : '/account') : '/login' %>" aria-label="Аккаунт" title="<%= user ? user.name : 'Войти' %>">
+      <a class="hicon" href="<%= user ? (user.role === 'admin' ? '/admin' : '/account') : '/login' %>" aria-label="Konts" title="<%= user ? user.name : 'Pieslēgties' %>">
         <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="7.5" r="4"/><path d="M3 20c1.2-4 4.4-6 8-6s6.8 2 8 6"/></svg>
       </a>
-      <a class="hicon" href="/cart" aria-label="Корзина">
+      <a class="hicon" href="/cart" aria-label="Grozs">
         <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8L4 7Z"/><path d="M8 9V6a3 3 0 0 1 6 0v3"/></svg>
         <span class="badge" id="cartCount">0</span>
       </a>

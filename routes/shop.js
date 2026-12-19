@@ -39,7 +39,7 @@ router.get('/catalog', (req, res) => {
   const products = db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .all(...params, PER_PAGE, (page - 1) * PER_PAGE);
   res.render('catalog', {
-    title: category ? category.name : (q ? `Поиск: ${q}` : 'Каталог'),
+    title: category ? category.name : (q ? `Meklēšana: ${q}` : 'Katalogs'),
     products, q, cat, sort, page, pages: Math.max(1, Math.ceil(total / PER_PAGE)), total, category,
   });
 });
@@ -59,7 +59,7 @@ router.get('/product/:slug', (req, res, next) => {
   res.render('product', { title: p.title, p, related, gallery, variants, selected });
 });
 
-router.get('/cart', (req, res) => res.render('cart', { title: 'Корзина', cancelled: !!req.query.cancelled }));
+router.get('/cart', (req, res) => res.render('cart', { title: 'Grozs', cancelled: !!req.query.cancelled }));
 
 // Пересчёт корзины на сервере (цены берутся только из БД)
 function priceCart(rawItems) {
@@ -86,7 +86,7 @@ router.post('/api/cart', (req, res) => {
   res.json({
     items: c.items.map((i) => ({ id: i.id, title: i.title, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
-    shipping: c.shipping ? res.locals.fmt(c.shipping) : 'Бесплатно',
+    shipping: c.shipping ? res.locals.fmt(c.shipping) : 'Bez maksas',
     total: res.locals.fmt(c.total),
     toFree: c.freeFrom && c.subtotal < c.freeFrom ? res.locals.fmt(c.freeFrom - c.subtotal) : null,
     freePct: c.freeFrom ? Math.min(100, Math.round((c.subtotal / c.freeFrom) * 100)) : 100,
@@ -96,7 +96,7 @@ router.post('/api/cart', (req, res) => {
 router.get('/checkout', (req, res) => {
   const form = { ...(req.user || {}) };
   if (!form.country_code && form.country) form.country_code = (COUNTRIES.find(([, n]) => n.toLowerCase() === String(form.country).toLowerCase()) || [])[0];
-  res.render('checkout', { title: 'Оформление заказа', form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+  res.render('checkout', { title: 'Pasūtījuma noformēšana', form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 });
 
 router.post('/checkout', async (req, res, next) => {
@@ -112,12 +112,12 @@ router.post('/checkout', async (req, res, next) => {
     f.country = COUNTRY_NAME[f.country_code] || '';
     f.state = f.state.toUpperCase();
     const errors = [];
-    if (!c.items.length) errors.push('Корзина пуста.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push('Укажите корректный email.');
-    for (const [k, label] of [['name', 'имя'], ['address', 'адрес'], ['city', 'город'], ['zip', 'индекс'], ['country', 'страну']]) if (!f[k]) errors.push(`Укажите ${label}.`);
-    if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push('Укажите код штата/провинции (например, CA или NY).');
-    if (!req.body.agree) errors.push('Необходимо согласие с условиями продажи.');
-    if (errors.length) return res.status(400).render('checkout', { title: 'Оформление заказа', form: f, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+    if (!c.items.length) errors.push('Grozs ir tukšs.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push('Norādiet derīgu e-pasta adresi.');
+    for (const [k, label] of [['name', 'vārdu'], ['address', 'adresi'], ['city', 'pilsētu'], ['zip', 'pasta indeksu'], ['country', 'valsti']]) if (!f[k]) errors.push(`Norādiet ${label}.`);
+    if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push('Norādiet štata/provinces kodu (piemēram, CA vai NY).');
+    if (!req.body.agree) errors.push('Nepieciešama piekrišana pārdošanas noteikumiem.');
+    if (errors.length) return res.status(400).render('checkout', { title: 'Pasūtījuma noformēšana', form: f, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 
     const method = stripe ? 'stripe' : 'manual';
     const number = orderNumber();
@@ -156,12 +156,12 @@ router.get('/checkout/success', async (req, res, next) => {
     }
     const fresh = db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-    res.render('success', { title: 'Спасибо за заказ!', order: fresh, items });
+    res.render('success', { title: 'Paldies par pasūtījumu!', order: fresh, items });
   } catch (e) { next(e); }
 });
 
 const PAGES = {
-  terms: 'Условия продажи', privacy: 'Политика конфиденциальности', returns: 'Возврат и обмен', shipping: 'Доставка и оплата', contacts: 'Контакты',
+  terms: 'Pārdošanas noteikumi', privacy: 'Privātuma politika', returns: 'Atgriešana un maiņa', shipping: 'Piegāde un apmaksa', contacts: 'Kontakti',
 };
 router.get('/page/:slug', (req, res, next) => {
   if (!PAGES[req.params.slug]) return next();

@@ -13,10 +13,11 @@ async function createCheckout({ order, items, baseUrl }) {
     },
   }));
   if (order.shipping_cents > 0) {
-    line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: 'Доставка' } } });
+    line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: 'Piegāde' } } });
   }
   return stripe.checkout.sessions.create({
     mode: 'payment',
+    locale: 'lv',
     customer_email: order.email,
     line_items,
     client_reference_id: String(order.id),

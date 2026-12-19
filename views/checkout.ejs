@@ -1,43 +1,43 @@
 <%- include('partials/head') %>
 <div class="container">
-  <div class="crumbs"><a href="/">Главная</a>/<a href="/cart">Корзина</a>/<span>Оформление</span></div>
-  <h1 class="page-title" style="margin-bottom:28px">Оформление заказа</h1>
+  <div class="crumbs"><a href="/">Sākums</a>/<a href="/cart">Grozs</a>/<span>Noformēšana</span></div>
+  <h1 class="page-title" style="margin-bottom:28px">Pasūtījuma noformēšana</h1>
   <form method="post" action="/checkout" class="two-col" id="checkoutForm">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="cart" id="cartField">
     <div class="panel form">
       <% if (error) { %><div class="alert err"><%= error %></div><% } %>
-      <% if (!user) { %><div class="alert ok" style="background:#efe9df;color:var(--ink-2)">Уже покупали у нас? <a href="/login?next=/checkout" style="text-decoration:underline;font-weight:800">Войдите</a>, чтобы заказ появился в личном кабинете.</div><% } %>
-      <h3 class="form-h">Контакты</h3>
+      <% if (!user) { %><div class="alert ok" style="background:#efe9df;color:var(--ink-2)">Jau iepirkāties pie mums? <a href="/login?next=/checkout" style="text-decoration:underline;font-weight:800">Pieslēdzieties</a>, lai pasūtījums parādītos jūsu kontā.</div><% } %>
+      <h3 class="form-h">Kontaktinformācija</h3>
       <div class="grid2">
-        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required value="<%= form.email || '' %>" autocomplete="email"></div>
-        <div class="field"><label for="phone">Телефон</label><input id="phone" name="phone" type="tel" value="<%= form.phone || '' %>" autocomplete="tel"></div>
+        <div class="field"><label for="email">E-pasts</label><input id="email" name="email" type="email" required value="<%= form.email || '' %>" autocomplete="email"></div>
+        <div class="field"><label for="phone">Tālrunis</label><input id="phone" name="phone" type="tel" value="<%= form.phone || '' %>" autocomplete="tel"></div>
       </div>
-      <h3 class="form-h">Адрес доставки</h3>
-      <div class="field"><label for="name">Имя и фамилия</label><input id="name" name="name" required value="<%= form.name || '' %>" autocomplete="name"></div>
-      <div class="field"><label for="address">Улица, дом, квартира</label><input id="address" name="address" required value="<%= form.address || '' %>" autocomplete="street-address"></div>
+      <h3 class="form-h">Piegādes adrese</h3>
+      <div class="field"><label for="name">Vārds un uzvārds</label><input id="name" name="name" required value="<%= form.name || '' %>" autocomplete="name"></div>
+      <div class="field"><label for="address">Iela, māja, dzīvoklis</label><input id="address" name="address" required value="<%= form.address || '' %>" autocomplete="street-address"></div>
       <div class="grid2">
-        <div class="field"><label for="city">Город</label><input id="city" name="city" required value="<%= form.city || '' %>" autocomplete="address-level2"></div>
-        <div class="field"><label for="zip">Индекс</label><input id="zip" name="zip" required value="<%= form.zip || '' %>" autocomplete="postal-code"></div>
+        <div class="field"><label for="city">Pilsēta</label><input id="city" name="city" required value="<%= form.city || '' %>" autocomplete="address-level2"></div>
+        <div class="field"><label for="zip">Pasta indekss</label><input id="zip" name="zip" required value="<%= form.zip || '' %>" autocomplete="postal-code"></div>
       </div>
       <div class="grid2">
-        <div class="field"><label for="country_code">Страна</label>
+        <div class="field"><label for="country_code">Valsts</label>
           <select id="country_code" name="country_code" required autocomplete="country">
-            <option value="">Выберите страну</option>
+            <option value="">Izvēlieties valsti</option>
             <% COUNTRIES.forEach(([code, name]) => { %><option value="<%= code %>" <%= form.country_code === code ? 'selected' : '' %>><%= name %></option><% }) %>
           </select></div>
-        <div class="field" id="stateField" data-need="<%= NEED_STATE.join(',') %>"><label for="state">Штат / провинция</label><input id="state" name="state" value="<%= form.state || '' %>" autocomplete="address-level1" placeholder="Только для США, Канады, Австралии" maxlength="3"></div>
+        <div class="field" id="stateField" data-need="<%= NEED_STATE.join(',') %>"><label for="state">Štats / province</label><input id="state" name="state" value="<%= form.state || '' %>" autocomplete="address-level1" placeholder="Tikai ASV, Kanādai, Austrālijai" maxlength="3"></div>
       </div>
-      <label class="check"><input type="checkbox" name="agree" value="1" required> <span>Я принимаю <a href="/page/terms" target="_blank">условия продажи</a> и <a href="/page/privacy" target="_blank">политику конфиденциальности</a>, и подтверждаю заказ с обязанностью оплаты.</span></label>
+      <label class="check"><input type="checkbox" name="agree" value="1" required> <span>Es piekrītu <a href="/page/terms" target="_blank">pārdošanas noteikumiem</a> un <a href="/page/privacy" target="_blank">privātuma politikai</a> un apstiprinu pasūtījumu ar pienākumu maksāt.</span></label>
     </div>
     <aside class="panel summary">
-      <h3>Ваш заказ</h3>
+      <h3>Jūsu pasūtījums</h3>
       <div id="miniLines" style="display:grid;gap:12px;margin-bottom:14px"></div>
-      <div class="row"><span>Товары</span><span id="sumSub">—</span></div>
-      <div class="row"><span>Доставка</span><span id="sumShip">—</span></div>
-      <div class="row total"><span>К оплате</span><span id="sumTotal">—</span></div>
-      <button class="btn accent block" style="margin-top:18px" id="payBtn"><%= stripeOn ? 'Перейти к оплате' : 'Подтвердить заказ' %></button>
-      <div class="secure"><%= stripeOn ? '🔒 Оплата на защищённой странице Stripe' : 'Мы свяжемся с вами для оплаты' %></div>
+      <div class="row"><span>Preces</span><span id="sumSub">—</span></div>
+      <div class="row"><span>Piegāde</span><span id="sumShip">—</span></div>
+      <div class="row total"><span>Kopā apmaksai</span><span id="sumTotal">—</span></div>
+      <button class="btn accent block" style="margin-top:18px" id="payBtn"><%= stripeOn ? 'Pāriet uz apmaksu' : 'Apstiprināt pasūtījumu' %></button>
+      <div class="secure"><%= stripeOn ? '🔒 Apmaksa drošajā Stripe lapā' : 'Mēs sazināsimies ar jums par apmaksu' %></div>
     </aside>
   </form>
 </div>
