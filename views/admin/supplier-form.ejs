@@ -1,0 +1,45 @@
+<%- include('_head') %>
+<div class="top"><div><h1><%= sp.id ? sp.name : 'Новый поставщик' %></h1></div><a href="/admin/suppliers" class="btn ghost">← К списку</a></div>
+<div class="edit">
+  <form method="post" action="/admin/suppliers/<%= sp.id || 'new' %>/save" class="card form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="cols2">
+      <div class="field"><label>Название</label><input name="name" required value="<%= sp.name || '' %>"></div>
+      <div class="field"><label>Срок доставки, дней</label><input name="shipping_days" value="<%= sp.shipping_days || '' %>" placeholder="5–10"></div>
+    </div>
+    <div class="field"><label>Способ передачи заказов</label>
+      <select name="method">
+        <option value="manual" <%= sp.method === 'manual' ? 'selected' : '' %>>Вручную — я сам оформляю заказ у поставщика</option>
+        <option value="email" <%= sp.method === 'email' ? 'selected' : '' %>>Email — отправлять письмо поставщику</option>
+        <option value="webhook" <%= sp.method === 'webhook' ? 'selected' : '' %>>API / webhook — POST JSON на адрес</option>
+      </select></div>
+    <div class="field"><label>Email для заказов</label><input name="email" type="email" value="<%= sp.email || '' %>"></div>
+    <div class="cols2">
+      <div class="field"><label>Webhook URL</label><input name="webhook_url" value="<%= sp.webhook_url || '' %>" placeholder="https://..."></div>
+      <div class="field"><label>API-ключ (Bearer)</label><input name="api_key" type="password" value="<%= sp.api_key || '' %>" autocomplete="off"></div>
+    </div>
+    <div class="field"><label>Заметки</label><textarea name="notes" rows="3"><%= sp.notes || '' %></textarea></div>
+    <button class="btn accent" style="justify-content:center">Сохранить</button>
+  </form>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card">
+      <h3>Формат API-запроса</h3>
+      <pre class="resp" style="max-height:none">POST {webhook_url}
+Authorization: Bearer {api_key}
+Content-Type: application/json
+
+{
+  "reference": "261219-A1B2C3",
+  "shipping": { "name", "phone", "email",
+    "address", "city", "zip", "country" },
+  "items": [
+    { "sku": "SKU-1000", "title": "...", "quantity": 1 }
+  ]
+}</pre>
+    </div>
+    <% if (sp.id) { %>
+      <form method="post" action="/admin/suppliers/<%= sp.id %>/delete" data-confirm="Удалить поставщика? Товары останутся, но без поставщика."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger">Удалить поставщика</button></form>
+    <% } %>
+  </div>
+</div>
+<%- include('_foot') %>

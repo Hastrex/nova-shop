@@ -1,0 +1,33 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Настройки</h1><div class="sub">Магазин, доставка и реквизиты</div></div></div>
+<form method="post" action="/admin/settings" class="edit">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div style="display:grid;gap:16px">
+    <div class="card form">
+      <h3>Магазин</h3>
+      <div class="cols2">
+        <div class="field"><label>Название</label><input name="store_name" value="<%= s.store_name %>"></div>
+        <div class="field"><label>Email поддержки</label><input name="support_email" type="email" value="<%= s.support_email %>"></div>
+      </div>
+      <div class="field"><label>Слоган</label><input name="store_tagline" value="<%= s.store_tagline %>"></div>
+      <div class="field"><label>Строка объявления (над шапкой)</label><input name="announcement" value="<%= s.announcement %>"><div class="hint">Оставьте пустой, чтобы скрыть</div></div>
+      <div class="field"><label>Реквизиты компании (показываются в подвале и документах)</label><textarea name="company_info" rows="3"><%= s.company_info %></textarea></div>
+    </div>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card form">
+      <h3>Цены и доставка</h3>
+      <div class="cols2">
+        <div class="field"><label>Валюта</label><input name="currency" value="<%= s.currency %>" maxlength="3"><div class="hint">EUR, USD, PLN…</div></div>
+        <div class="field"><label>Локаль</label><input name="locale" value="<%= s.locale %>"><div class="hint">ru-RU, lv-LV, en-US</div></div>
+      </div>
+      <div class="cols2">
+        <div class="field"><label>Стоимость доставки</label><input name="shipping_price" value="<%= (parseInt(s.shipping_price, 10) / 100).toFixed(2) %>"></div>
+        <div class="field"><label>Бесплатно от</label><input name="free_shipping_from" value="<%= (parseInt(s.free_shipping_from, 10) / 100).toFixed(2) %>"><div class="hint">0 — без бесплатной доставки</div></div>
+      </div>
+      <div class="field"><label>Наценка по умолчанию (×)</label><input name="default_markup" value="<%= s.default_markup %>"></div>
+      <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
+    </div>
+  </div>
+</form>
+<%- include('_foot') %>

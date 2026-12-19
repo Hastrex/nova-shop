@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<% const steps = ['paid', 'processing', 'shipped', 'delivered']; const idx = steps.indexOf(order.status); %>
+<div class="container" style="max-width:880px">
+  <div class="crumbs"><a href="/account">Личный кабинет</a>/<span>Заказ <%= order.number %></span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+    <h1 class="page-title">Заказ № <%= order.number %></h1>
+    <span class="status st-<%= order.status %>"><%= STATUS[order.status] %></span>
+  </div>
+  <div class="panel" style="margin:24px 0 60px">
+    <% if (idx >= 0) { %>
+      <div class="timeline">
+        <% ['Оплачен', 'Передан на склад', 'В пути', 'Доставлен'].forEach((l, i) => { %><div class="<%= i <= idx ? 'on' : '' %>"><%= l %></div><% }) %>
+      </div>
+    <% } %>
+    <% if (order.tracking_number) { %>
+      <div class="alert ok" style="margin-bottom:20px">Трек-номер: <b><%= order.tracking_number %></b>
+        <% if (order.tracking_url) { %> · <a href="<%= order.tracking_url %>" target="_blank" rel="noopener" style="text-decoration:underline">Отследить посылку</a><% } %></div>
+    <% } %>
+    <% items.forEach(i => { %>
+      <div class="line" style="grid-template-columns:72px 1fr auto"><img src="<%= i.image %>" alt="" style="width:72px;height:72px"><div><span class="t"><%= i.title %></span><span class="p"><%= i.qty %> × <%= fmt(i.price_cents) %></span></div><b><%= fmt(i.qty * i.price_cents) %></b></div>
+    <% }) %>
+    <div class="row" style="margin-top:10px"><span>Доставка</span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : 'Бесплатно' %></span></div>
+    <div class="row total"><span>Итого</span><span><%= fmt(order.total_cents) %></span></div>
+    <h3 class="form-h" style="margin-top:28px">Адрес доставки</h3>
+    <p style="color:var(--ink-2)"><%= order.name %><br><%= order.address %><br><%= order.zip %> <%= order.city %>, <%= order.country %></p>
+  </div>
+</div>
+<%- include('partials/foot') %>

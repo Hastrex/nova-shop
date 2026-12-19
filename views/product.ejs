@@ -1,0 +1,43 @@
+<%- include('partials/head', { metaDesc: (p.description || '').slice(0, 160) }) %>
+<div class="container">
+  <div class="crumbs"><a href="/">Главная</a>/<a href="/catalog">Каталог</a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= p.cat_name %></a><% } %></div>
+  <div class="pdp">
+    <div class="gallery">
+      <div class="gallery-main"><img id="mainImg" src="<%= gallery[0] || '/img/placeholder.svg' %>" alt="<%= p.title %>"></div>
+      <% if (gallery.length > 1) { %>
+        <div class="thumbs">
+          <% gallery.forEach((g, i) => { %><button class="<%= i === 0 ? 'on' : '' %>" data-src="<%= g %>" aria-label="Фото <%= i + 1 %>"><img src="<%= g %>" alt=""></button><% }) %>
+        </div>
+      <% } %>
+    </div>
+    <div class="pdp-info">
+      <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %> · проверенный товар</span></div>
+      <h1><%= p.title %></h1>
+      <% if (p.stock > 0) { %><span class="stock-ok">В наличии<%= p.stock < 10 ? ` — осталось ${p.stock} шт.` : '' %></span><% } else { %><span class="status st-cancelled">Нет в наличии</span><% } %>
+      <div class="pdp-price">
+        <b><%= fmt(p.price_cents) %></b>
+        <% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %>
+          <s><%= fmt(p.compare_at_cents) %></s><span class="save">Экономия <%= fmt(p.compare_at_cents - p.price_cents) %></span>
+        <% } %>
+      </div>
+      <div class="desc"><%= p.description %></div>
+      <div class="buy">
+        <div class="qty"><button type="button" data-q="-1" aria-label="Меньше">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min(p.stock, 99)) %>" aria-label="Количество"><button type="button" data-q="1" aria-label="Больше">+</button></div>
+        <button class="btn accent" id="addBtn" data-add="<%= p.id %>" data-title="<%= p.title %>" data-image="<%= p.image %>" <%= p.stock < 1 ? 'disabled' : '' %>>Добавить в корзину</button>
+      </div>
+      <div class="facts">
+        <div class="fact"><span class="ico">🚚</span><div><b>Доставка <%= p.shipping_days ? p.shipping_days + ' дней' : '5–12 дней' %></b><span>Бесплатно при заказе от <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Трек-номер — в личном кабинете.</span></div></div>
+        <div class="fact"><span class="ico">↩️</span><div><b>Возврат 14 дней</b><span>Не подошло — вернём деньги.</span></div></div>
+        <div class="fact"><span class="ico">🔒</span><div><b>Безопасная оплата</b><span>Данные карты обрабатывает Stripe — мы их не храним.</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <% if (related.length) { %>
+  <section class="section" style="padding-top:20px">
+    <div class="sec-head"><h2>Вам также понравится</h2></div>
+    <div class="grid"><% related.forEach(r => { %><%- include('partials/card', { p: r }) %><% }) %></div>
+  </section>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

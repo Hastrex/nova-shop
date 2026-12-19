@@ -1,0 +1,14 @@
+<%- include('_head') %>
+<% const M = { manual: 'Вручную', email: 'Email', webhook: 'API (webhook)' }; %>
+<div class="top"><div><h1>Поставщики</h1><div class="sub">Куда и как передаются оплаченные заказы</div></div><a href="/admin/suppliers/new" class="btn accent">+ Добавить поставщика</a></div>
+<div class="card" style="padding:6px 10px">
+  <table>
+    <thead><tr><th>Поставщик</th><th>Способ передачи</th><th>Срок доставки</th><th>Товаров</th></tr></thead>
+    <tbody><% sups.forEach(x => { %><tr><td><a href="/admin/suppliers/<%= x.id %>"><b><%= x.name %></b></a><div class="muted"><%= x.notes || '' %></div></td><td><span class="status <%= x.method === 'manual' ? 'st-manual' : 'st-sent' %>"><%= M[x.method] %></span></td><td><%= x.shipping_days ? x.shipping_days + ' дн.' : '—' %></td><td><%= x.cnt %></td></tr><% }) %></tbody>
+  </table>
+</div>
+<div class="card" style="margin-top:16px">
+  <h3>Как это работает</h3>
+  <p class="muted" style="margin:0">После оплаты заказ автоматически делится по поставщикам. <b>API</b> — заказ уходит POST-запросом в JSON на адрес поставщика (подходит для CJ Dropshipping, BigBuy, Syncee и др. через их API или через Make/Zapier). <b>Email</b> — поставщику приходит письмо с товарами и адресом. <b>Вручную</b> — заказ появляется в админке с пометкой «оформить вручную», вы заказываете товар у поставщика сами и вписываете трек-номер.</p>
+</div>
+<%- include('_foot') %>

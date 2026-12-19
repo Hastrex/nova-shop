@@ -1,0 +1,18 @@
+<article class="card reveal">
+  <a href="/product/<%= p.slug %>" class="card-img">
+    <% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %>
+      <span class="pill sale">−<%= Math.round((1 - p.price_cents / p.compare_at_cents) * 100) %>%</span>
+    <% } else if (p.featured) { %>
+      <span class="pill">Хит</span>
+    <% } %>
+    <img src="<%= p.image || '/img/placeholder.svg' %>" alt="<%= p.title %>" loading="lazy">
+  </a>
+  <button class="quick" data-add="<%= p.id %>" data-title="<%= p.title %>" data-image="<%= p.image %>" <%= p.stock < 1 ? 'disabled' : '' %>>
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span class="lbl"><%= p.stock < 1 ? 'Нет в наличии' : 'В корзину' %></span>
+  </button>
+  <div class="card-body">
+    <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %></span></div>
+    <a href="/product/<%= p.slug %>"><h3 class="card-title"><%= p.title %></h3></a>
+    <div class="price"><b><%= fmt(p.price_cents) %></b><% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %><s><%= fmt(p.compare_at_cents) %></s><% } %></div>
+  </div>
+</article>

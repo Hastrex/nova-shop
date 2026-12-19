@@ -1,0 +1,47 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Обзор</h1><div class="sub">Сводка по магазину</div></div><a href="/admin/products/new" class="btn accent">+ Добавить товар</a></div>
+<div class="kpis">
+  <div class="kpi dark"><span>Выручка (всего)</span><b><%= fmt(stats.revenue) %></b><small>За 30 дней: <%= fmt(month.revenue) %></small></div>
+  <div class="kpi"><span>Валовая прибыль</span><b><%= fmt(stats.profit) %></b><small>маржа <%= stats.revenue ? Math.round(stats.profit / stats.revenue * 100) : 0 %>%</small></div>
+  <div class="kpi"><span>Оплаченные заказы</span><b><%= stats.orders %></b><small>за 30 дней: <%= month.orders %></small></div>
+  <div class="kpi"><span>Покупатели · Товары</span><b><%= users %> · <%= products %></b><small style="color:<%= toForward ? '#9a5b00' : '' %>"><%= toForward ? toForward + ' заказ(ов) ждут поставщика' : 'все заказы переданы' %></small></div>
+</div>
+<div class="g2">
+  <div class="card">
+    <h3>Продажи за 14 дней</h3>
+    <% const max = Math.max(...days.map(d => d.v), 1); %>
+    <div class="chart">
+      <% days.forEach(d => { %><div class="bar"><div style="height:<%= Math.max(2, d.v / max * 100) %>%" data-v="<%= fmt(d.v) %>"></div><span><%= d.d.slice(8) %></span></div><% }) %>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Готовность к запуску</h3>
+    <div class="checks">
+      <% [[checks.stripe, 'Оплата Stripe', 'STRIPE_SECRET_KEY в .env'], [checks.webhook, 'Stripe webhook', 'STRIPE_WEBHOOK_SECRET — подтверждение оплаты'], [checks.smtp, 'Почта (SMTP)', 'письма клиентам и поставщикам'], [checks.secret, 'Секретный ключ', 'JWT_SECRET в .env'], [checks.baseUrl, 'Адрес сайта', 'BASE_URL, например https://shop.lv']].forEach(([ok, t, h]) => { %>
+        <div class="check-item"><span class="d <%= ok ? 'y' : 'n' %>"><%= ok ? '✓' : '!' %></span><div><b><%= t %></b><div class="muted"><%= ok ? 'настроено' : h %></div></div></div>
+      <% }) %>
+      <div class="check-item"><span class="d n">!</span><div><b>Реквизиты и документы</b><div class="muted"><a href="/admin/settings" style="text-decoration:underline">Заполните в настройках</a> и проверьте страницы условий</div></div></div>
+    </div>
+  </div>
+</div>
+<div class="g2">
+  <div class="card">
+    <h3>Последние заказы <a href="/admin/orders" class="btn ghost sm">Все</a></h3>
+    <% if (!recent.length) { %><p class="muted">Заказов пока нет. Оформите тестовый заказ на витрине.</p><% } else { %>
+    <div class="tw"><table>
+      <thead><tr><th>Заказ</th><th>Клиент</th><th>Сумма</th><th>Статус</th></tr></thead>
+      <tbody><% recent.forEach(o => { %><tr><td><a href="/admin/orders/<%= o.id %>"><b><%= o.number %></b></a></td><td><%= o.name %><div class="muted"><%= o.email %></div></td><td><b><%= fmt(o.total_cents) %></b></td><td><span class="status st-<%= o.status %>"><%= STATUS[o.status] %></span></td></tr><% }) %></tbody>
+    </table></div><% } %>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card"><h3>Топ товаров</h3>
+      <% if (!top.length) { %><p class="muted">Появится после первых продаж.</p><% } %>
+      <% top.forEach(t => { %><div style="display:flex;justify-content:space-between;padding:6px 0"><span><%= t.title %></span><b><%= t.q %> шт.</b></div><% }) %>
+    </div>
+    <div class="card"><h3>Заканчиваются</h3>
+      <% if (!lowStock.length) { %><p class="muted">Все товары в достатке.</p><% } %>
+      <% lowStock.forEach(t => { %><div style="display:flex;justify-content:space-between;padding:6px 0"><a href="/admin/products/<%= t.id %>"><%= t.title %></a><b style="color:#a3260a"><%= t.stock %></b></div><% }) %>
+    </div>
+  </div>
+</div>
+<%- include('_foot') %>

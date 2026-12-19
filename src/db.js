@@ -1,0 +1,155 @@
+const path = require('path');
+const fs = require('fs');
+const Database = require('better-sqlite3');
+
+const dataDir = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+fs.mkdirSync(dataDir, { recursive: true });
+
+const db = new Database(path.join(dataDir, 'store.db'));
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'customer',
+  phone TEXT, address TEXT, city TEXT, zip TEXT, country TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT UNIQUE NOT NULL,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  method TEXT NOT NULL DEFAULT 'manual',  -- manual | email | webhook
+  email TEXT,
+  webhook_url TEXT,
+  api_key TEXT,
+  shipping_days TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  slug TEXT UNIQUE NOT NULL,
+  description TEXT,
+  price_cents INTEGER NOT NULL,
+  compare_at_cents INTEGER,
+  cost_cents INTEGER NOT NULL DEFAULT 0,
+  image TEXT,
+  gallery TEXT,
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+  supplier_sku TEXT,
+  supplier_url TEXT,
+  stock INTEGER NOT NULL DEFAULT 100,
+  featured INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  rating REAL NOT NULL DEFAULT 4.8,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  number TEXT UNIQUE NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT,
+  address TEXT NOT NULL,
+  city TEXT NOT NULL,
+  zip TEXT NOT NULL,
+  country TEXT NOT NULL,
+  subtotal_cents INTEGER NOT NULL,
+  shipping_cents INTEGER NOT NULL DEFAULT 0,
+  total_cents INTEGER NOT NULL,
+  cost_cents INTEGER NOT NULL DEFAULT 0,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', -- pending | paid | processing | shipped | delivered | cancelled | refunded
+  payment_method TEXT NOT NULL DEFAULT 'stripe',
+  payment_ref TEXT,
+  tracking_number TEXT,
+  tracking_url TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+  supplier_id INTEGER,
+  supplier_sku TEXT,
+  title TEXT NOT NULL,
+  image TEXT,
+  qty INTEGER NOT NULL,
+  price_cents INTEGER NOT NULL,
+  cost_cents INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS supplier_orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'queued', -- queued | sent | failed | manual | shipped
+  response TEXT,
+  tracking_number TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_products_cat ON products(category_id);
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_items_order ON order_items(order_id);
+`);
+
+const DEFAULT_SETTINGS = {
+  store_name: 'NOVA',
+  store_tagline: 'Вещи, которые делают жизнь проще',
+  currency: 'EUR',
+  locale: 'ru-RU',
+  default_markup: '2.2',
+  free_shipping_from: '4900',
+  shipping_price: '490',
+  support_email: 'support@example.com',
+  company_info: 'ООО «Ваша компания», рег. № 0000000000, адрес: ...',
+  allow_cod: '0',
+  announcement: 'Бесплатная доставка от 49 € · Возврат 14 дней',
+};
+
+const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');
+const setSettingStmt = db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+
+for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
+  if (!getSetting.get(k)) setSettingStmt.run(k, v);
+}
+
+function settings() {
+  const rows = db.prepare('SELECT key, value FROM settings').all();
+  const s = { ...DEFAULT_SETTINGS };
+  for (const r of rows) s[r.key] = r.value;
+  return s;
+}
+
+function setSetting(k, v) {
+  setSettingStmt.run(k, String(v ?? ''));
+}
+
+module.exports = { db, settings, setSetting };

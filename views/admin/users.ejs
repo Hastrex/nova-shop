@@ -1,0 +1,21 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Покупатели</h1><div class="sub"><%= users.length %> аккаунтов</div></div></div>
+<div class="card" style="padding:6px 10px">
+  <div class="tw"><table>
+    <thead><tr><th>Имя</th><th>Email</th><th>Регистрация</th><th>Заказов</th><th>Потратил</th><th>Роль</th></tr></thead>
+    <tbody><% users.forEach(u => { %><tr>
+      <td><b><%= u.name %></b><div class="muted"><%= [u.city, u.country].filter(Boolean).join(', ') %></div></td>
+      <td><a href="mailto:<%= u.email %>"><%= u.email %></a></td>
+      <td class="muted"><%= new Date(u.created_at + 'Z').toLocaleDateString('ru-RU') %></td>
+      <td><%= u.orders %></td><td><b><%= fmt(u.spent) %></b></td>
+      <td>
+        <% if (u.id === user.id) { %><span class="status st-sent">Админ (вы)</span><% } else { %>
+          <form method="post" action="/admin/users/<%= u.id %>/role" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select name="role" class="inp" style="width:auto;height:32px" data-autosubmit><option value="customer" <%= u.role === 'customer' ? 'selected' : '' %>>Покупатель</option><option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Администратор</option></select>
+          </form>
+        <% } %>
+      </td></tr><% }) %></tbody>
+  </table></div>
+</div>
+<%- include('_foot') %>

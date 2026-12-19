@@ -1,0 +1,151 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const csrf = document.querySelector('meta[name="csrf"]')?.content || '';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- Корзина (localStorage) ---------- */
+  const KEY = 'cart_v1';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+  const save = (c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* приватный режим */ } updateCount(); };
+  function updateCount() {
+    const n = load().reduce((a, i) => a + i.qty, 0);
+    const b = $('#cartCount');
+    if (b) { b.textContent = n; b.classList.toggle('show', n > 0); }
+  }
+  function add(id, qty = 1) {
+    const c = load();
+    const it = c.find((i) => i.id === id);
+    if (it) it.qty = Math.min(99, it.qty + qty); else c.push({ id, qty });
+    save(c);
+  }
+
+  let toastT;
+  function toast(html) {
+    const t = $('#toast');
+    if (!t) return;
+    t.innerHTML = html;
+    t.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]');
+    if (!btn) return;
+    e.preventDefault();
+    const qty = btn.id === 'addBtn' ? Math.max(1, parseInt($('#qty')?.value, 10) || 1) : 1;
+    add(Number(btn.dataset.add), qty);
+    toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>Добавлено в корзину</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">Оформить →</a>`);
+    if (btn.classList.contains('quick')) {
+      const lbl = btn.querySelector('.lbl');
+      const old = lbl.textContent;
+      btn.classList.add('done'); lbl.textContent = 'Добавлено';
+      setTimeout(() => { btn.classList.remove('done'); lbl.textContent = old; }, 1600);
+    }
+  });
+
+  async function quote() {
+    const r = await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ items: load() }) });
+    if (!r.ok) throw new Error('quote failed');
+    return r.json();
+  }
+
+  function fillSummary(d) {
+    if ($('#sumSub')) $('#sumSub').textContent = d.subtotal;
+    if ($('#sumShip')) $('#sumShip').textContent = d.shipping;
+    if ($('#sumTotal')) $('#sumTotal').textContent = d.total;
+    const fb = $('#freeBar');
+    if (fb) {
+      fb.hidden = !d.toFree;
+      if (d.toFree) { $('#freeText').innerHTML = `Добавьте ещё <b>${esc(d.toFree)}</b> для бесплатной доставки`; $('#freeFill').style.width = `${d.freePct}%`; }
+    }
+  }
+
+  async function renderCart() {
+    const wrap = $('#cartWrap');
+    if (!wrap) return;
+    const d = await quote();
+    // синхронизируем с сервером (удалённые товары, остатки)
+    save(d.items.map((i) => ({ id: i.id, qty: i.qty })));
+    $('#cartEmpty').hidden = d.items.length > 0;
+    wrap.hidden = d.items.length === 0;
+    $('#cartLines').innerHTML = d.items.map((i) => `
+      <div class="line">
+        <a href="/product/${esc(i.slug)}"><img src="${esc(i.image)}" alt=""></a>
+        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a><span class="p">${esc(i.price)} / шт.</span></div>
+        <div class="r">
+          <div class="qty"><button data-cq="${i.id}" data-d="-1" aria-label="Меньше">−</button><input value="${i.qty}" readonly aria-label="Количество"><button data-cq="${i.id}" data-d="1" aria-label="Больше">+</button></div>
+          <b>${esc(i.line)}</b>
+          <button class="rm" data-rm="${i.id}">Удалить</button>
+        </div>
+      </div>`).join('');
+    fillSummary(d);
+  }
+
+  document.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-cq]');
+    const rm = e.target.closest('[data-rm]');
+    if (!q && !rm) return;
+    let c = load();
+    if (q) {
+      const it = c.find((i) => i.id === Number(q.dataset.cq));
+      if (it) it.qty = Math.max(1, Math.min(99, it.qty + Number(q.dataset.d)));
+    } else c = c.filter((i) => i.id !== Number(rm.dataset.rm));
+    save(c);
+    renderCart();
+  });
+
+  async function renderCheckout() {
+    const form = $('#checkoutForm');
+    if (!form) return;
+    const d = await quote();
+    if (!d.items.length) { location.href = '/cart'; return; }
+    $('#cartField').value = JSON.stringify(load());
+    $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br><span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
+    fillSummary(d);
+    form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = 'Подождите…'; });
+  }
+
+  if ($('[data-clear-cart]')) save([]);
+
+  /* ---------- Товар: галерея и количество ---------- */
+  $$('.thumbs button').forEach((b) => b.addEventListener('click', () => {
+    $('#mainImg').src = b.dataset.src;
+    $$('.thumbs button').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  $$('[data-q]').forEach((b) => b.addEventListener('click', () => {
+    const i = $('#qty');
+    i.value = Math.max(1, Math.min(Number(i.max) || 99, (parseInt(i.value, 10) || 1) + Number(b.dataset.q)));
+  }));
+
+  /* ---------- UI ---------- */
+  $$('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form.submit()));
+  $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+  const header = $('#header');
+  if (header) addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 10), { passive: true });
+  $('#sideBtn')?.addEventListener('click', () => $('#side').classList.toggle('open'));
+  $('#csvFile')?.addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $('#csvArea').value = r.result; };
+    r.readAsText(f);
+  });
+  $('#burger')?.addEventListener('click', () => $('#nav').classList.toggle('open'));
+  $('#subForm')?.addEventListener('submit', (e) => { e.preventDefault(); e.target.innerHTML = '<p style="color:#d7f25c;font-weight:700;margin:12px 0 0">Спасибо! Вы подписаны ✦</p>'; });
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -40px' });
+    $$('.reveal').forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; io.observe(el); });
+  } else $$('.reveal').forEach((el) => el.classList.add('in'));
+
+  try {
+    if (!localStorage.getItem('cookie_ok')) $('#cookie')?.classList.add('show');
+    $('#cookieOk')?.addEventListener('click', () => { localStorage.setItem('cookie_ok', '1'); $('#cookie').classList.remove('show'); });
+  } catch { /* noop */ }
+
+  updateCount();
+  renderCart().catch(() => {});
+  renderCheckout().catch(() => {});
+})();

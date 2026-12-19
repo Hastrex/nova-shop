@@ -1,0 +1,24 @@
+<%- include('partials/head') %>
+<div class="container" style="max-width:760px;padding:50px 0 70px" data-clear-cart>
+  <div class="panel" style="text-align:center;padding:48px 32px">
+    <div style="font-size:60px;line-height:1">🎉</div>
+    <h1 class="page-title" style="margin:16px 0 8px">Спасибо за заказ!</h1>
+    <p style="color:var(--muted);margin:0 0 18px">Номер заказа <b style="color:var(--ink)"><%= order.number %></b>. Подтверждение отправлено на <%= order.email %>.</p>
+    <span class="status st-<%= order.status %>"><%= STATUS[order.status] %></span>
+    <% if (order.status === 'pending' && order.payment_method === 'manual') { %>
+      <p class="alert ok" style="margin-top:20px;background:#fff1d6;color:#7a4800">Мы свяжемся с вами для подтверждения и оплаты заказа.</p>
+    <% } %>
+    <div style="text-align:left;margin-top:30px">
+      <% items.forEach(i => { %>
+        <div class="line" style="grid-template-columns:64px 1fr auto"><img src="<%= i.image %>" alt="" style="width:64px;height:64px"><div><span class="t"><%= i.title %></span><span class="p"><%= i.qty %> × <%= fmt(i.price_cents) %></span></div><b><%= fmt(i.qty * i.price_cents) %></b></div>
+      <% }) %>
+      <div class="row"><span>Доставка</span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : 'Бесплатно' %></span></div>
+      <div class="row total"><span>Итого</span><span><%= fmt(order.total_cents) %></span></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap">
+      <% if (user) { %><a href="/account" class="btn">Мои заказы</a><% } else { %><a href="/register" class="btn">Создать аккаунт и отслеживать</a><% } %>
+      <a href="/catalog" class="btn ghost">Продолжить покупки</a>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

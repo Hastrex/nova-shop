@@ -1,0 +1,67 @@
+<%- include('_head') %>
+<% const SO = { queued: 'В очереди', sent: 'Отправлен поставщику', failed: 'Ошибка', manual: 'Нужно оформить вручную', shipped: 'Отгружен' }; %>
+<div class="top"><div><h1>Заказ <%= order.number %></h1><div class="sub"><%= new Date(order.created_at + 'Z').toLocaleString('ru-RU') %> · <%= order.payment_method === 'stripe' ? 'Оплата картой (Stripe)' : 'Оплата вручную' %><%= order.payment_ref ? ' · ' + order.payment_ref : '' %></div></div>
+  <div class="inline"><span class="status st-<%= order.status %>"><%= STATUS[order.status] %></span><a href="/admin/orders" class="btn ghost">← Все заказы</a></div></div>
+<div class="edit">
+  <div style="display:grid;gap:16px">
+    <div class="card">
+      <h3>Товары</h3>
+      <div class="tw"><table>
+        <thead><tr><th></th><th>Товар</th><th>Поставщик / SKU</th><th>Кол-во</th><th>Цена</th><th>Закупка</th></tr></thead>
+        <tbody><% items.forEach(i => { %><tr>
+          <td><img class="thumb" src="<%= i.image || '/img/placeholder.svg' %>" alt=""></td>
+          <td><b><%= i.title %></b></td><td><%= i.sup_name || '—' %><div class="muted"><%= i.supplier_sku || '' %></div></td>
+          <td><%= i.qty %></td><td><%= fmt(i.price_cents * i.qty) %></td><td class="muted"><%= fmt(i.cost_cents * i.qty) %></td></tr><% }) %></tbody>
+      </table></div>
+      <div style="display:flex;justify-content:flex-end;gap:28px;margin-top:14px;flex-wrap:wrap">
+        <span class="muted">Доставка: <b style="color:var(--ink)"><%= order.shipping_cents ? fmt(order.shipping_cents) : '0' %></b></span>
+        <span class="muted">Итого: <b style="color:var(--ink)"><%= fmt(order.total_cents) %></b></span>
+        <span class="margin">Прибыль: <%= fmt(order.total_cents - order.cost_cents) %></span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Передача поставщикам
+        <% if (['paid', 'processing'].includes(order.status)) { %>
+          <form method="post" action="/admin/orders/<%= order.id %>/forward"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm">Отправить недостающие</button></form>
+        <% } %>
+      </h3>
+      <% if (!sos.length) { %><p class="muted"><%= order.status === 'pending' ? 'Заказ будет передан поставщикам автоматически после оплаты.' : 'Ещё не передавался.' %></p><% } %>
+      <div style="display:grid;gap:12px">
+      <% sos.forEach(so => { %>
+        <div style="border:1px solid var(--line);border-radius:14px;padding:14px">
+          <div class="inline" style="justify-content:space-between"><b><%= so.sup_name || 'Без поставщика' %> <span class="muted">· <%= so.method || 'manual' %></span></b><span class="status st-<%= so.status %>"><%= SO[so.status] || so.status %></span></div>
+          <% if (so.response) { %><pre class="resp"><%= so.response %></pre><% } %>
+          <form method="post" action="/admin/supplier-orders/<%= so.id %>" class="inline" style="margin-top:10px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select name="status" class="inp" style="width:auto"><% Object.entries(SO).forEach(([k, v]) => { %><option value="<%= k %>" <%= so.status === k ? 'selected' : '' %>><%= v %></option><% }) %></select>
+            <input name="tracking_number" class="inp" style="width:180px" placeholder="Трек поставщика" value="<%= so.tracking_number || '' %>">
+            <button class="btn ghost sm">Сохранить</button>
+          </form>
+          <% if (['failed', 'manual', 'queued'].includes(so.status)) { %>
+            <form method="post" action="/admin/orders/<%= order.id %>/forward" style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="retry_id" value="<%= so.id %>"><button class="btn sm">↻ Повторить отправку</button></form>
+          <% } %>
+        </div>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+  <div style="display:grid;gap:16px">
+    <form method="post" action="/admin/orders/<%= order.id %>/update" class="card form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3>Статус и доставка</h3>
+      <div class="field"><label>Статус</label><select name="status"><% Object.entries(STATUS).forEach(([k, v]) => { %><option value="<%= k %>" <%= order.status === k ? 'selected' : '' %>><%= v %></option><% }) %></select>
+        <% if (order.status === 'pending') { %><div class="hint">«Оплачен» → заказ уйдёт поставщикам автоматически</div><% } %></div>
+      <div class="field"><label>Трек-номер для клиента</label><input name="tracking_number" value="<%= order.tracking_number || '' %>"></div>
+      <div class="field"><label>Ссылка отслеживания</label><input name="tracking_url" value="<%= order.tracking_url || '' %>" placeholder="https://..."></div>
+      <div class="field"><label>Заметки (видны только вам)</label><textarea name="notes" rows="3"><%= order.notes || '' %></textarea></div>
+      <label class="toggle"><input type="checkbox" name="notify" value="1" checked> Уведомить клиента по email</label>
+      <button class="btn accent" style="justify-content:center">Сохранить</button>
+    </form>
+    <div class="card">
+      <h3>Покупатель</h3>
+      <p style="margin:0"><b><%= order.name %></b><br><a href="mailto:<%= order.email %>"><%= order.email %></a><br><%= order.phone || '' %></p>
+      <p class="muted" style="margin:12px 0 0"><%= order.address %><br><%= order.zip %> <%= order.city %><br><%= order.country %></p>
+    </div>
+  </div>
+</div>
+<%- include('_foot') %>

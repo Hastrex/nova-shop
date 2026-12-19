@@ -1,0 +1,34 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Импорт товаров</h1><div class="sub">Загрузите прайс поставщика в формате CSV — цены посчитаются по наценке</div></div></div>
+<% if (result) { %>
+  <div class="flash <%= result.errors.length ? 'err' : '' %>">Обработано строк: <%= result.total %> · добавлено: <%= result.added %> · обновлено: <%= result.updated %><% if (result.errors.length) { %><br><%= result.errors.slice(0, 10).join('; ') %><% } %></div>
+<% } %>
+<div class="edit">
+  <form method="post" action="/admin/import" class="card form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="cols2">
+      <div class="field"><label>Поставщик</label><select name="supplier_id"><option value="">— не выбран —</option><% sups.forEach(x => { %><option value="<%= x.id %>"><%= x.name %></option><% }) %></select></div>
+      <div class="field"><label>Наценка (множитель)</label><input name="markup" value="<%= s.default_markup %>"><div class="hint">2.2 = закупка 10 € → продажа 21,90 €</div></div>
+    </div>
+    <div class="field"><label>CSV (вставьте содержимое файла)</label><textarea name="csv" rows="14" style="font-family:ui-monospace,monospace;font-size:12.5px" placeholder="title,sku,cost,price,category,image,stock,description" id="csvArea"></textarea>
+      <div class="hint">Или выберите файл: <input type="file" accept=".csv,text/csv" id="csvFile" style="height:auto;border:0;padding:0"></div></div>
+    <button class="btn accent" style="justify-content:center">Импортировать</button>
+  </form>
+  <div class="card">
+    <h3>Формат файла</h3>
+    <p class="muted">Первая строка — заголовки. Разделитель — запятая или точка с запятой.</p>
+    <table>
+      <tr><td><b>title</b></td><td>название (обязательно)</td></tr>
+      <tr><td><b>sku</b></td><td>артикул поставщика — по нему обновляются существующие товары</td></tr>
+      <tr><td><b>cost</b></td><td>закупочная цена</td></tr>
+      <tr><td><b>price</b></td><td>цена продажи (если пусто — по наценке)</td></tr>
+      <tr><td><b>category</b></td><td>категория (создастся автоматически)</td></tr>
+      <tr><td><b>image</b></td><td>ссылка на фото</td></tr>
+      <tr><td><b>stock</b></td><td>остаток</td></tr>
+      <tr><td><b>description</b></td><td>описание</td></tr>
+    </table>
+    <pre class="resp" style="max-height:none;margin-top:14px">title,sku,cost,category,image
+Лампа Moon 3D,ML-01,6.40,Дом и уют,https://...</pre>
+  </div>
+</div>
+<%- include('_foot') %>

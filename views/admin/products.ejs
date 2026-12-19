@@ -1,0 +1,30 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Товары</h1><div class="sub"><%= products.length %> шт.</div></div>
+  <div class="inline"><a href="/admin/import" class="btn ghost">⇪ Импорт CSV</a><a href="/admin/products/new" class="btn accent">+ Новый товар</a></div></div>
+<div class="filters">
+  <form class="inline" action="/admin/products"><input class="inp" style="width:280px" name="q" value="<%= q %>" placeholder="Поиск по названию или артикулу"><button class="btn ghost">Найти</button></form>
+  <form class="inline" method="post" action="/admin/products/bulk-markup" style="margin-left:auto" data-confirm="Пересчитать цены всех товаров с закупочной ценой по новой наценке?">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <span class="muted">Наценка ×</span><input class="inp" style="width:80px" name="markup" value="<%= s.default_markup %>">
+    <button class="btn ghost">Пересчитать цены</button>
+  </form>
+</div>
+<div class="card" style="padding:6px 10px">
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Товар</th><th>Цена</th><th>Закупка</th><th>Поставщик</th><th>Остаток</th><th>Статус</th></tr></thead>
+    <tbody>
+      <% products.forEach(p => { %>
+        <tr>
+          <td><img class="thumb" src="<%= p.image || '/img/placeholder.svg' %>" alt=""></td>
+          <td><a href="/admin/products/<%= p.id %>"><b><%= p.title %></b></a><div class="muted"><%= p.cat_name || 'Без категории' %> · <%= p.supplier_sku || '—' %></div></td>
+          <td><b><%= fmt(p.price_cents) %></b><% if (p.cost_cents) { %><div class="margin">+<%= fmt(p.price_cents - p.cost_cents) %></div><% } %></td>
+          <td class="muted"><%= p.cost_cents ? fmt(p.cost_cents) : '—' %></td>
+          <td><%= p.sup_name || '—' %></td>
+          <td><%= p.stock %></td>
+          <td><span class="status <%= p.active ? 'st-delivered' : '' %>"><%= p.active ? 'Активен' : 'Скрыт' %></span><% if (p.featured) { %> <span class="status st-paid">Хит</span><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('_foot') %>

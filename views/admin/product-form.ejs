@@ -1,0 +1,54 @@
+<%- include('_head') %>
+<% const money = (c) => c ? (c / 100).toFixed(2) : ''; %>
+<div class="top"><div><h1><%= p.id ? 'Редактирование' : 'Новый товар' %></h1><div class="sub"><%= p.id ? p.title : 'Заполните карточку товара' %></div></div>
+  <div class="inline"><% if (p.id) { %><a href="/product/<%= p.slug %>" target="_blank" class="btn ghost">↗ На сайте</a><% } %><a href="/admin/products" class="btn ghost">← К списку</a></div></div>
+<form method="post" action="/admin/products/<%= p.id || 'new' %>/save" class="edit">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div style="display:grid;gap:16px">
+    <div class="card form">
+      <h3>Основное</h3>
+      <div class="field"><label>Название</label><input name="title" required value="<%= p.title || '' %>"></div>
+      <% if (p.id) { %><div class="field"><label>URL (slug)</label><input name="slug" value="<%= p.slug %>"><div class="hint">/product/<%= p.slug %></div></div><% } %>
+      <div class="field"><label>Описание</label><textarea name="description" rows="6"><%= p.description || '' %></textarea></div>
+    </div>
+    <div class="card form">
+      <h3>Цены</h3>
+      <div class="cols3">
+        <div class="field"><label>Цена продажи, <%= s.currency %></label><input name="price" inputmode="decimal" value="<%= money(p.price_cents) %>" placeholder="авто по наценке"></div>
+        <div class="field"><label>Старая цена (зачёркнутая)</label><input name="compare_at" inputmode="decimal" value="<%= money(p.compare_at_cents) %>"></div>
+        <div class="field"><label>Закупочная цена</label><input name="cost" inputmode="decimal" value="<%= money(p.cost_cents) %>"><div class="hint">Пустая цена продажи = закупка × <%= s.default_markup %></div></div>
+      </div>
+      <% if (p.price_cents && p.cost_cents) { %><div class="margin">Прибыль с единицы: <%= fmt(p.price_cents - p.cost_cents) %> (<%= Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) %>%)</div><% } %>
+    </div>
+    <div class="card form">
+      <h3>Дропшипинг</h3>
+      <div class="cols2">
+        <div class="field"><label>Поставщик</label><select name="supplier_id"><option value="">— не выбран —</option><% sups.forEach(x => { %><option value="<%= x.id %>" <%= p.supplier_id === x.id ? 'selected' : '' %>><%= x.name %></option><% }) %></select></div>
+        <div class="field"><label>Артикул у поставщика (SKU)</label><input name="supplier_sku" value="<%= p.supplier_sku || '' %>"></div>
+      </div>
+      <div class="field"><label>Ссылка на товар у поставщика</label><input name="supplier_url" value="<%= p.supplier_url || '' %>" placeholder="https://..."><% if (p.supplier_url) { %><div class="hint"><a href="<%= p.supplier_url %>" target="_blank" rel="noopener" style="text-decoration:underline">Открыть у поставщика ↗</a></div><% } %></div>
+    </div>
+  </div>
+  <div style="display:grid;gap:16px">
+    <div class="card form">
+      <h3>Фото</h3>
+      <img class="preview" src="<%= p.image || '/img/placeholder.svg' %>" alt="">
+      <div class="field"><label>Главное фото (URL)</label><input name="image" value="<%= p.image || '' %>" placeholder="https://..."></div>
+      <div class="field"><label>Доп. фото — по одной ссылке в строке</label><textarea name="gallery" rows="3"><%= p.gallery || '' %></textarea></div>
+    </div>
+    <div class="card form">
+      <h3>Публикация</h3>
+      <div class="field"><label>Категория</label><select name="category_id"><option value="">— без категории —</option><% cats.forEach(c => { %><option value="<%= c.id %>" <%= p.category_id === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
+      <div class="field"><label>Остаток</label><input name="stock" type="number" min="0" value="<%= p.stock ?? 100 %>"></div>
+      <label class="toggle"><input type="checkbox" name="active" value="1" <%= p.active ? 'checked' : '' %>> Показывать в магазине</label>
+      <label class="toggle"><input type="checkbox" name="featured" value="1" <%= p.featured ? 'checked' : '' %>> Хит продаж (на главной)</label>
+      <button class="btn accent" style="justify-content:center">Сохранить</button>
+    </div>
+  </div>
+</form>
+<% if (p.id) { %>
+  <form method="post" action="/admin/products/<%= p.id %>/delete" data-confirm="Удалить товар безвозвратно?" style="margin-top:16px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger">Удалить товар</button>
+  </form>
+<% } %>
+<%- include('_foot') %>

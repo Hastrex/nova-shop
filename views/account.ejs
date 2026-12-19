@@ -1,0 +1,55 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/">Главная</a>/<span>Личный кабинет</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:28px">
+    <h1 class="page-title">Привет, <%= user.name.split(' ')[0] %>!</h1>
+    <div style="display:flex;gap:8px">
+      <% if (user.role === 'admin') { %><a href="/admin" class="btn sm">Админ-панель</a><% } %>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm">Выйти</button></form>
+    </div>
+  </div>
+  <% if (msg) { %><div class="alert ok" style="margin-bottom:20px"><%= msg %></div><% } %>
+  <% if (error) { %><div class="alert err" style="margin-bottom:20px"><%= error %></div><% } %>
+  <div class="acc">
+    <section class="panel">
+      <h3 class="form-h" style="margin:0 0 18px">Мои заказы</h3>
+      <% if (!orders.length) { %>
+        <div class="empty" style="padding:40px 10px"><div class="ico">📦</div><h3>Заказов пока нет</h3><p>Когда вы что-нибудь закажете, это появится здесь.</p><a href="/catalog" class="btn">В каталог</a></div>
+      <% } else { %>
+        <div class="orders-list">
+          <% orders.forEach(o => { %>
+            <a class="ord" href="/account/orders/<%= o.number %>">
+              <div><b>№ <%= o.number %></b><span><%= new Date(o.created_at + 'Z').toLocaleDateString('ru-RU') %><%= o.tracking_number ? ' · трек ' + o.tracking_number : '' %></span></div>
+              <b class="ord-total"><%= fmt(o.total_cents) %></b>
+              <span class="status st-<%= o.status %>"><%= STATUS[o.status] %></span>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+    <aside style="display:grid;gap:20px">
+      <form method="post" action="/account/profile" class="panel form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h3 class="form-h" style="margin:0">Профиль и адрес</h3>
+        <div class="field"><label>Email</label><input value="<%= user.email %>" disabled></div>
+        <div class="field"><label for="name">Имя</label><input id="name" name="name" value="<%= user.name %>" required></div>
+        <div class="field"><label for="phone">Телефон</label><input id="phone" name="phone" value="<%= user.phone || '' %>"></div>
+        <div class="field"><label for="address">Адрес</label><input id="address" name="address" value="<%= user.address || '' %>"></div>
+        <div class="grid2">
+          <div class="field"><label for="city">Город</label><input id="city" name="city" value="<%= user.city || '' %>"></div>
+          <div class="field"><label for="zip">Индекс</label><input id="zip" name="zip" value="<%= user.zip || '' %>"></div>
+        </div>
+        <div class="field"><label for="country">Страна</label><input id="country" name="country" value="<%= user.country || '' %>"></div>
+        <button class="btn block">Сохранить</button>
+      </form>
+      <form method="post" action="/account/password" class="panel form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h3 class="form-h" style="margin:0">Сменить пароль</h3>
+        <div class="field"><label for="cp">Текущий пароль</label><input id="cp" name="current_password" type="password" required autocomplete="current-password"></div>
+        <div class="field"><label for="np">Новый пароль</label><input id="np" name="new_password" type="password" minlength="8" required autocomplete="new-password"></div>
+        <button class="btn ghost block">Обновить пароль</button>
+      </form>
+    </aside>
+  </div>
+</div>
+<%- include('partials/foot') %>

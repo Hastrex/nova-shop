@@ -1,0 +1,70 @@
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const compression = require('compression');
+const cookieParser = require('cookie-parser');
+
+const { settings } = require('./src/db');
+const { seed } = require('./src/seed');
+const { loadUser, csrf } = require('./src/auth');
+const { money, STATUS_LABELS } = require('./src/util');
+
+seed();
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      scriptSrc: ["'self'"],
+      formAction: ["'self'", 'https://checkout.stripe.com'],
+      connectSrc: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+}));
+app.use(compression());
+
+// Stripe webhook должен получить «сырое» тело — подключаем до парсеров
+app.use('/stripe', require('./routes/stripe'));
+
+app.use(express.urlencoded({ extended: false, limit: '2mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+
+app.use((req, res, next) => {
+  const s = settings();
+  res.locals.s = s;
+  res.locals.fmt = (c) => money(c, s.currency, s.locale);
+  res.locals.STATUS = STATUS_LABELS;
+  res.locals.path = req.path;
+  res.locals.title = '';
+  next();
+});
+app.use(loadUser);
+app.use(csrf);
+
+app.use('/', require('./routes/auth'));
+app.use('/account', require('./routes/account'));
+app.use('/admin', require('./routes/admin'));
+app.use('/', require('./routes/shop'));
+
+app.use((req, res) => res.status(404).render('error', { title: 'Страница не найдена', message: 'Возможно, она была перемещена или удалена.' }));
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).render('error', { title: 'Что-то пошло не так', message: 'Мы уже разбираемся. Попробуйте ещё раз чуть позже.' });
+});
+
+const port = Number(process.env.PORT || 3000);
+app.listen(port, () => console.log(`🛍  Магазин запущен: http://localhost:${port}  (админка: /admin)`));

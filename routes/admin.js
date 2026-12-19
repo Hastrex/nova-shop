@@ -1,0 +1,276 @@
+const express = require('express');
+const { db, settings, setSetting } = require('../src/db');
+const { requireAdmin } = require('../src/auth');
+const { uniqueSlug, toCents, parseCSV, isSafeUrl, STATUS_LABELS } = require('../src/util');
+const { forwardOrder, notifyCustomer, markPaid } = require('../src/dropship');
+const { stripe } = require('../src/payments');
+const { mailEnabled } = require('../src/mailer');
+
+const router = express.Router();
+router.use(requireAdmin);
+router.use((req, res, next) => {
+  res.locals.flash = req.query.ok ? 'Сохранено' : (req.query.err || null);
+  res.locals.flashErr = !!req.query.err;
+  next();
+});
+const back = (res, url, err) => res.redirect(err ? `${url}${url.includes('?') ? '&' : '?'}err=${encodeURIComponent(err)}` : `${url}${url.includes('?') ? '&' : '?'}ok=1`);
+
+/* ---------- Дашборд ---------- */
+router.get('/', (req, res) => {
+  const paidStatuses = "('paid','processing','shipped','delivered')";
+  const stats = db.prepare(`SELECT
+      COALESCE(SUM(total_cents),0) AS revenue,
+      COALESCE(SUM(total_cents - cost_cents),0) AS profit,
+      COUNT(*) AS orders
+    FROM orders WHERE status IN ${paidStatuses}`).get();
+  const month = db.prepare(`SELECT COALESCE(SUM(total_cents),0) AS revenue, COUNT(*) AS orders FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-30 days')`).get();
+  const users = db.prepare("SELECT COUNT(*) c FROM users WHERE role = 'customer'").get().c;
+  const products = db.prepare('SELECT COUNT(*) c FROM products WHERE active = 1').get().c;
+  const toForward = db.prepare("SELECT COUNT(*) c FROM supplier_orders WHERE status IN ('manual','failed','queued')").get().c;
+  const daily = db.prepare(`SELECT date(created_at) d, SUM(total_cents) v FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-13 days') GROUP BY d`).all();
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    days.push({ d, v: (daily.find((x) => x.d === d) || {}).v || 0 });
+  }
+  const recent = db.prepare('SELECT * FROM orders ORDER BY id DESC LIMIT 8').all();
+  const top = db.prepare(`SELECT oi.title, SUM(oi.qty) q, SUM(oi.qty*oi.price_cents) v FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status IN ${paidStatuses} GROUP BY oi.title ORDER BY q DESC LIMIT 5`).all();
+  const lowStock = db.prepare('SELECT id, title, stock FROM products WHERE active = 1 AND stock < 10 ORDER BY stock LIMIT 5').all();
+  res.render('admin/dashboard', {
+    title: 'Обзор', stats, month, users, products, toForward, days, recent, top, lowStock,
+    checks: { stripe: !!stripe, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, smtp: mailEnabled(), secret: !!process.env.JWT_SECRET, baseUrl: !!process.env.BASE_URL },
+  });
+});
+
+/* ---------- Товары ---------- */
+router.get('/products', (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const products = db.prepare(`SELECT p.*, c.name cat_name, s.name sup_name FROM products p
+    LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id
+    WHERE (? = '' OR p.title LIKE ? OR p.supplier_sku LIKE ?) ORDER BY p.id DESC`).all(q, `%${q}%`, `%${q}%`);
+  res.render('admin/products', { title: 'Товары', products, q });
+});
+
+const formLists = () => ({
+  cats: db.prepare('SELECT * FROM categories ORDER BY sort, name').all(),
+  sups: db.prepare('SELECT * FROM suppliers ORDER BY name').all(),
+});
+
+router.get('/products/new', (req, res) => {
+  res.render('admin/product-form', { title: 'Новый товар', p: { active: 1, stock: 100 }, ...formLists() });
+});
+
+router.get('/products/:id', (req, res, next) => {
+  const p = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
+  if (!p) return next();
+  res.render('admin/product-form', { title: p.title, p, ...formLists() });
+});
+
+router.post('/products/:id/save', (req, res) => {
+  const id = req.params.id === 'new' ? null : Number(req.params.id);
+  const b = req.body;
+  const title = String(b.title || '').trim();
+  if (!title) return back(res, `/admin/products/${id || 'new'}`, 'Название обязательно');
+  const s = settings();
+  const cost = toCents(b.cost);
+  let price = toCents(b.price);
+  if (!price && cost) price = Math.ceil((cost * parseFloat(s.default_markup || '2')) / 100) * 100 - 10; // цена «…,90»
+  if (!price) return back(res, `/admin/products/${id || 'new'}`, 'Укажите цену или закупочную цену');
+  const image = String(b.image || '').trim();
+  if (!isSafeUrl(image) || !isSafeUrl(String(b.supplier_url || '').trim())) return back(res, `/admin/products/${id || 'new'}`, 'Ссылки должны начинаться с http(s)://');
+  const vals = [
+    title, String(b.description || ''), price, toCents(b.compare_at) || null, cost, image,
+    String(b.gallery || '').split(/\s+/).filter(isSafeUrl).join('\n'),
+    Number(b.category_id) || null, Number(b.supplier_id) || null, String(b.supplier_sku || '').trim(), String(b.supplier_url || '').trim(),
+    parseInt(b.stock, 10) || 0, b.featured ? 1 : 0, b.active ? 1 : 0,
+  ];
+  if (id) {
+    const slug = uniqueSlug(db, 'products', b.slug || title, id);
+    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    return back(res, `/admin/products/${id}`);
+  }
+  const slug = uniqueSlug(db, 'products', title);
+  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  back(res, `/admin/products/${nid}`);
+});
+
+router.post('/products/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id);
+  back(res, '/admin/products');
+});
+
+router.post('/products/bulk-markup', (req, res) => {
+  const k = parseFloat(String(req.body.markup || '').replace(',', '.'));
+  if (!(k > 1 && k < 20)) return back(res, '/admin/products', 'Коэффициент наценки должен быть от 1 до 20');
+  db.prepare('UPDATE products SET price_cents = MAX(CAST(cost_cents * ? / 100.0 + 0.999 AS INTEGER) * 100 - 10, cost_cents) WHERE cost_cents > 0').run(k);
+  setSetting('default_markup', k);
+  back(res, '/admin/products');
+});
+
+/* ---------- Импорт CSV ---------- */
+router.get('/import', (req, res) => res.render('admin/import', { title: 'Импорт товаров', result: null, ...formLists() }));
+
+router.post('/import', (req, res) => {
+  const rows = parseCSV(req.body.csv);
+  const markup = parseFloat(String(req.body.markup || settings().default_markup).replace(',', '.')) || 2;
+  const supplierId = Number(req.body.supplier_id) || null;
+  let added = 0; let updated = 0; const errors = [];
+  const catBySlug = db.prepare('SELECT id FROM categories WHERE slug = ? OR name = ?');
+  const bySku = db.prepare('SELECT id FROM products WHERE supplier_sku = ? AND supplier_id IS ?');
+  db.transaction(() => {
+    rows.forEach((r, idx) => {
+      const title = r.title || r.name || r['название'];
+      const cost = toCents(r.cost || r['закупка'] || r.supplier_price);
+      if (!title) { errors.push(`Строка ${idx + 2}: нет названия`); return; }
+      let price = toCents(r.price || r['цена']);
+      if (!price && cost) price = Math.max(Math.ceil((cost * markup) / 100) * 100 - 10, cost);
+      if (!price) { errors.push(`Строка ${idx + 2}: нет цены`); return; }
+      const catName = r.category || r['категория'];
+      let catId = null;
+      if (catName) {
+        const c = catBySlug.get(catName, catName);
+        catId = c ? c.id : db.prepare('INSERT INTO categories(name, slug) VALUES(?, ?)').run(catName, uniqueSlug(db, 'categories', catName)).lastInsertRowid;
+      }
+      const image = (r.image || r.image_url || r['фото'] || '').trim();
+      const sku = r.sku || r.supplier_sku || r['артикул'] || '';
+      const existing = sku ? bySku.get(sku, supplierId) : null;
+      if (existing) {
+        db.prepare('UPDATE products SET title=?, description=COALESCE(NULLIF(?, \'\'), description), price_cents=?, cost_cents=?, image=COALESCE(NULLIF(?, \'\'), image), stock=?, category_id=COALESCE(?, category_id) WHERE id=?')
+          .run(title, r.description || '', price, cost, isSafeUrl(image) ? image : '', parseInt(r.stock, 10) || 100, catId, existing.id);
+        updated++;
+      } else {
+        db.prepare('INSERT INTO products(title, slug, description, price_cents, compare_at_cents, cost_cents, image, category_id, supplier_id, supplier_sku, supplier_url, stock) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+          .run(title, uniqueSlug(db, 'products', title), r.description || '', price, toCents(r.compare_at) || null, cost, isSafeUrl(image) ? image : '', catId, supplierId, sku, isSafeUrl(r.url) ? (r.url || '') : '', parseInt(r.stock, 10) || 100);
+        added++;
+      }
+    });
+  })();
+  res.render('admin/import', { title: 'Импорт товаров', result: { added, updated, errors, total: rows.length }, ...formLists() });
+});
+
+/* ---------- Категории ---------- */
+router.get('/categories', (req, res) => {
+  const cats = db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) cnt FROM categories c ORDER BY sort, name').all();
+  res.render('admin/categories', { title: 'Категории', cats });
+});
+router.post('/categories', (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return back(res, '/admin/categories', 'Введите название');
+  db.prepare('INSERT INTO categories(name, slug, sort) VALUES(?, ?, ?)').run(name, uniqueSlug(db, 'categories', name), parseInt(req.body.sort, 10) || 0);
+  back(res, '/admin/categories');
+});
+router.post('/categories/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM categories WHERE id = ?').run(req.params.id);
+  back(res, '/admin/categories');
+});
+
+/* ---------- Заказы ---------- */
+router.get('/orders', (req, res) => {
+  const status = String(req.query.status || '');
+  const q = String(req.query.q || '').trim();
+  const orders = db.prepare(`SELECT * FROM orders WHERE (? = '' OR status = ?) AND (? = '' OR number LIKE ? OR email LIKE ? OR name LIKE ?) ORDER BY id DESC LIMIT 500`)
+    .all(status, status, q, `%${q}%`, `%${q}%`, `%${q}%`);
+  res.render('admin/orders', { title: 'Заказы', orders, status, q });
+});
+
+router.get('/orders/:id', (req, res, next) => {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
+  if (!order) return next();
+  const items = db.prepare('SELECT oi.*, s.name sup_name FROM order_items oi LEFT JOIN suppliers s ON s.id = oi.supplier_id WHERE order_id = ?').all(order.id);
+  const sos = db.prepare('SELECT so.*, s.name sup_name, s.method FROM supplier_orders so LEFT JOIN suppliers s ON s.id = so.supplier_id WHERE order_id = ? ORDER BY so.id').all(order.id);
+  res.render('admin/order', { title: `Заказ ${order.number}`, order, items, sos });
+});
+
+router.post('/orders/:id/update', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    if (!order) return next();
+    const status = STATUS_LABELS[req.body.status] ? req.body.status : order.status;
+    const tracking = String(req.body.tracking_number || '').trim();
+    const trackingUrl = String(req.body.tracking_url || '').trim();
+    if (!isSafeUrl(trackingUrl)) return back(res, `/admin/orders/${id}`, 'Некорректная ссылка отслеживания');
+    if (order.status === 'pending' && status === 'paid') {
+      await markPaid(id, 'manual');
+    }
+    const finalStatus = order.status === 'pending' && status === 'paid' ? db.prepare('SELECT status FROM orders WHERE id = ?').get(id).status : status;
+    db.prepare("UPDATE orders SET status=?, tracking_number=?, tracking_url=?, notes=?, updated_at=datetime('now') WHERE id=?")
+      .run(finalStatus, tracking || null, trackingUrl || null, String(req.body.notes || ''), id);
+    if (finalStatus !== order.status && req.body.notify && !(order.status === 'pending' && status === 'paid')) await notifyCustomer(id);
+    back(res, `/admin/orders/${id}`);
+  } catch (e) { next(e); }
+});
+
+router.post('/orders/:id/forward', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (req.body.retry_id) db.prepare("DELETE FROM supplier_orders WHERE id = ? AND order_id = ? AND status IN ('failed','manual','queued')").run(req.body.retry_id, id);
+    await forwardOrder(id);
+    back(res, `/admin/orders/${id}`);
+  } catch (e) { next(e); }
+});
+
+router.post('/supplier-orders/:id', (req, res) => {
+  const so = db.prepare('SELECT * FROM supplier_orders WHERE id = ?').get(req.params.id);
+  if (!so) return res.redirect('/admin/orders');
+  const st = ['queued', 'sent', 'failed', 'manual', 'shipped'].includes(req.body.status) ? req.body.status : so.status;
+  db.prepare("UPDATE supplier_orders SET status=?, tracking_number=?, updated_at=datetime('now') WHERE id=?").run(st, String(req.body.tracking_number || '').trim() || null, so.id);
+  back(res, `/admin/orders/${so.order_id}`);
+});
+
+/* ---------- Поставщики ---------- */
+router.get('/suppliers', (req, res) => {
+  const sups = db.prepare('SELECT s.*, (SELECT COUNT(*) FROM products p WHERE p.supplier_id = s.id) cnt FROM suppliers s ORDER BY name').all();
+  res.render('admin/suppliers', { title: 'Поставщики', sups });
+});
+router.get('/suppliers/:id', (req, res, next) => {
+  const sp = req.params.id === 'new' ? { method: 'manual' } : db.prepare('SELECT * FROM suppliers WHERE id = ?').get(req.params.id);
+  if (!sp) return next();
+  res.render('admin/supplier-form', { title: sp.name || 'Новый поставщик', sp });
+});
+router.post('/suppliers/:id/save', (req, res) => {
+  const b = req.body;
+  const name = String(b.name || '').trim();
+  const isNew = req.params.id === 'new';
+  if (!name) return back(res, `/admin/suppliers/${req.params.id}`, 'Введите название');
+  const method = ['manual', 'email', 'webhook'].includes(b.method) ? b.method : 'manual';
+  const url = String(b.webhook_url || '').trim();
+  if (url && !/^https?:\/\//.test(url)) return back(res, `/admin/suppliers/${req.params.id}`, 'Webhook должен начинаться с https://');
+  const vals = [name, method, String(b.email || '').trim(), url, String(b.api_key || '').trim(), String(b.shipping_days || '').trim(), String(b.notes || '')];
+  if (isNew) {
+    const id = db.prepare('INSERT INTO suppliers(name, method, email, webhook_url, api_key, shipping_days, notes) VALUES(?,?,?,?,?,?,?)').run(...vals).lastInsertRowid;
+    return back(res, `/admin/suppliers/${id}`);
+  }
+  db.prepare('UPDATE suppliers SET name=?, method=?, email=?, webhook_url=?, api_key=?, shipping_days=?, notes=? WHERE id=?').run(...vals, req.params.id);
+  back(res, `/admin/suppliers/${req.params.id}`);
+});
+router.post('/suppliers/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM suppliers WHERE id = ?').run(req.params.id);
+  back(res, '/admin/suppliers');
+});
+
+/* ---------- Пользователи ---------- */
+router.get('/users', (req, res) => {
+  const users = db.prepare('SELECT u.*, (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) orders, (SELECT COALESCE(SUM(total_cents),0) FROM orders o WHERE o.user_id = u.id AND o.status IN (\'paid\',\'processing\',\'shipped\',\'delivered\')) spent FROM users u ORDER BY u.id DESC').all();
+  res.render('admin/users', { title: 'Покупатели', users });
+});
+router.post('/users/:id/role', (req, res) => {
+  const id = Number(req.params.id);
+  if (id === req.user.id) return back(res, '/admin/users', 'Нельзя изменить собственную роль');
+  const role = req.body.role === 'admin' ? 'admin' : 'customer';
+  db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+  back(res, '/admin/users');
+});
+
+/* ---------- Настройки ---------- */
+const SETTING_KEYS = ['store_name', 'store_tagline', 'announcement', 'currency', 'locale', 'support_email', 'company_info', 'default_markup'];
+router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки' }));
+router.post('/settings', (req, res) => {
+  for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, 500));
+  setSetting('currency', /^[A-Z]{3}$/.test(String(req.body.currency || '').toUpperCase()) ? String(req.body.currency).toUpperCase() : 'EUR');
+  setSetting('free_shipping_from', toCents(req.body.free_shipping_from));
+  setSetting('shipping_price', toCents(req.body.shipping_price));
+  back(res, '/admin/settings');
+});
+
+module.exports = router;

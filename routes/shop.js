@@ -1,0 +1,157 @@
+const express = require('express');
+const { db, settings } = require('../src/db');
+const { orderNumber } = require('../src/util');
+const { stripe, createCheckout } = require('../src/payments');
+const { markPaid } = require('../src/dropship');
+
+const router = express.Router();
+const PER_PAGE = 12;
+
+const categories = () => db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1) AS cnt FROM categories c ORDER BY sort, name').all();
+
+router.use((req, res, next) => {
+  res.locals.categories = categories();
+  next();
+});
+
+router.get('/', (req, res) => {
+  const featured = db.prepare('SELECT * FROM products WHERE active = 1 AND featured = 1 ORDER BY id DESC LIMIT 8').all();
+  const fresh = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY created_at DESC, id DESC LIMIT 8').all();
+  res.render('index', { title: '', featured, fresh });
+});
+
+router.get('/catalog', (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const cat = String(req.query.cat || '');
+  const sort = String(req.query.sort || 'new');
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const where = ['p.active = 1'];
+  const params = [];
+  if (q) { where.push('(p.title LIKE ? OR p.description LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
+  let category = null;
+  if (cat) {
+    category = db.prepare('SELECT * FROM categories WHERE slug = ?').get(cat);
+    if (category) { where.push('p.category_id = ?'); params.push(category.id); }
+  }
+  const order = { price_asc: 'p.price_cents ASC', price_desc: 'p.price_cents DESC', popular: 'p.featured DESC, p.rating DESC', new: 'p.id DESC' }[sort] || 'p.id DESC';
+  const total = db.prepare(`SELECT COUNT(*) c FROM products p WHERE ${where.join(' AND ')}`).get(...params).c;
+  const products = db.prepare(`SELECT p.* FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
+    .all(...params, PER_PAGE, (page - 1) * PER_PAGE);
+  res.render('catalog', {
+    title: category ? category.name : (q ? `Поиск: ${q}` : 'Каталог'),
+    products, q, cat, sort, page, pages: Math.max(1, Math.ceil(total / PER_PAGE)), total, category,
+  });
+});
+
+router.get('/product/:slug', (req, res, next) => {
+  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
+  if (!p) return next();
+  const related = db.prepare('SELECT * FROM products WHERE active = 1 AND id != ? AND (category_id IS ? OR featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
+  const gallery = [p.image, ...String(p.gallery || '').split(/\s+/).filter(Boolean)].filter(Boolean);
+  res.render('product', { title: p.title, p, related, gallery });
+});
+
+router.get('/cart', (req, res) => res.render('cart', { title: 'Корзина', cancelled: !!req.query.cancelled }));
+
+// Пересчёт корзины на сервере (цены берутся только из БД)
+function priceCart(rawItems) {
+  const s = settings();
+  const items = [];
+  const getP = db.prepare('SELECT id, title, slug, price_cents, cost_cents, image, stock, supplier_id, supplier_sku FROM products WHERE id = ? AND active = 1');
+  for (const r of Array.isArray(rawItems) ? rawItems.slice(0, 50) : []) {
+    const p = getP.get(Number(r.id));
+    if (!p) continue;
+    const qty = Math.min(Math.max(1, parseInt(r.qty, 10) || 1), 99, Math.max(p.stock, 0));
+    if (qty < 1) continue;
+    items.push({ ...p, qty, line_cents: p.price_cents * qty });
+  }
+  const subtotal = items.reduce((a, i) => a + i.line_cents, 0);
+  const freeFrom = parseInt(s.free_shipping_from, 10) || 0;
+  const shipping = items.length && !(freeFrom && subtotal >= freeFrom) ? parseInt(s.shipping_price, 10) || 0 : 0;
+  return { items, subtotal, shipping, total: subtotal + shipping, freeFrom };
+}
+
+router.post('/api/cart', (req, res) => {
+  const c = priceCart(req.body.items);
+  res.json({
+    items: c.items.map((i) => ({ id: i.id, title: i.title, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
+    subtotal: res.locals.fmt(c.subtotal),
+    shipping: c.shipping ? res.locals.fmt(c.shipping) : 'Бесплатно',
+    total: res.locals.fmt(c.total),
+    toFree: c.freeFrom && c.subtotal < c.freeFrom ? res.locals.fmt(c.freeFrom - c.subtotal) : null,
+    freePct: c.freeFrom ? Math.min(100, Math.round((c.subtotal / c.freeFrom) * 100)) : 100,
+  });
+});
+
+router.get('/checkout', (req, res) => {
+  res.render('checkout', { title: 'Оформление заказа', form: req.user || {}, error: null, stripeOn: !!stripe });
+});
+
+router.post('/checkout', async (req, res, next) => {
+  try {
+    const s = settings();
+    let raw = [];
+    try { raw = JSON.parse(req.body.cart || '[]'); } catch { raw = []; }
+    const c = priceCart(raw);
+    const f = {};
+    for (const k of ['email', 'name', 'phone', 'address', 'city', 'zip', 'country']) f[k] = String(req.body[k] || '').trim().slice(0, 200);
+    f.email = f.email.toLowerCase();
+    const errors = [];
+    if (!c.items.length) errors.push('Корзина пуста.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push('Укажите корректный email.');
+    for (const [k, label] of [['name', 'имя'], ['address', 'адрес'], ['city', 'город'], ['zip', 'индекс'], ['country', 'страну']]) if (!f[k]) errors.push(`Укажите ${label}.`);
+    if (!req.body.agree) errors.push('Необходимо согласие с условиями продажи.');
+    if (errors.length) return res.status(400).render('checkout', { title: 'Оформление заказа', form: f, error: errors.join(' '), stripeOn: !!stripe });
+
+    const method = stripe ? 'stripe' : 'manual';
+    const number = orderNumber();
+    const cost = c.items.reduce((a, i) => a + i.cost_cents * i.qty, 0);
+    const orderId = db.transaction(() => {
+      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country,
+        c.subtotal, c.shipping, c.total, cost, s.currency, method).lastInsertRowid;
+      const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
+      for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, i.title, i.image, i.qty, i.price_cents, i.cost_cents);
+      return id;
+    })();
+
+    res.cookie('last_order', number, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
+    if (stripe) {
+      const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+      const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+      const session = await createCheckout({ order, items: c.items, baseUrl });
+      return res.redirect(303, session.url);
+    }
+    return res.redirect(303, `/checkout/success?order=${number}`);
+  } catch (e) { next(e); }
+});
+
+router.get('/checkout/success', async (req, res, next) => {
+  try {
+    const number = String(req.query.order || '');
+    const order = db.prepare('SELECT * FROM orders WHERE number = ?').get(number);
+    const allowed = order && (req.cookies.last_order === number || (req.user && (req.user.id === order.user_id || req.user.role === 'admin')));
+    if (!allowed) return res.redirect('/');
+    if (stripe && req.query.session_id && order.status === 'pending') {
+      const session = await stripe.checkout.sessions.retrieve(String(req.query.session_id));
+      if (session.payment_status === 'paid' && session.metadata.order_id === String(order.id)) {
+        await markPaid(order.id, session.payment_intent || session.id);
+      }
+    }
+    const fresh = db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
+    const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+    res.render('success', { title: 'Спасибо за заказ!', order: fresh, items });
+  } catch (e) { next(e); }
+});
+
+const PAGES = {
+  terms: 'Условия продажи', privacy: 'Политика конфиденциальности', returns: 'Возврат и обмен', shipping: 'Доставка и оплата', contacts: 'Контакты',
+};
+router.get('/page/:slug', (req, res, next) => {
+  if (!PAGES[req.params.slug]) return next();
+  res.render('page', { title: PAGES[req.params.slug], slug: req.params.slug });
+});
+
+router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\n'));
+
+module.exports = router;

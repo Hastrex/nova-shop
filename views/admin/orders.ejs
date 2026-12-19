@@ -1,0 +1,27 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Заказы</h1><div class="sub"><%= orders.length %> показано</div></div>
+  <form class="inline" action="/admin/orders"><% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %><input class="inp" style="width:260px" name="q" value="<%= q %>" placeholder="Номер, имя или email"><button class="btn ghost">Найти</button></form></div>
+<div class="filters">
+  <a class="chip <%= !status ? 'on' : '' %>" href="/admin/orders">Все</a>
+  <% Object.entries(STATUS).forEach(([k, v]) => { %><a class="chip <%= status === k ? 'on' : '' %>" href="/admin/orders?status=<%= k %>"><%= v %></a><% }) %>
+</div>
+<div class="card" style="padding:6px 10px">
+  <% if (!orders.length) { %><p class="muted" style="padding:16px">Заказов не найдено.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Заказ</th><th>Дата</th><th>Клиент</th><th>Сумма</th><th>Прибыль</th><th>Оплата</th><th>Статус</th></tr></thead>
+    <tbody>
+      <% orders.forEach(o => { %>
+        <tr>
+          <td><a href="/admin/orders/<%= o.id %>"><b><%= o.number %></b></a></td>
+          <td class="muted"><%= new Date(o.created_at + 'Z').toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) %></td>
+          <td><%= o.name %><div class="muted"><%= o.email %></div></td>
+          <td><b><%= fmt(o.total_cents) %></b></td>
+          <td class="margin"><%= fmt(o.total_cents - o.cost_cents) %></td>
+          <td class="muted"><%= o.payment_method === 'stripe' ? 'Карта' : 'Вручную' %></td>
+          <td><span class="status st-<%= o.status %>"><%= STATUS[o.status] %></span></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div><% } %>
+</div>
+<%- include('_foot') %>

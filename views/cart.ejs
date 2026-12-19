@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/">Главная</a>/<span>Корзина</span></div>
+  <h1 class="page-title" style="margin-bottom:28px">Корзина</h1>
+  <% if (cancelled) { %><div class="alert err" style="margin-bottom:20px">Оплата была отменена. Товары остались в корзине — можно попробовать снова.</div><% } %>
+  <div id="cartEmpty" class="empty" hidden><div class="ico">🛒</div><h3>Корзина пуста</h3><p>Самое время добавить что-нибудь приятное.</p><a class="btn" href="/catalog">Перейти в каталог</a></div>
+  <div class="two-col" id="cartWrap" hidden>
+    <div class="panel"><div id="cartLines"></div></div>
+    <aside class="panel summary">
+      <h3>Итого</h3>
+      <div class="free-bar" id="freeBar" hidden><span id="freeText"></span><div class="track"><div class="fill" id="freeFill"></div></div></div>
+      <div class="row"><span>Товары</span><span id="sumSub">—</span></div>
+      <div class="row"><span>Доставка</span><span id="sumShip">—</span></div>
+      <div class="row total"><span>К оплате</span><span id="sumTotal">—</span></div>
+      <a href="/checkout" class="btn accent block" style="margin-top:18px">Оформить заказ</a>
+      <div class="secure">🔒 Безопасная оплата через Stripe</div>
+    </aside>
+  </div>
+</div>
+<%- include('partials/foot') %>
