@@ -21,6 +21,20 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+// Проверка работоспособности для Render (без переадресаций)
+app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
+
+// Основной домен: с *.onrender.com и других адресов делаем 301 на BASE_URL (кроме webhook'ов)
+const CANON = (() => { try { return process.env.BASE_URL ? new URL(process.env.BASE_URL) : null; } catch { return null; } })();
+app.use((req, res, next) => {
+  if (!CANON || req.path.startsWith('/stripe/') || req.path.startsWith('/printful/')) return next();
+  const host = String(req.headers.host || '').toLowerCase();
+  if (host && host !== CANON.host.toLowerCase() && !/^(localhost|127\.0\.0\.1)(:|$)/.test(host)) {
+    return res.redirect(301, `${CANON.origin}${req.originalUrl}`);
+  }
+  next();
+});
+
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {

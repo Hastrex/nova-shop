@@ -90,6 +90,17 @@ docker run -d --restart=always -p 3000:3000 --env-file .env -v nova-data:/data n
 
 **Резервные копии:** вся база лежит в одном файле `data/store.db`. Копируйте его регулярно.
 
+## Свой домен (пример: topbaltic.eu)
+
+1. Render → сервис → **Settings → Custom Domains → + Add Custom Domain** → `topbaltic.eu` (www добавится сам).
+2. У регистратора (GoDaddy): DNS-серверы — **по умолчанию GoDaddy**; записи:
+   - `A` `@` → `216.24.57.1`
+   - `CNAME` `www` → `<ваш-сервис>.onrender.com`
+   - удалить `AAAA` для `@`.
+3. Render → **Verify**; сертификат HTTPS выпускается автоматически.
+4. Render → **Environment**: `BASE_URL=https://topbaltic.eu` — старый адрес onrender.com будет переадресовывать на домен.
+5. Админка → Printful → «Переподключить» трек-номера; Stripe — обновить адрес webhook.
+
 ## Чек-лист перед запуском
 
 - [ ] Задан длинный `JWT_SECRET`, `NODE_ENV=production`, `BASE_URL` с https
