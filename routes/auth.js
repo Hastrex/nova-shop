@@ -44,11 +44,13 @@ router.post('/register', limiter, (req, res) => {
   else if (db.prepare('SELECT id FROM users WHERE email = ?').get(form.email)) error = 'Пользователь с таким email уже зарегистрирован.';
   if (error) return res.status(400).render('register', { title: 'Регистрация', error, form });
 
-  const id = db.prepare('INSERT INTO users(email, name, password_hash) VALUES(?, ?, ?)').run(form.email, form.name, bcrypt.hashSync(password, 12)).lastInsertRowid;
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const makeAdmin = adminEmail && form.email === adminEmail && !db.prepare("SELECT id FROM users WHERE role = 'admin'").get();
+  const id = db.prepare('INSERT INTO users(email, name, password_hash, role) VALUES(?, ?, ?, ?)').run(form.email, form.name, bcrypt.hashSync(password, 12), makeAdmin ? 'admin' : 'customer').lastInsertRowid;
   // привязываем прошлые гостевые заказы с тем же email
   db.prepare('UPDATE orders SET user_id = ? WHERE user_id IS NULL AND email = ?').run(id, form.email);
   signIn(res, { id });
-  res.redirect('/account?welcome=1');
+  res.redirect(makeAdmin ? '/admin' : '/account?welcome=1');
 });
 
 router.post('/logout', (req, res) => {

@@ -1,32 +1,21 @@
-const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { db } = require('./db');
 const { uniqueSlug } = require('./util');
 
 function seed() {
   // Администратор
-  const adminEmail = String(process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const adminPass = String(process.env.ADMIN_PASSWORD || '').trim();
-  console.log(`👤 Email администратора: ${adminEmail}`);
-  if (!db.prepare("SELECT id FROM users WHERE role = 'admin'").get()) {
-    const pass = adminPass || crypto.randomBytes(9).toString('base64url');
-    db.prepare("INSERT INTO users(email, name, password_hash, role) VALUES(?, ?, ?, 'admin')")
-      .run(adminEmail, 'Администратор', bcrypt.hashSync(pass, 12));
-    console.log('\n==============================================');
-    console.log('👤 Создан администратор:');
-    console.log(`   Email:  ${adminEmail}`);
-    console.log(`   Пароль: ${adminPass ? '(из ADMIN_PASSWORD в .env)' : pass}`);
-    console.log('   Войдите и смените пароль в разделе «Профиль».');
-    console.log('==============================================\n');
-  }
-
-  // Сброс пароля администратора: ADMIN_RESET=true + ADMIN_EMAIL + ADMIN_PASSWORD
-  if (String(process.env.ADMIN_RESET || '').trim() === 'true' && adminPass) {
+  console.log(`👤 Email администратора: ${adminEmail || '(ADMIN_EMAIL не задан)'}`);
+  if (adminEmail && adminPass) {
+    // ADMIN_PASSWORD из настроек всегда главный: при каждом запуске пароль админа приводится к нему
     const hash = bcrypt.hashSync(adminPass, 12);
     const u = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
     if (u) db.prepare("UPDATE users SET password_hash = ?, role = 'admin' WHERE id = ?").run(hash, u.id);
     else db.prepare("INSERT INTO users(email, name, password_hash, role) VALUES(?, ?, ?, 'admin')").run(adminEmail, 'Администратор', hash);
-    console.log(`🔑 Пароль администратора ${adminEmail} сброшен из ADMIN_PASSWORD. Уберите ADMIN_RESET после входа.`);
+    console.log('🔑 Пароль администратора взят из ADMIN_PASSWORD.');
+  } else if (adminEmail && !db.prepare("SELECT id FROM users WHERE role = 'admin'").get()) {
+    console.log(`🔑 Администратора ещё нет: зарегистрируйтесь на /register с email ${adminEmail} — этот аккаунт станет администратором.`);
   }
 
   if (String(process.env.SEED_DEMO ?? 'true') === 'false') return;
