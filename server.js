@@ -11,6 +11,7 @@ const { loadUser, csrf } = require('./src/auth');
 const { money, STATUS_LABELS } = require('./src/util');
 
 seed();
+if (require('./src/printful').enabled()) require('./src/printful').ensureSupplier();
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -36,6 +37,7 @@ app.use(compression());
 
 // Stripe webhook должен получить «сырое» тело — подключаем до парсеров
 app.use('/stripe', require('./routes/stripe'));
+app.use('/printful', require('./routes/printful'));
 
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));

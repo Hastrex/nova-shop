@@ -2,7 +2,8 @@ const express = require('express');
 const { db, settings, setSetting } = require('../src/db');
 const { requireAdmin } = require('../src/auth');
 const { uniqueSlug, toCents, parseCSV, isSafeUrl, STATUS_LABELS } = require('../src/util');
-const { forwardOrder, notifyCustomer, markPaid } = require('../src/dropship');
+const { forwardOrder, notifyCustomer, markPaid, syncPrintful } = require('../src/dropship');
+const printful = require('../src/printful');
 const { stripe } = require('../src/payments');
 const { mailEnabled } = require('../src/mailer');
 
@@ -38,7 +39,7 @@ router.get('/', (req, res) => {
   const lowStock = db.prepare('SELECT id, title, stock FROM products WHERE active = 1 AND stock < 10 ORDER BY stock LIMIT 5').all();
   res.render('admin/dashboard', {
     title: 'Обзор', stats, month, users, products, toForward, days, recent, top, lowStock,
-    checks: { stripe: !!stripe, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, smtp: mailEnabled(), secret: !!process.env.JWT_SECRET, baseUrl: !!process.env.BASE_URL },
+    checks: { printful: printful.enabled(), stripe: !!stripe, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, smtp: mailEnabled(), secret: !!process.env.JWT_SECRET, baseUrl: !!process.env.BASE_URL },
   });
 });
 
@@ -218,6 +219,58 @@ router.post('/supplier-orders/:id', (req, res) => {
   back(res, `/admin/orders/${so.order_id}`);
 });
 
+/* ---------- Printful ---------- */
+const baseUrlOf = (req) => process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+
+router.get('/printful', async (req, res) => {
+  const on = printful.enabled();
+  let store = null; let hooks = null; let error = null;
+  if (on) {
+    try { store = await printful.storeInfo(); } catch (e) { error = e.message; }
+    if (!error) hooks = await printful.webhookInfo();
+  }
+  const sup = on ? printful.ensureSupplier() : db.prepare("SELECT * FROM suppliers WHERE method = 'printful'").get();
+  const count = sup ? db.prepare('SELECT COUNT(*) c FROM products WHERE supplier_id = ?').get(sup.id).c : 0;
+  const expectedHook = `${baseUrlOf(req)}/printful/webhook`;
+  const hookOk = !!(hooks && hooks.url && hooks.url.startsWith(expectedHook));
+  const cats = db.prepare('SELECT * FROM categories ORDER BY sort, name').all();
+  res.render('admin/printful', {
+    title: 'Printful', on, store, hooks, hookOk, error, count, cats,
+    confirm: printful.confirmOrders(), result: (() => { try { return req.query.r ? JSON.parse(Buffer.from(String(req.query.r), 'base64url').toString()) : null; } catch { return null; } })(),
+  });
+});
+
+router.post('/printful/import', async (req, res) => {
+  try {
+    const r = await printful.importProducts({ markup: req.body.markup, categoryName: String(req.body.category || '').trim() || null, onlyNew: !!req.body.only_new });
+    r.errors = r.errors.slice(0, 8);
+    res.redirect(`/admin/printful?r=${Buffer.from(JSON.stringify(r)).toString('base64url')}`);
+  } catch (e) { back(res, '/admin/printful', e.message); }
+});
+
+router.post('/printful/webhook', async (req, res) => {
+  try {
+    await printful.registerWebhook(baseUrlOf(req));
+    back(res, '/admin/printful');
+  } catch (e) { back(res, '/admin/printful', e.message); }
+});
+
+router.post('/supplier-orders/:id/printful-sync', async (req, res) => {
+  const so = db.prepare('SELECT * FROM supplier_orders WHERE id = ?').get(req.params.id);
+  if (!so) return res.redirect('/admin/orders');
+  try { await syncPrintful(so.id); back(res, `/admin/orders/${so.order_id}`); } catch (e) { back(res, `/admin/orders/${so.order_id}`, e.message); }
+});
+
+router.post('/supplier-orders/:id/printful-confirm', async (req, res) => {
+  const so = db.prepare('SELECT * FROM supplier_orders WHERE id = ?').get(req.params.id);
+  if (!so || !so.external_id) return res.redirect('/admin/orders');
+  try {
+    await printful.confirmOrder(so.external_id);
+    await syncPrintful(so.id);
+    back(res, `/admin/orders/${so.order_id}`);
+  } catch (e) { back(res, `/admin/orders/${so.order_id}`, e.message); }
+});
+
 /* ---------- Поставщики ---------- */
 router.get('/suppliers', (req, res) => {
   const sups = db.prepare('SELECT s.*, (SELECT COUNT(*) FROM products p WHERE p.supplier_id = s.id) cnt FROM suppliers s ORDER BY name').all();
@@ -233,7 +286,7 @@ router.post('/suppliers/:id/save', (req, res) => {
   const name = String(b.name || '').trim();
   const isNew = req.params.id === 'new';
   if (!name) return back(res, `/admin/suppliers/${req.params.id}`, 'Введите название');
-  const method = ['manual', 'email', 'webhook'].includes(b.method) ? b.method : 'manual';
+  const method = ['manual', 'email', 'webhook', 'printful'].includes(b.method) ? b.method : 'manual';
   const url = String(b.webhook_url || '').trim();
   if (url && !/^https?:\/\//.test(url)) return back(res, `/admin/suppliers/${req.params.id}`, 'Webhook должен начинаться с https://');
   const vals = [name, method, String(b.email || '').trim(), url, String(b.api_key || '').trim(), String(b.shipping_days || '').trim(), String(b.notes || '')];

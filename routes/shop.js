@@ -3,6 +3,7 @@ const { db, settings } = require('../src/db');
 const { orderNumber } = require('../src/util');
 const { stripe, createCheckout } = require('../src/payments');
 const { markPaid } = require('../src/dropship');
+const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
 
 const router = express.Router();
 const PER_PAGE = 12;
@@ -84,7 +85,9 @@ router.post('/api/cart', (req, res) => {
 });
 
 router.get('/checkout', (req, res) => {
-  res.render('checkout', { title: 'Оформление заказа', form: req.user || {}, error: null, stripeOn: !!stripe });
+  const form = { ...(req.user || {}) };
+  if (!form.country_code && form.country) form.country_code = (COUNTRIES.find(([, n]) => n.toLowerCase() === String(form.country).toLowerCase()) || [])[0];
+  res.render('checkout', { title: 'Оформление заказа', form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 });
 
 router.post('/checkout', async (req, res, next) => {
@@ -94,21 +97,25 @@ router.post('/checkout', async (req, res, next) => {
     try { raw = JSON.parse(req.body.cart || '[]'); } catch { raw = []; }
     const c = priceCart(raw);
     const f = {};
-    for (const k of ['email', 'name', 'phone', 'address', 'city', 'zip', 'country']) f[k] = String(req.body[k] || '').trim().slice(0, 200);
+    for (const k of ['email', 'name', 'phone', 'address', 'city', 'zip', 'country_code', 'state']) f[k] = String(req.body[k] || '').trim().slice(0, 200);
     f.email = f.email.toLowerCase();
+    f.country_code = f.country_code.toUpperCase();
+    f.country = COUNTRY_NAME[f.country_code] || '';
+    f.state = f.state.toUpperCase();
     const errors = [];
     if (!c.items.length) errors.push('Корзина пуста.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push('Укажите корректный email.');
     for (const [k, label] of [['name', 'имя'], ['address', 'адрес'], ['city', 'город'], ['zip', 'индекс'], ['country', 'страну']]) if (!f[k]) errors.push(`Укажите ${label}.`);
+    if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push('Укажите код штата/провинции (например, CA или NY).');
     if (!req.body.agree) errors.push('Необходимо согласие с условиями продажи.');
-    if (errors.length) return res.status(400).render('checkout', { title: 'Оформление заказа', form: f, error: errors.join(' '), stripeOn: !!stripe });
+    if (errors.length) return res.status(400).render('checkout', { title: 'Оформление заказа', form: f, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 
     const method = stripe ? 'stripe' : 'manual';
     const number = orderNumber();
     const cost = c.items.reduce((a, i) => a + i.cost_cents * i.qty, 0);
     const orderId = db.transaction(() => {
-      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country,
+      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
         c.subtotal, c.shipping, c.total, cost, s.currency, method).lastInsertRowid;
       const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
       for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, i.title, i.image, i.qty, i.price_cents, i.cost_cents);

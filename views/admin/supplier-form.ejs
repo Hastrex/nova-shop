@@ -12,6 +12,7 @@
         <option value="manual" <%= sp.method === 'manual' ? 'selected' : '' %>>Вручную — я сам оформляю заказ у поставщика</option>
         <option value="email" <%= sp.method === 'email' ? 'selected' : '' %>>Email — отправлять письмо поставщику</option>
         <option value="webhook" <%= sp.method === 'webhook' ? 'selected' : '' %>>API / webhook — POST JSON на адрес</option>
+        <option value="printful" <%= sp.method === 'printful' ? 'selected' : '' %>>Printful — через API Printful (ключ в PRINTFUL_API_KEY)</option>
       </select></div>
     <div class="field"><label>Email для заказов</label><input name="email" type="email" value="<%= sp.email || '' %>"></div>
     <div class="cols2">

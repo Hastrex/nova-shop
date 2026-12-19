@@ -53,6 +53,15 @@ npm start
 
 Тестовая карта: `4242 4242 4242 4242`, любая будущая дата, любой CVC.
 
+## Printful (печать по требованию)
+
+1. В Printful: **Stores → Add store → Manual order platform / API**, добавьте туда товары.
+2. На https://developers.printful.com/tokens создайте токен (Single store, доступы Orders, Sync products, Webhooks, Catalog).
+3. Впишите его в `PRINTFUL_API_KEY` (Render → Environment) и перезапустите.
+4. Админка → **Printful**: «Импортировать из Printful» и «Включить» трек-номера.
+
+Оплаченные заказы с товарами Printful уходят в Printful автоматически. По умолчанию — черновиком: в карточке заказа нажмите «Подтвердить в Printful» (Printful спишет оплату за производство и доставку). `PRINTFUL_CONFIRM_ORDERS=true` — отправлять сразу. Когда Printful отправит посылку, заказ получит статус «Отправлен», а покупатель — письмо с трек-номером.
+
 ## Почта
 
 Заполните `SMTP_*` (подойдут Brevo, Mailgun, Zoho, Gmail SMTP). Без SMTP письма не отправляются, а только пишутся в лог.

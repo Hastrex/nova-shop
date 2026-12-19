@@ -1,6 +1,7 @@
 const { db, settings } = require('./db');
 const { sendMail } = require('./mailer');
 const { money, STATUS_LABELS } = require('./util');
+const printful = require('./printful');
 
 /**
  * Передаёт оплаченный заказ поставщикам.
@@ -36,8 +37,18 @@ async function forwardOrder(orderId) {
 
     let status = 'manual';
     let response = 'Поставщик не настроен для автоматической отправки — оформите заказ вручную.';
+    let externalId = null;
     try {
-      if (supplier && supplier.method === 'webhook' && supplier.webhook_url) {
+      if (supplier && supplier.method === 'printful') {
+        if (!printful.enabled()) {
+          response = 'PRINTFUL_API_KEY не задан — заказ не передан в Printful.';
+        } else {
+          const r = await printful.createOrder(order, list);
+          externalId = String(r.id);
+          status = 'sent';
+          response = `Printful заказ #${r.id}, статус: ${r.status}${r.status === 'draft' ? ' (черновик — подтвердите, чтобы запустить производство)' : ''}${r.costs ? `, к оплате Printful: ${r.costs.total} ${r.costs.currency || ''}` : ''}`;
+        }
+      } else if (supplier && supplier.method === 'webhook' && supplier.webhook_url) {
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 15000);
         const r = await fetch(supplier.webhook_url, {
@@ -64,7 +75,7 @@ async function forwardOrder(orderId) {
       status = 'failed';
       response = String(e.message || e);
     }
-    db.prepare("UPDATE supplier_orders SET status = ?, response = ?, updated_at = datetime('now') WHERE id = ?").run(status, response, soId);
+    db.prepare("UPDATE supplier_orders SET status = ?, response = ?, external_id = ?, updated_at = datetime('now') WHERE id = ?").run(status, response, externalId, soId);
   }
 
   if (order.status === 'paid') {
@@ -99,4 +110,33 @@ async function markPaid(orderId, paymentRef) {
   if (String(process.env.AUTO_FORWARD ?? 'true') !== 'false') await forwardOrder(orderId);
 }
 
-module.exports = { forwardOrder, notifyCustomer, markPaid };
+/**
+ * Подтянуть статус и трек-номер из Printful для supplier_order.
+ * Источник правды — API Printful, а не тело webhook.
+ */
+async function syncPrintful(soId) {
+  const so = db.prepare('SELECT * FROM supplier_orders WHERE id = ?').get(soId);
+  if (!so || !so.external_id) return null;
+  const po = await printful.getOrder(so.external_id);
+  const shipments = (po && po.shipments) || [];
+  const shipped = shipments.find((x) => x.tracking_number);
+  let st = so.status;
+  if (shipped) st = 'shipped';
+  else if (['failed', 'canceled', 'onhold'].includes(po.status)) st = 'failed';
+  else if (['pending', 'inprocess', 'partial', 'fulfilled'].includes(po.status)) st = 'sent';
+  db.prepare("UPDATE supplier_orders SET status = ?, tracking_number = ?, tracking_url = ?, response = ?, updated_at = datetime('now') WHERE id = ?")
+    .run(st, shipped ? shipped.tracking_number : so.tracking_number, shipped ? shipped.tracking_url : so.tracking_url,
+      `Printful заказ #${po.id}, статус: ${po.status}${shipped ? `, отправлен (${shipped.carrier || ''} ${shipped.tracking_number})` : ''}`, so.id);
+
+  if (shipped) {
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(so.order_id);
+    if (order && !['shipped', 'delivered', 'cancelled', 'refunded'].includes(order.status)) {
+      db.prepare("UPDATE orders SET status = 'shipped', tracking_number = COALESCE(tracking_number, ?), tracking_url = COALESCE(tracking_url, ?), updated_at = datetime('now') WHERE id = ?")
+        .run(shipped.tracking_number, shipped.tracking_url || null, order.id);
+      await notifyCustomer(order.id);
+    }
+  }
+  return po;
+}
+
+module.exports = { forwardOrder, notifyCustomer, markPaid, syncPrintful };

@@ -17,7 +17,7 @@
   <div class="card">
     <h3>Готовность к запуску</h3>
     <div class="checks">
-      <% [[checks.stripe, 'Оплата Stripe', 'STRIPE_SECRET_KEY в .env'], [checks.webhook, 'Stripe webhook', 'STRIPE_WEBHOOK_SECRET — подтверждение оплаты'], [checks.smtp, 'Почта (SMTP)', 'письма клиентам и поставщикам'], [checks.secret, 'Секретный ключ', 'JWT_SECRET в .env'], [checks.baseUrl, 'Адрес сайта', 'BASE_URL, например https://shop.lv']].forEach(([ok, t, h]) => { %>
+      <% [[checks.printful, 'Printful', 'PRINTFUL_API_KEY — товары и заказы Printful'], [checks.stripe, 'Оплата Stripe', 'STRIPE_SECRET_KEY в .env'], [checks.webhook, 'Stripe webhook', 'STRIPE_WEBHOOK_SECRET — подтверждение оплаты'], [checks.smtp, 'Почта (SMTP)', 'письма клиентам и поставщикам'], [checks.secret, 'Секретный ключ', 'JWT_SECRET в .env'], [checks.baseUrl, 'Адрес сайта', 'BASE_URL, например https://shop.lv']].forEach(([ok, t, h]) => { %>
         <div class="check-item"><span class="d <%= ok ? 'y' : 'n' %>"><%= ok ? '✓' : '!' %></span><div><b><%= t %></b><div class="muted"><%= ok ? 'настроено' : h %></div></div></div>
       <% }) %>
       <div class="check-item"><span class="d n">!</span><div><b>Реквизиты и документы</b><div class="muted"><a href="/admin/settings" style="text-decoration:underline">Заполните в настройках</a> и проверьте страницы условий</div></div></div>

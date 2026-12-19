@@ -20,6 +20,10 @@ services:
         sync: false
       - key: SEED_DEMO
         value: "true"
+      - key: PRINTFUL_API_KEY
+        sync: false
+      - key: PRINTFUL_CONFIRM_ORDERS
+        value: "false"
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET

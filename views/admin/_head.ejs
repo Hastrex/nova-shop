@@ -17,11 +17,11 @@
 <div class="layout">
   <aside class="side" id="side">
     <a href="/admin" class="logo"><i></i><%= s.store_name %> <small>ADMIN</small></a>
-    <% const nav = [['/admin', '◎', 'Обзор'], ['/admin/orders', '▤', 'Заказы'], ['/admin/products', '◫', 'Товары'], ['/admin/import', '⇪', 'Импорт CSV'], ['/admin/categories', '▦', 'Категории'], ['/admin/suppliers', '⛟', 'Поставщики'], ['/admin/users', '☺', 'Покупатели'], ['/admin/settings', '⚙', 'Настройки']]; %>
+    <% const nav = [['/admin', '◎', 'Обзор'], ['/admin/orders', '▤', 'Заказы'], ['/admin/products', '◫', 'Товары'], ['/admin/import', '⇪', 'Импорт CSV'], ['/admin/categories', '▦', 'Категории'], ['/admin/suppliers', '⛟', 'Поставщики'], ['/admin/printful', '✎', 'Printful'], ['/admin/users', '☺', 'Покупатели'], ['/admin/settings', '⚙', 'Настройки']]; %>
     <nav>
       <% nav.forEach(([href, i, label], k) => { const on = href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href); %>
         <% if (k === 3) { %><div class="sep">Каталог</div><% } %>
-        <% if (k === 5) { %><div class="sep">Дропшипинг</div><% } %>
+        <% if (k === 5) { %><div class="sep">Дропшипинг</div><% } %><% if (k === 7) { %><div class="sep">Магазин</div><% } %>
         <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span class="i"><%= i %></span><%= label %></a>
       <% }) %>
     </nav>

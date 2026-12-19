@@ -1,0 +1,58 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Printful</h1><div class="sub">Печать по требованию: товары, заказы и трек-номера синхронизируются автоматически</div></div>
+  <a href="https://www.printful.com/dashboard" target="_blank" rel="noopener" class="btn ghost">↗ Кабинет Printful</a></div>
+
+<% if (result) { %>
+  <div class="flash <%= result.errors && result.errors.length ? 'err' : '' %>">Импорт завершён: товаров в Printful — <%= result.products %>, добавлено вариантов — <%= result.added %>, обновлено — <%= result.updated %><%= result.skipped ? ', пропущено — ' + result.skipped : '' %>.
+    <% if (result.errors && result.errors.length) { %><br><%= result.errors.join('; ') %><% } %></div>
+<% } %>
+
+<% if (!on) { %>
+  <div class="card">
+    <h3>Подключение</h3>
+    <ol style="margin:0;padding-left:20px;line-height:1.9">
+      <li>В Printful создайте магазин типа <b>Manual order platform / API</b> (Stores → Add store → «Manual order platform / API»).</li>
+      <li>Создайте товары в этом магазине (Product templates → Add to store).</li>
+      <li>Откройте <a href="https://developers.printful.com/tokens" target="_blank" rel="noopener" style="text-decoration:underline">developers.printful.com/tokens</a> → <b>Create token</b>: тип <b>Single store</b>, этот магазин, доступы <b>Orders</b>, <b>Sync products</b>, <b>Webhooks</b>, <b>Catalog</b> (чтение и запись).</li>
+      <li>В Render → сервис → <b>Environment</b> добавьте <code>PRINTFUL_API_KEY</code> = токен и сохраните. Токен в чат не отправляйте.</li>
+      <li>После перезапуска вернитесь на эту страницу.</li>
+    </ol>
+  </div>
+<% } else { %>
+  <div class="kpis">
+    <div class="kpi dark"><span>Подключение</span><b><%= error ? 'Ошибка' : 'Активно' %></b><small><%= error ? error : (store ? store.name : '') %></small></div>
+    <div class="kpi"><span>Товаров из Printful</span><b><%= count %></b><small>вариантов в каталоге</small></div>
+    <div class="kpi"><span>Режим заказов</span><b><%= confirm ? 'Авто' : 'Черновик' %></b><small style="color:#9a5b00"><%= confirm ? 'сразу в производство' : 'подтверждаете вручную' %></small></div>
+    <div class="kpi"><span>Трек-номера (webhook)</span><b><%= hookOk ? 'Включены' : 'Нет' %></b><small style="<%= hookOk ? '' : 'color:#a3260a' %>"><%= hookOk ? 'приходят автоматически' : 'нажмите «Включить» ниже' %></small></div>
+  </div>
+  <div class="g2e">
+    <form method="post" action="/admin/printful/import" class="card form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3>Импорт товаров</h3>
+      <p class="muted" style="margin:0">Каждый вариант (размер/цвет) станет отдельным товаром. Цена берётся из розничной цены в Printful; если валюта другая — считается по наценке от себестоимости.</p>
+      <div class="cols2">
+        <div class="field"><label>Категория</label><input name="category" list="cats" placeholder="Например, Одежда"><datalist id="cats"><% cats.forEach(c => { %><option value="<%= c.name %>"><% }) %></datalist></div>
+        <div class="field"><label>Наценка (×), если нужна</label><input name="markup" value="<%= s.default_markup %>"></div>
+      </div>
+      <label class="toggle"><input type="checkbox" name="only_new" value="1"> Только новые (не менять уже импортированные)</label>
+      <button class="btn accent" style="justify-content:center">Импортировать из Printful</button>
+      <div class="hint muted" style="font-size:12px">Большой каталог может импортироваться 1–2 минуты (лимит Printful — 120 запросов в минуту).</div>
+    </form>
+    <div style="display:grid;gap:16px;align-content:start">
+      <form method="post" action="/admin/printful/webhook" class="card form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h3>Трек-номера</h3>
+        <p class="muted" style="margin:0">Printful будет сообщать магазину об отправке посылок — заказ получит статус «Отправлен», а покупатель письмо с трек-номером.</p>
+        <% if (hooks && hooks.url) { %><pre class="resp"><%= hooks.url.replace(/token=[^&]+/, 'token=•••') %>
+<%= (hooks.types || []).join(', ') %></pre><% } %>
+        <button class="btn" style="justify-content:center"><%= hookOk ? 'Переподключить' : 'Включить' %></button>
+      </form>
+      <div class="card">
+        <h3>Как проходят заказы</h3>
+        <p class="muted" style="margin:0">После оплаты товары Printful уходят в Printful как <%- confirm ? '<b>подтверждённый заказ</b> — производство и списание оплаты Printful начинаются сразу' : '<b>черновик</b>. Откройте заказ в админке и нажмите «Подтвердить в Printful» — после этого Printful спишет стоимость производства и доставки с вашего баланса/карты' %>.
+        Чтобы отправлять сразу, задайте в Render <code>PRINTFUL_CONFIRM_ORDERS=true</code>.</p>
+      </div>
+    </div>
+  </div>
+<% } %>
+<%- include('_foot') %>

@@ -120,6 +120,17 @@ CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_items_order ON order_items(order_id);
 `);
 
+// Миграции для существующих баз
+function addColumn(table, col, def) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+addColumn('orders', 'country_code', 'TEXT');
+addColumn('orders', 'state', 'TEXT');
+addColumn('users', 'country_code', 'TEXT');
+addColumn('supplier_orders', 'external_id', 'TEXT');
+addColumn('supplier_orders', 'tracking_url', 'TEXT');
+
 const DEFAULT_SETTINGS = {
   store_name: 'NOVA',
   store_tagline: 'Вещи, которые делают жизнь проще',

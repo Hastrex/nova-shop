@@ -20,7 +20,14 @@
         <div class="field"><label for="city">Город</label><input id="city" name="city" required value="<%= form.city || '' %>" autocomplete="address-level2"></div>
         <div class="field"><label for="zip">Индекс</label><input id="zip" name="zip" required value="<%= form.zip || '' %>" autocomplete="postal-code"></div>
       </div>
-      <div class="field"><label for="country">Страна</label><input id="country" name="country" required value="<%= form.country || '' %>" autocomplete="country-name" placeholder="Например, Латвия"></div>
+      <div class="grid2">
+        <div class="field"><label for="country_code">Страна</label>
+          <select id="country_code" name="country_code" required autocomplete="country">
+            <option value="">Выберите страну</option>
+            <% COUNTRIES.forEach(([code, name]) => { %><option value="<%= code %>" <%= form.country_code === code ? 'selected' : '' %>><%= name %></option><% }) %>
+          </select></div>
+        <div class="field" id="stateField" data-need="<%= NEED_STATE.join(',') %>"><label for="state">Штат / провинция</label><input id="state" name="state" value="<%= form.state || '' %>" autocomplete="address-level1" placeholder="Только для США, Канады, Австралии" maxlength="3"></div>
+      </div>
       <label class="check"><input type="checkbox" name="agree" value="1" required> <span>Я принимаю <a href="/page/terms" target="_blank">условия продажи</a> и <a href="/page/privacy" target="_blank">политику конфиденциальности</a>, и подтверждаю заказ с обязанностью оплаты.</span></label>
     </div>
     <aside class="panel summary">

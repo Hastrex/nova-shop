@@ -37,6 +37,16 @@
             <input name="tracking_number" class="inp" style="width:180px" placeholder="Трек поставщика" value="<%= so.tracking_number || '' %>">
             <button class="btn ghost sm">Сохранить</button>
           </form>
+          <% if (so.method === 'printful' && so.external_id) { %>
+            <div class="inline" style="margin-top:8px">
+              <% if (/статус: draft/.test(so.response || '')) { %>
+                <form method="post" action="/admin/supplier-orders/<%= so.id %>/printful-confirm" data-confirm="Подтвердить заказ в Printful? Printful начнёт производство и спишет оплату за товары и доставку."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn accent sm">✓ Подтвердить в Printful</button></form>
+              <% } %>
+              <form method="post" action="/admin/supplier-orders/<%= so.id %>/printful-sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm">↻ Обновить статус</button></form>
+              <a class="btn ghost sm" href="https://www.printful.com/dashboard/default/orders?search=<%= so.external_id %>" target="_blank" rel="noopener">↗ В Printful</a>
+            </div>
+          <% } %>
+          <% if (so.tracking_url) { %><div class="muted" style="margin-top:6px">Отслеживание: <a href="<%= so.tracking_url %>" target="_blank" rel="noopener" style="text-decoration:underline"><%= so.tracking_number %></a></div><% } %>
           <% if (['failed', 'manual', 'queued'].includes(so.status)) { %>
             <form method="post" action="/admin/orders/<%= order.id %>/forward" style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="retry_id" value="<%= so.id %>"><button class="btn sm">↻ Повторить отправку</button></form>
           <% } %>
@@ -60,7 +70,7 @@
     <div class="card">
       <h3>Покупатель</h3>
       <p style="margin:0"><b><%= order.name %></b><br><a href="mailto:<%= order.email %>"><%= order.email %></a><br><%= order.phone || '' %></p>
-      <p class="muted" style="margin:12px 0 0"><%= order.address %><br><%= order.zip %> <%= order.city %><br><%= order.country %></p>
+      <p class="muted" style="margin:12px 0 0"><%= order.address %><br><%= order.zip %> <%= order.city %><%= order.state ? ', ' + order.state : '' %><br><%= order.country %><%= order.country_code ? ' (' + order.country_code + ')' : '' %></p>
     </div>
   </div>
 </div>
