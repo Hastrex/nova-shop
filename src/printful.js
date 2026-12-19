@@ -100,6 +100,14 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
   const bySku = db.prepare('SELECT id FROM products WHERE supplier_id = ? AND supplier_sku = ?');
   let added = 0; let updated = 0; let skipped = 0; const errors = [];
 
+  const DESC = 'Изготавливается специально для вас после заказа. Печать высокого качества, производство 2–5 рабочих дней.';
+  const variantLabel = (v, productName) => {
+    const parts = [v.color, v.size].filter(Boolean);
+    if (parts.length) return parts.join(' / ');
+    const n = String(v.name || '');
+    return n.startsWith(`${productName} / `) ? n.slice(productName.length + 3) : (n.split(' / ').slice(1).join(' / ') || n);
+  };
+
   for (const item of list) {
     if (item.is_ignored) { skipped++; continue; }
     let detail;
@@ -107,32 +115,57 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
       detail = await pf('GET', `/store/products/${item.id}`);
     } catch (e) { errors.push(`${item.name}: ${e.message}`); continue; }
     const sp = detail.sync_product || {};
+    const pname = sp.name || item.name;
     const variants = (detail.sync_variants || []).filter((v) => !v.is_ignored && v.availability_status !== 'discontinued');
+    if (!variants.length) { skipped++; continue; }
+
+    // Подготовка вариантов
+    const rows = [];
     for (const v of variants) {
-      const sku = String(v.id);
       const files = v.files || [];
       const preview = (files.find((f) => f.type === 'preview') || {}).preview_url;
       const image = preview || v.product?.image || sp.thumbnail_url || '';
-      const gallery = files.filter((f) => f.type !== 'preview' && f.preview_url).map((f) => f.preview_url).slice(0, 4).join('\n');
       const cost = await catalogCost(v.variant_id || v.product?.variant_id);
       let price = Math.round(parseFloat(v.retail_price || '0') * 100);
-      // Если валюта Printful отличается от валюты магазина — считаем цену по наценке
       if (!price || (v.currency && v.currency !== s.currency)) price = cost ? Math.ceil((cost * k) / 100) * 100 - 10 : price;
       if (!price) { errors.push(`${v.name}: нет цены`); continue; }
-      const title = v.name || sp.name;
-      const ex = bySku.get(supplier.id, sku);
-      const stock = v.availability_status === 'active' || !v.availability_status ? 999 : 0;
+      rows.push({
+        sku: String(v.id), title: v.name || pname, label: variantLabel(v, pname), image, cost, price,
+        stock: v.availability_status === 'active' || !v.availability_status ? 999 : 0,
+      });
+    }
+    if (!rows.length) continue;
+
+    // Карточка товара (родитель): цена «от», общая галерея
+    const parentSku = `p${sp.id || item.id}`;
+    const minPrice = Math.min(...rows.map((r) => r.price));
+    const minCost = Math.min(...rows.map((r) => r.cost || 0));
+    const pImage = sp.thumbnail_url || rows[0].image;
+    const pGallery = [...new Set(rows.map((r) => r.image).filter(Boolean))].slice(0, 6).join('\n');
+    const pStock = rows.some((r) => r.stock > 0) ? 999 : 0;
+    let parent = bySku.get(supplier.id, parentSku);
+    if (parent && !onlyNew) {
+      db.prepare('UPDATE products SET title=?, price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, category_id=COALESCE(?, category_id) WHERE id=?')
+        .run(pname, minPrice, minCost, pImage, pGallery, pStock, catId, parent.id);
+      updated++;
+    } else if (!parent) {
+      const id = db.prepare(`INSERT INTO products(title, slug, description, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,1)`).run(pname, uniqueSlug(db, 'products', pname), DESC, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
+      parent = { id };
+      added++;
+    }
+
+    // Варианты (именно их покупают и передают в Printful)
+    for (const r of rows) {
+      const ex = bySku.get(supplier.id, r.sku);
       if (ex) {
-        if (onlyNew) { skipped++; continue; }
-        db.prepare('UPDATE products SET title=?, price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, category_id=COALESCE(?, category_id) WHERE id=?')
-          .run(title, price, cost, image, gallery, stock, catId, ex.id);
-        updated++;
+        if (onlyNew) continue;
+        db.prepare('UPDATE products SET title=?, variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, category_id=COALESCE(?, category_id), featured=0 WHERE id=?')
+          .run(r.title, r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, ex.id);
       } else {
-        db.prepare(`INSERT INTO products(title, slug, description, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,1)`)
-          .run(title, uniqueSlug(db, 'products', title), 'Изготавливается специально для вас после заказа. Печать высокого качества, производство 2–5 рабочих дней.',
-            price, cost, image, gallery, catId, supplier.id, sku, stock);
-        added++;
+        db.prepare(`INSERT INTO products(title, slug, description, price_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, active, parent_id, variant_label)
+          VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?)`)
+          .run(r.title, uniqueSlug(db, 'products', r.title), DESC, r.price, r.cost, r.image, catId, supplier.id, r.sku, r.stock, parent.id, r.label);
       }
     }
   }

@@ -12,6 +12,23 @@
       <div class="field"><label>Описание</label><textarea name="description" rows="6"><%= p.description || '' %></textarea></div>
     </div>
     <div class="card form">
+      <h3>Варианты (размер, цвет)</h3>
+      <% if (variants.length) { %>
+        <p class="muted" style="margin:0">Это карточка товара. Покупатель выбирает один из вариантов; цена «от» и наличие считаются по ним.</p>
+        <table>
+          <thead><tr><th>Вариант</th><th>Цена</th><th>Остаток</th><th></th></tr></thead>
+          <tbody><% variants.forEach(v => { %><tr><td><a href="/admin/products/<%= v.id %>"><b><%= v.variant_label || v.title %></b></a></td><td><%= fmt(v.price_cents) %></td><td><%= v.stock %></td><td><%= v.active ? '' : 'скрыт' %></td></tr><% }) %></tbody>
+        </table>
+        <a href="/admin/products/new?parent=<%= p.id %>" class="btn ghost sm" style="justify-self:start">+ Добавить вариант</a>
+      <% } else { %>
+        <div class="cols2">
+          <div class="field"><label>Вариант товара</label><select name="parent_id"><option value="">— самостоятельный товар —</option><% parents.forEach(x => { %><option value="<%= x.id %>" <%= p.parent_id === x.id ? 'selected' : '' %>><%= x.title %></option><% }) %></select><div class="hint">Выберите карточку, если это размер/цвет другого товара</div></div>
+          <div class="field"><label>Название варианта</label><input name="variant_label" value="<%= p.variant_label || '' %>" placeholder="Например, M или Чёрный / L"></div>
+        </div>
+        <% if (p.id && !p.parent_id) { %><a href="/admin/products/new?parent=<%= p.id %>" class="btn ghost sm" style="justify-self:start">+ Добавить варианты к этому товару</a><% } %>
+      <% } %>
+    </div>
+    <div class="card form">
       <h3>Цены</h3>
       <div class="cols3">
         <div class="field"><label>Цена продажи, <%= s.currency %></label><input name="price" inputmode="decimal" value="<%= money(p.price_cents) %>" placeholder="авто по наценке"></div>
@@ -47,7 +64,7 @@
   </div>
 </form>
 <% if (p.id) { %>
-  <form method="post" action="/admin/products/<%= p.id %>/delete" data-confirm="Удалить товар безвозвратно?" style="margin-top:16px">
+  <form method="post" action="/admin/products/<%= p.id %>/delete" data-confirm="<%= variants.length ? 'Удалить товар и все его варианты безвозвратно?' : 'Удалить товар безвозвратно?' %>" style="margin-top:16px">
     <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger">Удалить товар</button>
   </form>
 <% } %>

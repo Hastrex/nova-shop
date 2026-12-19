@@ -26,7 +26,7 @@ router.get('/', (req, res) => {
     FROM orders WHERE status IN ${paidStatuses}`).get();
   const month = db.prepare(`SELECT COALESCE(SUM(total_cents),0) AS revenue, COUNT(*) AS orders FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-30 days')`).get();
   const users = db.prepare("SELECT COUNT(*) c FROM users WHERE role = 'customer'").get().c;
-  const products = db.prepare('SELECT COUNT(*) c FROM products WHERE active = 1').get().c;
+  const products = db.prepare('SELECT COUNT(*) c FROM products WHERE active = 1 AND parent_id IS NULL').get().c;
   const toForward = db.prepare("SELECT COUNT(*) c FROM supplier_orders WHERE status IN ('manual','failed','queued')").get().c;
   const daily = db.prepare(`SELECT date(created_at) d, SUM(total_cents) v FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-13 days') GROUP BY d`).all();
   const days = [];
@@ -46,25 +46,37 @@ router.get('/', (req, res) => {
 /* ---------- Товары ---------- */
 router.get('/products', (req, res) => {
   const q = String(req.query.q || '').trim();
-  const products = db.prepare(`SELECT p.*, c.name cat_name, s.name sup_name FROM products p
+  const products = db.prepare(`SELECT p.*, c.name cat_name, s.name sup_name,
+      (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id) AS variant_count
+    FROM products p
     LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id
-    WHERE (? = '' OR p.title LIKE ? OR p.supplier_sku LIKE ?) ORDER BY p.id DESC`).all(q, `%${q}%`, `%${q}%`);
+    WHERE (? = '' OR p.title LIKE ? OR p.supplier_sku LIKE ?)
+    ORDER BY COALESCE(p.parent_id, p.id) DESC, p.parent_id IS NOT NULL, p.id`).all(q, `%${q}%`, `%${q}%`);
   res.render('admin/products', { title: 'Товары', products, q });
 });
 
-const formLists = () => ({
+// Цена «от» и наличие карточки пересчитываются по её вариантам
+function refreshParent(parentId) {
+  if (!parentId) return;
+  const agg = db.prepare('SELECT MIN(price_cents) mp, MIN(cost_cents) mc, MAX(stock) ms, COUNT(*) n FROM products WHERE parent_id = ? AND active = 1').get(parentId);
+  if (agg && agg.n) db.prepare('UPDATE products SET price_cents = ?, cost_cents = ?, stock = ? WHERE id = ?').run(agg.mp, agg.mc || 0, agg.ms, parentId);
+}
+
+const formLists = (selfId) => ({
+  parents: db.prepare('SELECT id, title FROM products WHERE parent_id IS NULL AND id IS NOT ? ORDER BY title').all(selfId || null),
   cats: db.prepare('SELECT * FROM categories ORDER BY sort, name').all(),
   sups: db.prepare('SELECT * FROM suppliers ORDER BY name').all(),
 });
 
 router.get('/products/new', (req, res) => {
-  res.render('admin/product-form', { title: 'Новый товар', p: { active: 1, stock: 100 }, ...formLists() });
+  res.render('admin/product-form', { title: 'Новый товар', p: { active: 1, stock: 100, parent_id: Number(req.query.parent) || null }, variants: [], ...formLists() });
 });
 
 router.get('/products/:id', (req, res, next) => {
   const p = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   if (!p) return next();
-  res.render('admin/product-form', { title: p.title, p, ...formLists() });
+  const variants = db.prepare('SELECT id, title, variant_label, price_cents, stock, active FROM products WHERE parent_id = ? ORDER BY id').all(p.id);
+  res.render('admin/product-form', { title: p.title, p, variants, ...formLists(p.id) });
 });
 
 router.post('/products/:id/save', (req, res) => {
@@ -84,19 +96,25 @@ router.post('/products/:id/save', (req, res) => {
     String(b.gallery || '').split(/\s+/).filter(isSafeUrl).join('\n'),
     Number(b.category_id) || null, Number(b.supplier_id) || null, String(b.supplier_sku || '').trim(), String(b.supplier_url || '').trim(),
     parseInt(b.stock, 10) || 0, b.featured ? 1 : 0, b.active ? 1 : 0,
+    (Number(b.parent_id) && Number(b.parent_id) !== id) ? Number(b.parent_id) : null, String(b.variant_label || '').trim() || null,
   ];
+  const oldParent = id ? (db.prepare('SELECT parent_id FROM products WHERE id = ?').get(id) || {}).parent_id : null;
   if (id) {
     const slug = uniqueSlug(db, 'products', b.slug || title, id);
-    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    refreshParent(vals[14]); if (oldParent !== vals[14]) refreshParent(oldParent);
     return back(res, `/admin/products/${id}`);
   }
   const slug = uniqueSlug(db, 'products', title);
-  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  refreshParent(vals[14]);
   back(res, `/admin/products/${nid}`);
 });
 
 router.post('/products/:id/delete', (req, res) => {
-  db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id);
+  const pr = db.prepare('SELECT parent_id FROM products WHERE id = ?').get(req.params.id);
+  db.prepare('DELETE FROM products WHERE id = ? OR parent_id = ?').run(req.params.id, req.params.id);
+  if (pr) refreshParent(pr.parent_id);
   back(res, '/admin/products');
 });
 
@@ -105,6 +123,7 @@ router.post('/products/bulk-markup', (req, res) => {
   if (!(k > 1 && k < 20)) return back(res, '/admin/products', 'Коэффициент наценки должен быть от 1 до 20');
   db.prepare('UPDATE products SET price_cents = MAX(CAST(cost_cents * ? / 100.0 + 0.999 AS INTEGER) * 100 - 10, cost_cents) WHERE cost_cents > 0').run(k);
   setSetting('default_markup', k);
+  for (const { parent_id: pid } of db.prepare('SELECT DISTINCT parent_id FROM products WHERE parent_id IS NOT NULL').all()) refreshParent(pid);
   back(res, '/admin/products');
 });
 
@@ -230,7 +249,7 @@ router.get('/printful', async (req, res) => {
     if (!error) hooks = await printful.webhookInfo();
   }
   const sup = on ? printful.ensureSupplier() : db.prepare("SELECT * FROM suppliers WHERE method = 'printful'").get();
-  const count = sup ? db.prepare('SELECT COUNT(*) c FROM products WHERE supplier_id = ?').get(sup.id).c : 0;
+  const count = sup ? db.prepare('SELECT COUNT(*) c FROM products WHERE supplier_id = ? AND parent_id IS NULL').get(sup.id).c : 0;
   const expectedHook = `${baseUrlOf(req)}/printful/webhook`;
   const hookOk = !!(hooks && hooks.url && hooks.url.startsWith(expectedHook));
   const cats = db.prepare('SELECT * FROM categories ORDER BY sort, name').all();

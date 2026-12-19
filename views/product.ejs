@@ -3,7 +3,7 @@
   <div class="crumbs"><a href="/">Главная</a>/<a href="/catalog">Каталог</a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= p.cat_name %></a><% } %></div>
   <div class="pdp">
     <div class="gallery">
-      <div class="gallery-main"><img id="mainImg" src="<%= gallery[0] || '/img/placeholder.svg' %>" alt="<%= p.title %>"></div>
+      <div class="gallery-main"><img id="mainImg" src="<%= (selected && selected.image) || gallery[0] || '/img/placeholder.svg' %>" alt="<%= p.title %>"></div>
       <% if (gallery.length > 1) { %>
         <div class="thumbs">
           <% gallery.forEach((g, i) => { %><button class="<%= i === 0 ? 'on' : '' %>" data-src="<%= g %>" aria-label="Фото <%= i + 1 %>"><img src="<%= g %>" alt=""></button><% }) %>
@@ -13,17 +13,31 @@
     <div class="pdp-info">
       <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %> · проверенный товар</span></div>
       <h1><%= p.title %></h1>
-      <% if (p.stock > 0) { %><span class="stock-ok">В наличии<%= p.stock < 10 ? ` — осталось ${p.stock} шт.` : '' %></span><% } else { %><span class="status st-cancelled">Нет в наличии</span><% } %>
-      <div class="pdp-price">
-        <b><%= fmt(p.price_cents) %></b>
-        <% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %>
-          <s><%= fmt(p.compare_at_cents) %></s><span class="save">Экономия <%= fmt(p.compare_at_cents - p.price_cents) %></span>
+      <% const st = (selected || p).stock; %><span id="stockLine"><% if (st > 0) { %><span class="stock-ok">В наличии<%= st < 10 ? ` — осталось ${st} шт.` : '' %></span><% } else { %><span class="status st-cancelled">Нет в наличии</span><% } %></span>
+      <% const cur = selected || p; %>
+      <div class="pdp-price" id="pdpPrice">
+        <b><%= fmt(cur.price_cents) %></b>
+        <% if (cur.compare_at_cents && cur.compare_at_cents > cur.price_cents) { %>
+          <s><%= fmt(cur.compare_at_cents) %></s><span class="save">Экономия <%= fmt(cur.compare_at_cents - cur.price_cents) %></span>
         <% } %>
       </div>
+      <% if (variants.length > 1) { %>
+        <div class="variant-box">
+          <div class="variant-h">Вариант: <b id="variantName"><%= selected ? selected.label : '' %></b></div>
+          <div class="variant-list" role="radiogroup" aria-label="Выбор варианта">
+            <% variants.forEach(v => { %>
+              <button type="button" role="radio" aria-checked="<%= selected && selected.id === v.id %>" class="vbtn <%= selected && selected.id === v.id ? 'on' : '' %>"
+                data-vid="<%= v.id %>" data-label="<%= v.label %>" data-title="<%= v.title %>" data-image="<%= v.image %>" data-stock="<%= v.stock %>"
+                data-price="<%= fmt(v.price_cents) %>" data-compare="<%= v.compare_at_cents && v.compare_at_cents > v.price_cents ? fmt(v.compare_at_cents) : '' %>"
+                <%= v.stock < 1 ? 'disabled' : '' %>><%= v.label %></button>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
       <div class="desc"><%= p.description %></div>
       <div class="buy">
-        <div class="qty"><button type="button" data-q="-1" aria-label="Меньше">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min(p.stock, 99)) %>" aria-label="Количество"><button type="button" data-q="1" aria-label="Больше">+</button></div>
-        <button class="btn accent" id="addBtn" data-add="<%= p.id %>" data-title="<%= p.title %>" data-image="<%= p.image %>" <%= p.stock < 1 ? 'disabled' : '' %>>Добавить в корзину</button>
+        <div class="qty"><button type="button" data-q="-1" aria-label="Меньше">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min((selected || p).stock, 99)) %>" aria-label="Количество"><button type="button" data-q="1" aria-label="Больше">+</button></div>
+        <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>>Добавить в корзину</button>
       </div>
       <div class="facts">
         <div class="fact"><span class="ico">🚚</span><div><b>Доставка <%= p.shipping_days ? p.shipping_days + ' дней' : '5–12 дней' %></b><span>Бесплатно при заказе от <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Трек-номер — в личном кабинете.</span></div></div>

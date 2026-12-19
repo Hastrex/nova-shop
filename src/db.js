@@ -130,6 +130,9 @@ addColumn('orders', 'state', 'TEXT');
 addColumn('users', 'country_code', 'TEXT');
 addColumn('supplier_orders', 'external_id', 'TEXT');
 addColumn('supplier_orders', 'tracking_url', 'TEXT');
+addColumn('products', 'parent_id', 'INTEGER');
+addColumn('products', 'variant_label', 'TEXT');
+db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 const DEFAULT_SETTINGS = {
   store_name: 'NOVA',

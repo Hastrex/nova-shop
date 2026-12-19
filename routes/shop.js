@@ -8,7 +8,7 @@ const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries'
 const router = express.Router();
 const PER_PAGE = 12;
 
-const categories = () => db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1) AS cnt FROM categories c ORDER BY sort, name').all();
+const categories = () => db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1 AND p.parent_id IS NULL) AS cnt FROM categories c ORDER BY sort, name').all();
 
 router.use((req, res, next) => {
   res.locals.categories = categories();
@@ -16,8 +16,8 @@ router.use((req, res, next) => {
 });
 
 router.get('/', (req, res) => {
-  const featured = db.prepare('SELECT * FROM products WHERE active = 1 AND featured = 1 ORDER BY id DESC LIMIT 8').all();
-  const fresh = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY created_at DESC, id DESC LIMIT 8').all();
+  const featured = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.featured = 1 AND p.parent_id IS NULL ORDER BY p.id DESC LIMIT 8').all();
+  const fresh = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL ORDER BY p.created_at DESC, p.id DESC LIMIT 8').all();
   res.render('index', { title: '', featured, fresh });
 });
 
@@ -26,7 +26,7 @@ router.get('/catalog', (req, res) => {
   const cat = String(req.query.cat || '');
   const sort = String(req.query.sort || 'new');
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const where = ['p.active = 1'];
+  const where = ['p.active = 1', 'p.parent_id IS NULL'];
   const params = [];
   if (q) { where.push('(p.title LIKE ? OR p.description LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
   let category = null;
@@ -36,7 +36,7 @@ router.get('/catalog', (req, res) => {
   }
   const order = { price_asc: 'p.price_cents ASC', price_desc: 'p.price_cents DESC', popular: 'p.featured DESC, p.rating DESC', new: 'p.id DESC' }[sort] || 'p.id DESC';
   const total = db.prepare(`SELECT COUNT(*) c FROM products p WHERE ${where.join(' AND ')}`).get(...params).c;
-  const products = db.prepare(`SELECT p.* FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
+  const products = db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .all(...params, PER_PAGE, (page - 1) * PER_PAGE);
   res.render('catalog', {
     title: category ? category.name : (q ? `Поиск: ${q}` : 'Каталог'),
@@ -47,9 +47,16 @@ router.get('/catalog', (req, res) => {
 router.get('/product/:slug', (req, res, next) => {
   const p = db.prepare('SELECT p.*, c.name AS cat_name, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
-  const related = db.prepare('SELECT * FROM products WHERE active = 1 AND id != ? AND (category_id IS ? OR featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
-  const gallery = [p.image, ...String(p.gallery || '').split(/\s+/).filter(Boolean)].filter(Boolean);
-  res.render('product', { title: p.title, p, related, gallery });
+  if (p.parent_id) {
+    const parent = db.prepare('SELECT slug FROM products WHERE id = ? AND active = 1').get(p.parent_id);
+    if (parent) return res.redirect(301, `/product/${parent.slug}?v=${p.id}`);
+  }
+  const variants = db.prepare('SELECT id, title, variant_label, price_cents, compare_at_cents, image, stock FROM products WHERE parent_id = ? AND active = 1 ORDER BY id').all(p.id)
+    .map((v) => ({ ...v, image: v.image || p.image, label: v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title }));
+  const related = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL AND p.id != ? AND (p.category_id IS ? OR p.featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
+  const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
+  const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
+  res.render('product', { title: p.title, p, related, gallery, variants, selected });
 });
 
 router.get('/cart', (req, res) => res.render('cart', { title: 'Корзина', cancelled: !!req.query.cancelled }));
@@ -58,7 +65,9 @@ router.get('/cart', (req, res) => res.render('cart', { title: 'Корзина', 
 function priceCart(rawItems) {
   const s = settings();
   const items = [];
-  const getP = db.prepare('SELECT id, title, slug, price_cents, cost_cents, image, stock, supplier_id, supplier_sku FROM products WHERE id = ? AND active = 1');
+  const getP = db.prepare(`SELECT p.id, p.title, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku
+    FROM products p LEFT JOIN products par ON par.id = p.parent_id
+    WHERE p.id = ? AND p.active = 1 AND NOT EXISTS (SELECT 1 FROM products c WHERE c.parent_id = p.id AND c.active = 1)`);
   for (const r of Array.isArray(rawItems) ? rawItems.slice(0, 50) : []) {
     const p = getP.get(Number(r.id));
     if (!p) continue;

@@ -14,10 +14,11 @@
     <thead><tr><th></th><th>Товар</th><th>Цена</th><th>Закупка</th><th>Поставщик</th><th>Остаток</th><th>Статус</th></tr></thead>
     <tbody>
       <% products.forEach(p => { %>
-        <tr>
+        <tr style="<%= p.parent_id ? 'background:#fbfaf8' : '' %>">
           <td><img class="thumb" src="<%= p.image || '/img/placeholder.svg' %>" alt=""></td>
-          <td><a href="/admin/products/<%= p.id %>"><b><%= p.title %></b></a><div class="muted"><%= p.cat_name || 'Без категории' %> · <%= p.supplier_sku || '—' %></div></td>
-          <td><b><%= fmt(p.price_cents) %></b><% if (p.cost_cents) { %><div class="margin">+<%= fmt(p.price_cents - p.cost_cents) %></div><% } %></td>
+          <td style="<%= p.parent_id ? 'padding-left:34px' : '' %>"><a href="/admin/products/<%= p.id %>"><% if (p.parent_id) { %><span class="muted">↳ </span><b><%= p.variant_label || p.title %></b><% } else { %><b><%= p.title %></b><% } %></a>
+            <div class="muted"><% if (p.parent_id) { %>вариант · <%= p.supplier_sku || '—' %><% } else { %><%= p.cat_name || 'Без категории' %><%= p.variant_count ? ' · ' + p.variant_count + ' вар.' : ' · ' + (p.supplier_sku || '—') %><% } %></div></td>
+          <td><b><%= p.variant_count ? 'от ' : '' %><%= fmt(p.price_cents) %></b><% if (p.cost_cents) { %><div class="margin">+<%= fmt(p.price_cents - p.cost_cents) %></div><% } %></td>
           <td class="muted"><%= p.cost_cents ? fmt(p.cost_cents) : '—' %></td>
           <td><%= p.sup_name || '—' %></td>
           <td><%= p.stock %></td>

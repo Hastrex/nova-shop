@@ -3,7 +3,7 @@
   <a href="https://www.printful.com/dashboard" target="_blank" rel="noopener" class="btn ghost">↗ Кабинет Printful</a></div>
 
 <% if (result) { %>
-  <div class="flash <%= result.errors && result.errors.length ? 'err' : '' %>">Импорт завершён: товаров в Printful — <%= result.products %>, добавлено вариантов — <%= result.added %>, обновлено — <%= result.updated %><%= result.skipped ? ', пропущено — ' + result.skipped : '' %>.
+  <div class="flash <%= result.errors && result.errors.length ? 'err' : '' %>">Импорт завершён: товаров в Printful — <%= result.products %>, добавлено товаров — <%= result.added %>, обновлено — <%= result.updated %><%= result.skipped ? ', пропущено — ' + result.skipped : '' %>.
     <% if (result.errors && result.errors.length) { %><br><%= result.errors.join('; ') %><% } %></div>
 <% } %>
 
@@ -21,7 +21,7 @@
 <% } else { %>
   <div class="kpis">
     <div class="kpi dark"><span>Подключение</span><b><%= error ? 'Ошибка' : 'Активно' %></b><small><%= error ? error : (store ? store.name : '') %></small></div>
-    <div class="kpi"><span>Товаров из Printful</span><b><%= count %></b><small>вариантов в каталоге</small></div>
+    <div class="kpi"><span>Товаров из Printful</span><b><%= count %></b><small>с вариантами</small></div>
     <div class="kpi"><span>Режим заказов</span><b><%= confirm ? 'Авто' : 'Черновик' %></b><small style="color:#9a5b00"><%= confirm ? 'сразу в производство' : 'подтверждаете вручную' %></small></div>
     <div class="kpi"><span>Трек-номера (webhook)</span><b><%= hookOk ? 'Включены' : 'Нет' %></b><small style="<%= hookOk ? '' : 'color:#a3260a' %>"><%= hookOk ? 'приходят автоматически' : 'нажмите «Включить» ниже' %></small></div>
   </div>
@@ -29,7 +29,7 @@
     <form method="post" action="/admin/printful/import" class="card form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <h3>Импорт товаров</h3>
-      <p class="muted" style="margin:0">Каждый вариант (размер/цвет) станет отдельным товаром. Цена берётся из розничной цены в Printful; если валюта другая — считается по наценке от себестоимости.</p>
+      <p class="muted" style="margin:0">Каждый товар появится одной карточкой с выбором размера и цвета. Цена берётся из розничной цены в Printful; если валюта другая — считается по наценке от себестоимости.</p>
       <div class="cols2">
         <div class="field"><label>Категория</label><input name="category" list="cats" placeholder="Например, Одежда"><datalist id="cats"><% cats.forEach(c => { %><option value="<%= c.name %>"><% }) %></datalist></div>
         <div class="field"><label>Наценка (×), если нужна</label><input name="markup" value="<%= s.default_markup %>"></div>

@@ -119,6 +119,24 @@
     i.value = Math.max(1, Math.min(Number(i.max) || 99, (parseInt(i.value, 10) || 1) + Number(b.dataset.q)));
   }));
 
+  /* ---------- Варианты товара ---------- */
+  $$('.vbtn').forEach((b) => b.addEventListener('click', () => {
+    $$('.vbtn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+    const add = $('#addBtn');
+    add.dataset.add = b.dataset.vid; add.dataset.title = b.dataset.title; add.dataset.image = b.dataset.image;
+    const stock = Number(b.dataset.stock);
+    add.toggleAttribute('disabled', stock < 1);
+    $('#variantName').textContent = b.dataset.label;
+    $('#pdpPrice').innerHTML = `<b>${esc(b.dataset.price)}</b>${b.dataset.compare ? `<s>${esc(b.dataset.compare)}</s>` : ''}`;
+    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">В наличии${stock < 10 ? ` — осталось ${stock} шт.` : ''}</span>` : '<span class="status st-cancelled">Нет в наличии</span>';
+    const q = $('#qty'); if (q) { q.max = Math.max(1, Math.min(stock, 99)); q.value = Math.min(Number(q.value) || 1, Number(q.max)); }
+    if (b.dataset.image) {
+      $('#mainImg').src = b.dataset.image;
+      $$('.thumbs button').forEach((x) => x.classList.toggle('on', x.dataset.src === b.dataset.image));
+    }
+    history.replaceState(null, '', `?v=${b.dataset.vid}`);
+  }));
+
   /* ---------- UI ---------- */
   $$('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form.submit()));
   $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));

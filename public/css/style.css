@@ -116,7 +116,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card:hover .card-img img { transform: scale(1.06); }
 .pill { position: absolute; top: 14px; left: 14px; z-index: 1; font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 999px; background: var(--lime); color: var(--ink); letter-spacing: .02em; }
 .pill.sale { background: var(--accent); color: #fff; }
-.quick { position: absolute; right: 14px; bottom: 14px; z-index: 1; height: 46px; padding: 0 18px; border-radius: 999px; border: 0; background: #fff; color: var(--ink); font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: var(--shadow); transform: translateY(10px); opacity: 0; transition: .25s; }
+.quick { text-decoration: none; position: absolute; right: 14px; bottom: 14px; z-index: 1; height: 46px; padding: 0 18px; border-radius: 999px; border: 0; background: #fff; color: var(--ink); font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: var(--shadow); transform: translateY(10px); opacity: 0; transition: .25s; }
 .card:hover .quick, .quick:focus-visible { transform: none; opacity: 1; }
 .quick:hover { background: var(--ink); color: #fff; }
 .quick.done { background: var(--ok); color: #fff; opacity: 1; transform: none; }
@@ -185,6 +185,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .fact span { color: var(--muted); font-size: 14px; }
 .stock-ok { color: var(--ok); font-weight: 700; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
 .stock-ok::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+/* ---------- Variants ---------- */
+.variants-note { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.variant-box { margin: 16px 0 8px; }
+.variant-h { font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
+.variant-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.vbtn { min-width: 52px; height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper); font-weight: 700; font-size: 14px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.vbtn:hover { border-color: var(--ink); }
+.vbtn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.vbtn[disabled] { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
 
 /* ---------- Cart / checkout ---------- */
 .two-col { display: grid; grid-template-columns: 1fr 400px; gap: 32px; align-items: start; padding-bottom: 60px; }
