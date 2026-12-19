@@ -4,34 +4,34 @@
     <div class="footer-top">
       <div>
         <div class="logo"><i></i><%= s.store_name %></div>
-        <p style="max-width:340px;margin:0"><%= s.store_tagline %>. Rūpīgi atlasām preces un piegādājam tās tieši no partneru noliktavām.</p>
+        <p style="max-width:340px;margin:0"><%= ts('store_tagline') %>. <%= t('Rūpīgi atlasām preces un piegādājam tās tieši no partneru noliktavām.') %></p>
         <form class="sub-form" id="subForm">
-          <input type="email" required placeholder="E-pasts atlaidēm un jaunumiem" aria-label="E-pasts">
-          <button class="btn accent sm" style="height:48px">Pierakstīties</button>
+          <input type="email" required placeholder="<%= t('E-pasts atlaidēm un jaunumiem') %>" aria-label="<%= t('E-pasts') %>">
+          <button class="btn accent sm" style="height:48px"><%= t('Pierakstīties') %></button>
         </form>
       </div>
       <div>
-        <h4>Veikals</h4>
+        <h4><%= t('Veikals') %></h4>
         <ul>
-          <li><a href="/catalog">Visas preces</a></li>
-          <li><a href="/catalog?sort=popular">Pārdotākās</a></li>
-          <li><a href="/catalog?sort=new">Jaunumi</a></li>
+          <li><a href="/catalog"><%= t('Visas preces') %></a></li>
+          <li><a href="/catalog?sort=popular"><%= t('Pārdotākās') %></a></li>
+          <li><a href="/catalog?sort=new"><%= t('Jaunumi') %></a></li>
         </ul>
       </div>
       <div>
-        <h4>Pircējiem</h4>
+        <h4><%= t('Pircējiem') %></h4>
         <ul>
-          <li><a href="/page/shipping">Piegāde un apmaksa</a></li>
-          <li><a href="/page/returns">Atgriešana un maiņa</a></li>
-          <li><a href="/account">Mani pasūtījumi</a></li>
-          <li><a href="/page/contacts">Kontakti</a></li>
+          <li><a href="/page/shipping"><%= t('Piegāde un apmaksa') %></a></li>
+          <li><a href="/page/returns"><%= t('Atgriešana un maiņa') %></a></li>
+          <li><a href="/account"><%= t('Mani pasūtījumi') %></a></li>
+          <li><a href="/page/contacts"><%= t('Kontakti') %></a></li>
         </ul>
       </div>
       <div>
-        <h4>Dokumenti</h4>
+        <h4><%= t('Dokumenti') %></h4>
         <ul>
-          <li><a href="/page/terms">Pārdošanas noteikumi</a></li>
-          <li><a href="/page/privacy">Privātuma politika</a></li>
+          <li><a href="/page/terms"><%= t('Pārdošanas noteikumi') %></a></li>
+          <li><a href="/page/privacy"><%= t('Privātuma politika') %></a></li>
           <li><a href="mailto:<%= s.support_email %>"><%= s.support_email %></a></li>
         </ul>
       </div>
@@ -44,8 +44,8 @@
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cookie" id="cookie">
-  <p>Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam un groza darbībai. <a href="/page/privacy" style="text-decoration:underline">Uzzināt vairāk</a></p>
-  <div><button class="btn sm" id="cookieOk">Sapratu</button></div>
+  <p><%= t('Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam un groza darbībai.') %> <a href="/page/privacy" style="text-decoration:underline"><%= t('Uzzināt vairāk') %></a></p>
+  <div><button class="btn sm" id="cookieOk"><%= t('Sapratu') %></button></div>
 </div>
 <script src="/js/app.js?v=<%= v %>" defer></script>
 </body>

@@ -3,23 +3,23 @@
     <% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %>
       <span class="pill sale">−<%= Math.round((1 - p.price_cents / p.compare_at_cents) * 100) %>%</span>
     <% } else if (p.featured) { %>
-      <span class="pill">Hits</span>
+      <span class="pill"><%= t('Hits') %></span>
     <% } %>
-    <img src="<%= p.image || '/img/placeholder.svg' %>" alt="<%= p.title %>" loading="lazy">
+    <img src="<%= p.image || '/img/placeholder.svg' %>" alt="<%= tf(p, 'title') %>" loading="lazy">
   </a>
   <% if (p.variant_count > 1) { %>
   <a class="quick" href="/product/<%= p.slug %>">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg><span class="lbl">Izvēlēties</span>
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg><span class="lbl"><%= t('Izvēlēties') %></span>
   </a>
   <% } else { %>
-  <button class="quick" data-add="<%= p.variant_count === 1 ? p.first_variant_id : p.id %>" data-title="<%= p.title %>" data-image="<%= p.image %>" <%= p.stock < 1 ? 'disabled' : '' %>>
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span class="lbl"><%= p.stock < 1 ? 'Nav pieejams' : 'Grozā' %></span>
+  <button class="quick" data-add="<%= p.variant_count === 1 ? p.first_variant_id : p.id %>" data-title="<%= tf(p, 'title') %>" data-image="<%= p.image %>" <%= p.stock < 1 ? 'disabled' : '' %>>
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span class="lbl"><%= p.stock < 1 ? t('Nav pieejams') : t('Grozā') %></span>
   </button>
   <% } %>
   <div class="card-body">
     <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %></span></div>
-    <a href="/product/<%= p.slug %>"><h3 class="card-title"><%= p.title %></h3></a>
-    <% if (p.variant_count > 1) { %><div class="variants-note"><%= p.variant_count %> <%= p.variant_count % 10 === 1 && p.variant_count % 100 !== 11 ? 'variants' : 'varianti' %></div><% } %>
-    <div class="price"><b><%= p.variant_count > 1 ? 'no ' : '' %><%= fmt(p.price_cents) %></b><% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %><s><%= fmt(p.compare_at_cents) %></s><% } %></div>
+    <a href="/product/<%= p.slug %>"><h3 class="card-title"><%= tf(p, 'title') %></h3></a>
+    <% if (p.variant_count > 1) { %><div class="variants-note"><%= p.variant_count %> <%= plural(p.variant_count, 'variants', 'varianti') %></div><% } %>
+    <div class="price"><b><%= p.variant_count > 1 ? t('no ') : '' %><%= fmt(p.price_cents) %></b><% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %><s><%= fmt(p.compare_at_cents) %></s><% } %></div>
   </div>
 </article>

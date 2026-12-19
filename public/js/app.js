@@ -2,6 +2,20 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const csrf = document.querySelector('meta[name="csrf"]')?.content || '';
+  const LANG = document.documentElement.lang === 'en' ? 'en' : 'lv';
+  const DICT = {
+    lv: {
+      added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
+      less: 'Mazāk', more: 'Vairāk', qty: 'Daudzums', perPc: '/ gab.', remove: 'Dzēst', wait: 'Uzgaidiet…', inStock: 'Ir noliktavā',
+      left: '— atlikuši {n} gab.', out: 'Nav pieejams', subscribed: 'Paldies! Jūs esat pierakstījies ✦',
+    },
+    en: {
+      added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
+      less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…', inStock: 'In stock',
+      left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! You’re subscribed ✦',
+    },
+  };
+  const T = (k, p = {}) => Object.entries(p).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), DICT[LANG][k]);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---------- Корзина (localStorage) ---------- */
@@ -36,11 +50,11 @@
     e.preventDefault();
     const qty = btn.id === 'addBtn' ? Math.max(1, parseInt($('#qty')?.value, 10) || 1) : 1;
     add(Number(btn.dataset.add), qty);
-    toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>Pievienots grozam</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">Noformēt →</a>`);
+    toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>${T('added')}</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">${T('checkout')}</a>`);
     if (btn.classList.contains('quick')) {
       const lbl = btn.querySelector('.lbl');
       const old = lbl.textContent;
-      btn.classList.add('done'); lbl.textContent = 'Pievienots';
+      btn.classList.add('done'); lbl.textContent = T('addedShort');
       setTimeout(() => { btn.classList.remove('done'); lbl.textContent = old; }, 1600);
     }
   });
@@ -58,7 +72,7 @@
     const fb = $('#freeBar');
     if (fb) {
       fb.hidden = !d.toFree;
-      if (d.toFree) { $('#freeText').innerHTML = `Pievienojiet vēl <b>${esc(d.toFree)}</b>, lai piegāde būtu bez maksas`; $('#freeFill').style.width = `${d.freePct}%`; }
+      if (d.toFree) { $('#freeText').innerHTML = T('toFree', { sum: esc(d.toFree) }); $('#freeFill').style.width = `${d.freePct}%`; }
     }
   }
 
@@ -73,11 +87,11 @@
     $('#cartLines').innerHTML = d.items.map((i) => `
       <div class="line">
         <a href="/product/${esc(i.slug)}"><img src="${esc(i.image)}" alt=""></a>
-        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a><span class="p">${esc(i.price)} / gab.</span></div>
+        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a><span class="p">${esc(i.price)} ${T('perPc')}</span></div>
         <div class="r">
-          <div class="qty"><button data-cq="${i.id}" data-d="-1" aria-label="Mazāk">−</button><input value="${i.qty}" readonly aria-label="Daudzums"><button data-cq="${i.id}" data-d="1" aria-label="Vairāk">+</button></div>
+          <div class="qty"><button data-cq="${i.id}" data-d="-1" aria-label="${T('less')}">−</button><input value="${i.qty}" readonly aria-label="${T('qty')}"><button data-cq="${i.id}" data-d="1" aria-label="${T('more')}">+</button></div>
           <b>${esc(i.line)}</b>
-          <button class="rm" data-rm="${i.id}">Dzēst</button>
+          <button class="rm" data-rm="${i.id}">${T('remove')}</button>
         </div>
       </div>`).join('');
     fillSummary(d);
@@ -104,7 +118,7 @@
     $('#cartField').value = JSON.stringify(load());
     $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br><span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
     fillSummary(d);
-    form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = 'Uzgaidiet…'; });
+    form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = T('wait'); });
   }
 
   if ($('[data-clear-cart]')) save([]);
@@ -128,7 +142,7 @@
     add.toggleAttribute('disabled', stock < 1);
     $('#variantName').textContent = b.dataset.label;
     $('#pdpPrice').innerHTML = `<b>${esc(b.dataset.price)}</b>${b.dataset.compare ? `<s>${esc(b.dataset.compare)}</s>` : ''}`;
-    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">Ir noliktavā${stock < 10 ? ` — atlikuši ${stock} gab.` : ''}</span>` : '<span class="status st-cancelled">Nav pieejams</span>';
+    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">${T('inStock')}${stock < 10 ? ' ' + T('left', { n: stock }) : ''}</span>` : `<span class="status st-cancelled">${T('out')}</span>`;
     const q = $('#qty'); if (q) { q.max = Math.max(1, Math.min(stock, 99)); q.value = Math.min(Number(q.value) || 1, Number(q.max)); }
     if (b.dataset.image) {
       $('#mainImg').src = b.dataset.image;
@@ -151,7 +165,7 @@
     r.readAsText(f);
   });
   $('#burger')?.addEventListener('click', () => $('#nav').classList.toggle('open'));
-  $('#subForm')?.addEventListener('submit', (e) => { e.preventDefault(); e.target.innerHTML = '<p style="color:#d7f25c;font-weight:700;margin:12px 0 0">Paldies! Jūs esat pierakstījies ✦</p>'; });
+  $('#subForm')?.addEventListener('submit', (e) => { e.preventDefault(); e.target.innerHTML = `<p style="color:#d7f25c;font-weight:700;margin:12px 0 0">${T('subscribed')}</p>`; });
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -40px' });

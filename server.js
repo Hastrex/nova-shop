@@ -57,6 +57,7 @@ app.use((req, res, next) => {
   res.locals.title = '';
   next();
 });
+app.use(require('./src/i18n').middleware);
 app.use(loadUser);
 app.use(csrf);
 
@@ -65,11 +66,12 @@ app.use('/account', require('./routes/account'));
 app.use('/admin', require('./routes/admin'));
 app.use('/', require('./routes/shop'));
 
-app.use((req, res) => res.status(404).render('error', { title: 'Lapa nav atrasta', message: 'Iespējams, tā ir pārvietota vai dzēsta.' }));
+app.use((req, res) => res.status(404).render('error', { title: req.t('Lapa nav atrasta'), message: req.t('Iespējams, tā ir pārvietota vai dzēsta.') }));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).render('error', { title: 'Kaut kas nogāja greizi', message: 'Mēs jau to risinām. Lūdzu, mēģiniet vēlreiz mazliet vēlāk.' });
+  const t = req.t || ((x) => x);
+  res.status(500).render('error', { title: t('Kaut kas nogāja greizi'), message: t('Mēs jau to risinām. Lūdzu, mēģiniet vēlreiz mazliet vēlāk.') });
 });
 
 const port = Number(process.env.PORT || 3000);

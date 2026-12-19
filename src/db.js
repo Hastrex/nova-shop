@@ -132,6 +132,10 @@ addColumn('supplier_orders', 'external_id', 'TEXT');
 addColumn('supplier_orders', 'tracking_url', 'TEXT');
 addColumn('products', 'parent_id', 'INTEGER');
 addColumn('products', 'variant_label', 'TEXT');
+addColumn('products', 'title_en', 'TEXT');
+addColumn('products', 'description_en', 'TEXT');
+addColumn('categories', 'name_en', 'TEXT');
+addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 const DEFAULT_SETTINGS = {
@@ -146,6 +150,8 @@ const DEFAULT_SETTINGS = {
   company_info: 'SIA «Jūsu uzņēmums», reģ. Nr. 40000000000, adrese: ...',
   allow_cod: '0',
   announcement: 'Bezmaksas piegāde no 49 € · Atgriešana 14 dienu laikā',
+  store_tagline_en: 'Things that make life easier',
+  announcement_en: 'Free shipping over €49 · 14-day returns',
 };
 
 const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');

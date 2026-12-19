@@ -3,15 +3,22 @@
 <div class="edit">
   <div class="card" style="padding:6px 10px">
     <table>
-      <thead><tr><th>Название</th><th>URL</th><th>Товаров</th><th>Порядок</th><th></th></tr></thead>
-      <tbody><% cats.forEach(c => { %><tr><td><b><%= c.name %></b></td><td class="muted">/catalog?cat=<%= c.slug %></td><td><%= c.cnt %></td><td><%= c.sort %></td>
+      <thead><tr><th>Название (LV / EN)</th><th>Товаров</th><th></th></tr></thead>
+      <tbody><% cats.forEach(c => { %><tr><td>
+        <form method="post" action="/admin/categories/<%= c.id %>/update" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input class="inp" style="width:170px" name="name" value="<%= c.name %>" required>
+          <input class="inp" style="width:170px" name="name_en" value="<%= c.name_en || '' %>" placeholder="EN">
+          <input class="inp" style="width:64px" name="sort" type="number" value="<%= c.sort %>" title="Порядок">
+          <button class="btn ghost sm">Сохранить</button></form>
+        <div class="muted" style="font-size:12px;margin-top:4px">/catalog?cat=<%= c.slug %></div></td><td><%= c.cnt %></td>
         <td style="text-align:right"><form method="post" action="/admin/categories/<%= c.id %>/delete" data-confirm="Удалить категорию? Товары останутся без категории."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Удалить</button></form></td></tr><% }) %></tbody>
     </table>
   </div>
   <form method="post" action="/admin/categories" class="card form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <h3>Новая категория</h3>
-    <div class="field"><label>Название</label><input name="name" required></div>
+    <div class="field"><label>Название (LV)</label><input name="name" required></div>
+    <div class="field"><label>Название (EN)</label><input name="name_en"></div>
     <div class="field"><label>Порядок</label><input name="sort" type="number" value="0"></div>
     <button class="btn accent" style="justify-content:center">Добавить</button>
   </form>

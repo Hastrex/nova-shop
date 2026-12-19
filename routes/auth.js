@@ -5,20 +5,20 @@ const { db } = require('../src/db');
 const { signIn, signOut } = require('../src/auth');
 
 const router = express.Router();
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: 'Pārāk daudz mēģinājumu. Lūdzu, mēģiniet vēlreiz pēc 15 minūtēm.' });
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, handler: (req, res) => res.status(429).render('error', { title: req.t('Pārāk daudz mēģinājumu. Lūdzu, mēģiniet vēlreiz pēc 15 minūtēm.'), message: '' }) });
 
 const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : null);
 
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect('/account');
-  res.render('login', { title: 'Pieslēgties', error: null, email: '', next: safeNext(req.query.next) || '' });
+  res.render('login', { title: req.t('Pieslēgties'), error: null, email: '', next: safeNext(req.query.next) || '' });
 });
 
 router.post('/login', limiter, (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!u || !(bcrypt.compareSync(String(req.body.password || ''), u.password_hash) || bcrypt.compareSync(String(req.body.password || '').trim(), u.password_hash))) {
-    return res.status(401).render('login', { title: 'Pieslēgties', error: 'Nepareizs e-pasts vai parole.', email, next: safeNext(req.body.next) || '' });
+    return res.status(401).render('login', { title: req.t('Pieslēgties'), error: req.t('Nepareizs e-pasts vai parole.'), email, next: safeNext(req.body.next) || '' });
   }
   signIn(res, u);
   res.redirect(safeNext(req.body.next) || (u.role === 'admin' ? '/admin' : '/account'));
@@ -26,7 +26,7 @@ router.post('/login', limiter, (req, res) => {
 
 router.get('/register', (req, res) => {
   if (req.user) return res.redirect('/account');
-  res.render('register', { title: 'Reģistrācija', error: null, form: {} });
+  res.render('register', { title: req.t('Reģistrācija'), error: null, form: {} });
 });
 
 router.post('/register', limiter, (req, res) => {
@@ -36,13 +36,13 @@ router.post('/register', limiter, (req, res) => {
   };
   const password = String(req.body.password || '');
   let error = null;
-  if (!form.name) error = 'Norādiet vārdu.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) error = 'Norādiet derīgu e-pasta adresi.';
-  else if (password.length < 8) error = 'Parolei jābūt vismaz 8 rakstzīmes garai.';
-  else if (password !== req.body.password2) error = 'Paroles nesakrīt.';
-  else if (!req.body.agree) error = 'Nepieciešama piekrišana privātuma politikai.';
-  else if (db.prepare('SELECT id FROM users WHERE email = ?').get(form.email)) error = 'Lietotājs ar šādu e-pastu jau ir reģistrēts.';
-  if (error) return res.status(400).render('register', { title: 'Reģistrācija', error, form });
+  if (!form.name) error = req.t('Norādiet vārdu.');
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) error = req.t('Norādiet derīgu e-pasta adresi.');
+  else if (password.length < 8) error = req.t('Parolei jābūt vismaz 8 rakstzīmes garai.');
+  else if (password !== req.body.password2) error = req.t('Paroles nesakrīt.');
+  else if (!req.body.agree) error = req.t('Nepieciešama piekrišana privātuma politikai.');
+  else if (db.prepare('SELECT id FROM users WHERE email = ?').get(form.email)) error = req.t('Lietotājs ar šādu e-pastu jau ir reģistrēts.');
+  if (error) return res.status(400).render('register', { title: req.t('Reģistrācija'), error, form });
 
   const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const makeAdmin = adminEmail && form.email === adminEmail && !db.prepare("SELECT id FROM users WHERE role = 'admin'").get();

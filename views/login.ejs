@@ -2,21 +2,21 @@
 <div class="container">
   <div class="auth">
     <div class="auth-art">
-      <h2>Laipni lūdzam atpakaļ <%= s.store_name %></h2>
-      <ul><li>Pasūtījumu vēsture un statusi</li><li>Sūtījumu izsekošanas numuri</li><li>Ātra noformēšana</li></ul>
+      <h2><%= t('Laipni lūdzam atpakaļ') %> <%= s.store_name %></h2>
+      <ul><li><%= t('Pasūtījumu vēsture un statusi') %></li><li><%= t('Sūtījumu izsekošanas numuri') %></li><li><%= t('Ātra noformēšana') %></li></ul>
     </div>
     <div class="auth-form">
-      <h1>Pieslēgties</h1>
-      <p class="sub">Prieks jūs atkal redzēt</p>
+      <h1><%= t('Pieslēgties') %></h1>
+      <p class="sub"><%= t('Prieks jūs atkal redzēt') %></p>
       <form method="post" action="/login" class="form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="next" value="<%= next %>">
         <% if (error) { %><div class="alert err"><%= error %></div><% } %>
-        <div class="field"><label for="email">E-pasts</label><input id="email" name="email" type="email" required autofocus value="<%= email %>" autocomplete="email"></div>
-        <div class="field"><label for="password">Parole</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
-        <button class="btn block">Pieslēgties</button>
+        <div class="field"><label for="email"><%= t('E-pasts') %></label><input id="email" name="email" type="email" required autofocus value="<%= email %>" autocomplete="email"></div>
+        <div class="field"><label for="password"><%= t('Parole') %></label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn block"><%= t('Pieslēgties') %></button>
       </form>
-      <div class="alt">Nav konta? <a href="/register">Reģistrēties</a></div>
+      <div class="alt"><%= t('Nav konta?') %> <a href="/register"><%= t('Reģistrēties') %></a></div>
     </div>
   </div>
 </div>

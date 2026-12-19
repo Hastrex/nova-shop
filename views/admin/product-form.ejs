@@ -7,9 +7,14 @@
   <div style="display:grid;gap:16px">
     <div class="card form">
       <h3>Основное</h3>
-      <div class="field"><label>Название</label><input name="title" required value="<%= p.title || '' %>"></div>
+      <div class="field"><label>Название (LV — основной язык сайта)</label><input name="title" required value="<%= p.title || '' %>"></div>
       <% if (p.id) { %><div class="field"><label>URL (slug)</label><input name="slug" value="<%= p.slug %>"><div class="hint">/product/<%= p.slug %></div></div><% } %>
       <div class="field"><label>Описание</label><textarea name="description" rows="6"><%= p.description || '' %></textarea></div>
+    </div>
+    <div class="card form">
+      <h3>Английская версия <span class="muted" style="font-weight:600;font-size:13px">EN — для покупателей с английским языком сайта</span></h3>
+      <div class="field"><label>Название (EN)</label><input name="title_en" value="<%= p.title_en || '' %>" placeholder="Если пусто — показывается основное название"></div>
+      <div class="field"><label>Описание (EN)</label><textarea name="description_en" rows="5" placeholder="Если пусто — показывается основное описание"><%= p.description_en || '' %></textarea></div>
     </div>
     <div class="card form">
       <h3>Варианты (размер, цвет)</h3>

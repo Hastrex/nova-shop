@@ -41,6 +41,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .search input:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(21,18,15,.06); }
 .search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); opacity: .5; }
 .hicons { display: flex; gap: 6px; }
+.lang-switch { display: flex; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.lang-switch a { font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 6px 10px; border-radius: 999px; color: var(--muted); transition: background .15s, color .15s; }
+.lang-switch a:hover { color: var(--ink); }
+.lang-switch a.on { background: var(--ink); color: #fff; }
 .hicon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; position: relative; transition: background .2s; }
 .hicon:hover { background: rgba(21,18,15,.06); }
 .badge { position: absolute; top: 3px; right: 1px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; transform: scale(0); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
@@ -310,7 +314,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .nav.open { display: flex; }
   .burger { display: grid; }
   .search { display: none; }
-  .hicons { margin-left: auto; }
+  .lang-switch { margin-left: auto; }
+  .hicons { margin-left: 4px; }
   .hero-grid, .pdp, .two-col, .acc, .band, .auth { grid-template-columns: 1fr; }
   .hero-main { padding: 40px 28px; min-height: 0; }
   .hero-side { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
@@ -324,6 +329,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .auth-form { padding: 32px 24px; }
 }
 @media (max-width: 600px) {
+  .header .container { gap: 10px; }
+  .logo { font-size: 20px; }
+  .hicon { width: 38px; height: 38px; }
+  .hicons { gap: 0; }
+  .lang-switch a { padding: 5px 8px; }
+  .hero-stats { gap: 18px; }
+  .hero-stats b { font-size: 22px; white-space: nowrap; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
   .cats { grid-template-columns: repeat(2, 1fr); }
   .perks { grid-template-columns: 1fr; }

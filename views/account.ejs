@@ -1,27 +1,27 @@
 <%- include('partials/head') %>
 <div class="container">
-  <div class="crumbs"><a href="/">Sākums</a>/<span>Mans konts</span></div>
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Mans konts') %></span></div>
   <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:28px">
-    <h1 class="page-title">Sveiki, <%= user.name.split(' ')[0] %>!</h1>
+    <h1 class="page-title"><%= t('Sveiki,') %> <%= user.name.split(' ')[0] %>!</h1>
     <div style="display:flex;gap:8px">
-      <% if (user.role === 'admin') { %><a href="/admin" class="btn sm">Administrēšana</a><% } %>
-      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm">Iziet</button></form>
+      <% if (user.role === 'admin') { %><a href="/admin" class="btn sm"><%= t('Administrēšana') %></a><% } %>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= t('Iziet') %></button></form>
     </div>
   </div>
   <% if (msg) { %><div class="alert ok" style="margin-bottom:20px"><%= msg %></div><% } %>
   <% if (error) { %><div class="alert err" style="margin-bottom:20px"><%= error %></div><% } %>
   <div class="acc">
     <section class="panel">
-      <h3 class="form-h" style="margin:0 0 18px">Mani pasūtījumi</h3>
+      <h3 class="form-h" style="margin:0 0 18px"><%= t('Mani pasūtījumi') %></h3>
       <% if (!orders.length) { %>
-        <div class="empty" style="padding:40px 10px"><div class="ico">📦</div><h3>Pasūtījumu vēl nav</h3><p>Kad kaut ko pasūtīsiet, tas parādīsies šeit.</p><a href="/catalog" class="btn">Uz katalogu</a></div>
+        <div class="empty" style="padding:40px 10px"><div class="ico">📦</div><h3><%= t('Pasūtījumu vēl nav') %></h3><p><%= t('Kad kaut ko pasūtīsiet, tas parādīsies šeit.') %></p><a href="/catalog" class="btn"><%= t('Uz katalogu') %></a></div>
       <% } else { %>
         <div class="orders-list">
           <% orders.forEach(o => { %>
             <a class="ord" href="/account/orders/<%= o.number %>">
-              <div><b>№ <%= o.number %></b><span><%= new Date(o.created_at + 'Z').toLocaleDateString('lv-LV') %><%= o.tracking_number ? ' · izsekošana ' + o.tracking_number : '' %></span></div>
+              <div><b>№ <%= o.number %></b><span><%= new Date(o.created_at + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'lv-LV') %><%= o.tracking_number ? t(' · izsekošana ') + o.tracking_number : '' %></span></div>
               <b class="ord-total"><%= fmt(o.total_cents) %></b>
-              <span class="status st-<%= o.status %>"><%= STATUS_LV[o.status] %></span>
+              <span class="status st-<%= o.status %>"><%= STATUS_C[o.status] %></span>
             </a>
           <% }) %>
         </div>
@@ -30,24 +30,24 @@
     <aside style="display:grid;gap:20px">
       <form method="post" action="/account/profile" class="panel form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <h3 class="form-h" style="margin:0">Profils un adrese</h3>
-        <div class="field"><label>E-pasts</label><input value="<%= user.email %>" disabled></div>
-        <div class="field"><label for="name">Vārds</label><input id="name" name="name" value="<%= user.name %>" required></div>
-        <div class="field"><label for="phone">Tālrunis</label><input id="phone" name="phone" value="<%= user.phone || '' %>"></div>
-        <div class="field"><label for="address">Adrese</label><input id="address" name="address" value="<%= user.address || '' %>"></div>
+        <h3 class="form-h" style="margin:0"><%= t('Profils un adrese') %></h3>
+        <div class="field"><label><%= t('E-pasts') %></label><input value="<%= user.email %>" disabled></div>
+        <div class="field"><label for="name"><%= t('Vārds') %></label><input id="name" name="name" value="<%= user.name %>" required></div>
+        <div class="field"><label for="phone"><%= t('Tālrunis') %></label><input id="phone" name="phone" value="<%= user.phone || '' %>"></div>
+        <div class="field"><label for="address"><%= t('Adrese') %></label><input id="address" name="address" value="<%= user.address || '' %>"></div>
         <div class="grid2">
-          <div class="field"><label for="city">Pilsēta</label><input id="city" name="city" value="<%= user.city || '' %>"></div>
-          <div class="field"><label for="zip">Pasta indekss</label><input id="zip" name="zip" value="<%= user.zip || '' %>"></div>
+          <div class="field"><label for="city"><%= t('Pilsēta') %></label><input id="city" name="city" value="<%= user.city || '' %>"></div>
+          <div class="field"><label for="zip"><%= t('Pasta indekss') %></label><input id="zip" name="zip" value="<%= user.zip || '' %>"></div>
         </div>
-        <div class="field"><label for="country">Valsts</label><input id="country" name="country" value="<%= user.country || '' %>"></div>
-        <button class="btn block">Saglabāt</button>
+        <div class="field"><label for="country"><%= t('Valsts') %></label><input id="country" name="country" value="<%= user.country || '' %>"></div>
+        <button class="btn block"><%= t('Saglabāt') %></button>
       </form>
       <form method="post" action="/account/password" class="panel form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <h3 class="form-h" style="margin:0">Mainīt paroli</h3>
-        <div class="field"><label for="cp">Pašreizējā parole</label><input id="cp" name="current_password" type="password" required autocomplete="current-password"></div>
-        <div class="field"><label for="np">Jaunā parole</label><input id="np" name="new_password" type="password" minlength="8" required autocomplete="new-password"></div>
-        <button class="btn ghost block">Atjaunināt paroli</button>
+        <h3 class="form-h" style="margin:0"><%= t('Mainīt paroli') %></h3>
+        <div class="field"><label for="cp"><%= t('Pašreizējā parole') %></label><input id="cp" name="current_password" type="password" required autocomplete="current-password"></div>
+        <div class="field"><label for="np"><%= t('Jaunā parole') %></label><input id="np" name="new_password" type="password" minlength="8" required autocomplete="new-password"></div>
+        <button class="btn ghost block"><%= t('Atjaunināt paroli') %></button>
       </form>
     </aside>
   </div>

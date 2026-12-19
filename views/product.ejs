@@ -1,9 +1,9 @@
-<%- include('partials/head', { metaDesc: (p.description || '').slice(0, 160) }) %>
+<%- include('partials/head', { metaDesc: (tf(p, 'description') || '').slice(0, 160) }) %>
 <div class="container">
-  <div class="crumbs"><a href="/">Sākums</a>/<a href="/catalog">Katalogs</a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= p.cat_name %></a><% } %></div>
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/catalog"><%= t('Katalogs') %></a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= lang === 'en' && p.cat_name_en ? p.cat_name_en : p.cat_name %></a><% } %></div>
   <div class="pdp">
     <div class="gallery">
-      <div class="gallery-main"><img id="mainImg" src="<%= (selected && selected.image) || gallery[0] || '/img/placeholder.svg' %>" alt="<%= p.title %>"></div>
+      <div class="gallery-main"><img id="mainImg" src="<%= (selected && selected.image) || gallery[0] || '/img/placeholder.svg' %>" alt="<%= tf(p, 'title') %>"></div>
       <% if (gallery.length > 1) { %>
         <div class="thumbs">
           <% gallery.forEach((g, i) => { %><button class="<%= i === 0 ? 'on' : '' %>" data-src="<%= g %>" aria-label="Foto <%= i + 1 %>"><img src="<%= g %>" alt=""></button><% }) %>
@@ -11,20 +11,20 @@
       <% } %>
     </div>
     <div class="pdp-info">
-      <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %> · pārbaudīta prece</span></div>
-      <h1><%= p.title %></h1>
-      <% const st = (selected || p).stock; %><span id="stockLine"><% if (st > 0) { %><span class="stock-ok">Ir noliktavā<%= st < 10 ? ` — atlikuši ${st} gab.` : '' %></span><% } else { %><span class="status st-cancelled">Nav pieejams</span><% } %></span>
+      <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %> <%= t('· pārbaudīta prece') %></span></div>
+      <h1><%= tf(p, 'title') %></h1>
+      <% const st = (selected || p).stock; %><span id="stockLine"><% if (st > 0) { %><span class="stock-ok"><%= t('Ir noliktavā') %><%= st < 10 ? ' ' + t('— atlikuši {n} gab.', { n: st }) : '' %></span><% } else { %><span class="status st-cancelled"><%= t('Nav pieejams') %></span><% } %></span>
       <% const cur = selected || p; %>
       <div class="pdp-price" id="pdpPrice">
         <b><%= fmt(cur.price_cents) %></b>
         <% if (cur.compare_at_cents && cur.compare_at_cents > cur.price_cents) { %>
-          <s><%= fmt(cur.compare_at_cents) %></s><span class="save">Ietaupījums <%= fmt(cur.compare_at_cents - cur.price_cents) %></span>
+          <s><%= fmt(cur.compare_at_cents) %></s><span class="save"><%= t('Ietaupījums') %> <%= fmt(cur.compare_at_cents - cur.price_cents) %></span>
         <% } %>
       </div>
       <% if (variants.length > 1) { %>
         <div class="variant-box">
-          <div class="variant-h">Variants: <b id="variantName"><%= selected ? selected.label : '' %></b></div>
-          <div class="variant-list" role="radiogroup" aria-label="Varianta izvēle">
+          <div class="variant-h"><%= t('Variants:') %> <b id="variantName"><%= selected ? selected.label : '' %></b></div>
+          <div class="variant-list" role="radiogroup" aria-label="<%= t('Varianta izvēle') %>">
             <% variants.forEach(v => { %>
               <button type="button" role="radio" aria-checked="<%= selected && selected.id === v.id %>" class="vbtn <%= selected && selected.id === v.id ? 'on' : '' %>"
                 data-vid="<%= v.id %>" data-label="<%= v.label %>" data-title="<%= v.title %>" data-image="<%= v.image %>" data-stock="<%= v.stock %>"
@@ -34,22 +34,22 @@
           </div>
         </div>
       <% } %>
-      <div class="desc"><%= p.description %></div>
+      <div class="desc"><%= tf(p, 'description') %></div>
       <div class="buy">
-        <div class="qty"><button type="button" data-q="-1" aria-label="Mazāk">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min((selected || p).stock, 99)) %>" aria-label="Daudzums"><button type="button" data-q="1" aria-label="Vairāk">+</button></div>
-        <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>>Pievienot grozam</button>
+        <div class="qty"><button type="button" data-q="-1" aria-label="<%= t('Mazāk') %>">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min((selected || p).stock, 99)) %>" aria-label="<%= t('Daudzums') %>"><button type="button" data-q="1" aria-label="<%= t('Vairāk') %>">+</button></div>
+        <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>><%= t('Pievienot grozam') %></button>
       </div>
       <div class="facts">
-        <div class="fact"><span class="ico">🚚</span><div><b>Piegāde <%= p.shipping_days ? p.shipping_days + ' dienās' : '5–12 dienās' %></b><span>Bez maksas, pasūtot no <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Izsekošanas numurs — jūsu kontā.</span></div></div>
-        <div class="fact"><span class="ico">↩️</span><div><b>Atgriešana 14 dienu laikā</b><span>Neder — atmaksāsim naudu.</span></div></div>
-        <div class="fact"><span class="ico">🔒</span><div><b>Droša apmaksa</b><span>Kartes datus apstrādā Stripe — mēs tos neglabājam.</span></div></div>
+        <div class="fact"><span class="ico">🚚</span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : t('5–12 dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
+        <div class="fact"><span class="ico">↩️</span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
+        <div class="fact"><span class="ico">🔒</span><div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') %></span></div></div>
       </div>
     </div>
   </div>
 
   <% if (related.length) { %>
   <section class="section" style="padding-top:20px">
-    <div class="sec-head"><h2>Jums varētu patikt arī</h2></div>
+    <div class="sec-head"><h2><%= t('Jums varētu patikt arī') %></h2></div>
     <div class="grid"><% related.forEach(r => { %><%- include('partials/card', { p: r }) %><% }) %></div>
   </section>
   <% } %>

@@ -1,28 +1,28 @@
 <%- include('partials/head') %>
 <% const steps = ['paid', 'processing', 'shipped', 'delivered']; const idx = steps.indexOf(order.status); %>
 <div class="container" style="max-width:880px">
-  <div class="crumbs"><a href="/account">Mans konts</a>/<span>Pasūtījums <%= order.number %></span></div>
+  <div class="crumbs"><a href="/account"><%= t('Mans konts') %></a>/<span><%= t('Pasūtījums') %> <%= order.number %></span></div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-    <h1 class="page-title">Pasūtījums Nr. <%= order.number %></h1>
-    <span class="status st-<%= order.status %>"><%= STATUS_LV[order.status] %></span>
+    <h1 class="page-title"><%= t('Pasūtījums Nr.') %> <%= order.number %></h1>
+    <span class="status st-<%= order.status %>"><%= STATUS_C[order.status] %></span>
   </div>
   <div class="panel" style="margin:24px 0 60px">
     <% if (idx >= 0) { %>
       <div class="timeline">
-        <% ['Apmaksāts', 'Nodots noliktavai', 'Ceļā', 'Piegādāts'].forEach((l, i) => { %><div class="<%= i <= idx ? 'on' : '' %>"><%= l %></div><% }) %>
+        <% [t('Apmaksāts'), t('Nodots noliktavai'), t('Ceļā'), t('Piegādāts')].forEach((l, i) => { %><div class="<%= i <= idx ? 'on' : '' %>"><%= l %></div><% }) %>
       </div>
     <% } %>
     <% if (order.tracking_number) { %>
-      <div class="alert ok" style="margin-bottom:20px">Izsekošanas numurs: <b><%= order.tracking_number %></b>
-        <% if (order.tracking_url) { %> · <a href="<%= order.tracking_url %>" target="_blank" rel="noopener" style="text-decoration:underline">Izsekot sūtījumu</a><% } %></div>
+      <div class="alert ok" style="margin-bottom:20px"><%= t('Izsekošanas numurs:') %> <b><%= order.tracking_number %></b>
+        <% if (order.tracking_url) { %> · <a href="<%= order.tracking_url %>" target="_blank" rel="noopener" style="text-decoration:underline"><%= t('Izsekot sūtījumu') %></a><% } %></div>
     <% } %>
     <% items.forEach(i => { %>
       <div class="line" style="grid-template-columns:72px 1fr auto"><img src="<%= i.image %>" alt="" style="width:72px;height:72px"><div><span class="t"><%= i.title %></span><span class="p"><%= i.qty %> × <%= fmt(i.price_cents) %></span></div><b><%= fmt(i.qty * i.price_cents) %></b></div>
     <% }) %>
-    <div class="row" style="margin-top:10px"><span>Piegāde</span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : 'Bez maksas' %></span></div>
-    <div class="row total"><span>Kopā</span><span><%= fmt(order.total_cents) %></span></div>
-    <h3 class="form-h" style="margin-top:28px">Piegādes adrese</h3>
-    <p style="color:var(--ink-2)"><%= order.name %><br><%= order.address %><br><%= order.zip %> <%= order.city %>, <%= order.country %></p>
+    <div class="row" style="margin-top:10px"><span><%= t('Piegāde') %></span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : t('Bez maksas') %></span></div>
+    <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
+    <h3 class="form-h" style="margin-top:28px"><%= t('Piegādes adrese') %></h3>
+    <p style="color:var(--ink-2)"><%= order.name %><br><%= order.address %><br><%= order.zip %> <%= order.city %><%= order.state ? ', ' + order.state : '' %>, <%= countryName(order.country_code, order.country) %></p>
   </div>
 </div>
 <%- include('partials/foot') %>

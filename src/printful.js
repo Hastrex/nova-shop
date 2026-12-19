@@ -101,6 +101,7 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
   let added = 0; let updated = 0; let skipped = 0; const errors = [];
 
   const DESC = 'Izgatavots speciāli jums pēc pasūtījuma. Augstas kvalitātes druka, ražošana 2–5 darba dienas.';
+  const DESC_EN = 'Made just for you after you order. High-quality print, produced in 2–5 business days.';
   const variantLabel = (v, productName) => {
     const parts = [v.color, v.size].filter(Boolean);
     if (parts.length) return parts.join(' / ');
@@ -145,12 +146,12 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
     const pStock = rows.some((r) => r.stock > 0) ? 999 : 0;
     let parent = bySku.get(supplier.id, parentSku);
     if (parent && !onlyNew) {
-      db.prepare('UPDATE products SET title=?, price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, category_id=COALESCE(?, category_id) WHERE id=?')
-        .run(pname, minPrice, minCost, pImage, pGallery, pStock, catId, parent.id);
+      db.prepare('UPDATE products SET price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, category_id=COALESCE(?, category_id), title_en=COALESCE(title_en, ?) WHERE id=?')
+        .run(minPrice, minCost, pImage, pGallery, pStock, catId, pname, parent.id);
       updated++;
     } else if (!parent) {
-      const id = db.prepare(`INSERT INTO products(title, slug, description, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,1)`).run(pname, uniqueSlug(db, 'products', pname), DESC, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
+      const id = db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(pname, pname, uniqueSlug(db, 'products', pname), DESC, DESC_EN, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
       parent = { id };
       added++;
     }
@@ -160,12 +161,12 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
       const ex = bySku.get(supplier.id, r.sku);
       if (ex) {
         if (onlyNew) continue;
-        db.prepare('UPDATE products SET title=?, variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, category_id=COALESCE(?, category_id), featured=0 WHERE id=?')
-          .run(r.title, r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, ex.id);
+        db.prepare('UPDATE products SET variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, category_id=COALESCE(?, category_id), featured=0, title_en=COALESCE(title_en, ?) WHERE id=?')
+          .run(r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, r.title, ex.id);
       } else {
-        db.prepare(`INSERT INTO products(title, slug, description, price_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, active, parent_id, variant_label)
-          VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?)`)
-          .run(r.title, uniqueSlug(db, 'products', r.title), DESC, r.price, r.cost, r.image, catId, supplier.id, r.sku, r.stock, parent.id, r.label);
+        db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, active, parent_id, variant_label)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`)
+          .run(r.title, r.title, uniqueSlug(db, 'products', r.title), DESC, DESC_EN, r.price, r.cost, r.image, catId, supplier.id, r.sku, r.stock, parent.id, r.label);
       }
     }
   }

@@ -30,7 +30,7 @@ router.get('/catalog', (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const where = ['p.active = 1', 'p.parent_id IS NULL'];
   const params = [];
-  if (q) { where.push('(p.title LIKE ? OR p.description LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
+  if (q) { where.push('(p.title LIKE ? OR p.description LIKE ? OR p.title_en LIKE ? OR p.description_en LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`); }
   let category = null;
   if (cat) {
     category = db.prepare('SELECT * FROM categories WHERE slug = ?').get(cat);
@@ -41,33 +41,34 @@ router.get('/catalog', (req, res) => {
   const products = db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .all(...params, PER_PAGE, (page - 1) * PER_PAGE);
   res.render('catalog', {
-    title: category ? category.name : (q ? `Meklēšana: ${q}` : 'Katalogs'),
+    title: category ? res.locals.tf(category, 'name') : (q ? `${req.t('Meklēšana')}: ${q}` : req.t('Katalogs')),
     products, q, cat, sort, page, pages: Math.max(1, Math.ceil(total / PER_PAGE)), total, category,
   });
 });
 
 router.get('/product/:slug', (req, res, next) => {
-  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
+  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
   if (p.parent_id) {
     const parent = db.prepare('SELECT slug FROM products WHERE id = ? AND active = 1').get(p.parent_id);
     if (parent) return res.redirect(301, `/product/${parent.slug}?v=${p.id}`);
   }
-  const variants = db.prepare('SELECT id, title, variant_label, price_cents, compare_at_cents, image, stock FROM products WHERE parent_id = ? AND active = 1 ORDER BY id').all(p.id)
-    .map((v) => ({ ...v, image: v.image || p.image, label: v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title }));
+  const variants = db.prepare('SELECT id, title, title_en, variant_label, price_cents, compare_at_cents, image, stock FROM products WHERE parent_id = ? AND active = 1 ORDER BY id').all(p.id)
+    
+    .map((v) => ({ ...v, title: res.locals.tf(v, 'title'), image: v.image || p.image, label: v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title }));
   const related = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL AND p.id != ? AND (p.category_id IS ? OR p.featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
   const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
-  res.render('product', { title: p.title, p, related, gallery, variants, selected });
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected });
 });
 
-router.get('/cart', (req, res) => res.render('cart', { title: 'Grozs', cancelled: !!req.query.cancelled }));
+router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
 
 // Пересчёт корзины на сервере (цены берутся только из БД)
 function priceCart(rawItems) {
   const s = settings();
   const items = [];
-  const getP = db.prepare(`SELECT p.id, p.title, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku
+  const getP = db.prepare(`SELECT p.id, p.title, p.title_en, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku
     FROM products p LEFT JOIN products par ON par.id = p.parent_id
     WHERE p.id = ? AND p.active = 1 AND NOT EXISTS (SELECT 1 FROM products c WHERE c.parent_id = p.id AND c.active = 1)`);
   for (const r of Array.isArray(rawItems) ? rawItems.slice(0, 50) : []) {
@@ -86,9 +87,9 @@ function priceCart(rawItems) {
 router.post('/api/cart', (req, res) => {
   const c = priceCart(req.body.items);
   res.json({
-    items: c.items.map((i) => ({ id: i.id, title: i.title, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
+    items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
-    shipping: c.shipping ? res.locals.fmt(c.shipping) : 'Bez maksas',
+    shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.total),
     toFree: c.freeFrom && c.subtotal < c.freeFrom ? res.locals.fmt(c.freeFrom - c.subtotal) : null,
     freePct: c.freeFrom ? Math.min(100, Math.round((c.subtotal / c.freeFrom) * 100)) : 100,
@@ -98,7 +99,7 @@ router.post('/api/cart', (req, res) => {
 router.get('/checkout', (req, res) => {
   const form = { ...(req.user || {}) };
   if (!form.country_code && form.country) form.country_code = (COUNTRIES.find(([, n]) => n.toLowerCase() === String(form.country).toLowerCase()) || [])[0];
-  res.render('checkout', { title: 'Pasūtījuma noformēšana', form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+  res.render('checkout', { title: req.t('Pasūtījuma noformēšana'), form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 });
 
 router.post('/checkout', async (req, res, next) => {
@@ -114,22 +115,22 @@ router.post('/checkout', async (req, res, next) => {
     f.country = COUNTRY_NAME[f.country_code] || '';
     f.state = f.state.toUpperCase();
     const errors = [];
-    if (!c.items.length) errors.push('Grozs ir tukšs.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push('Norādiet derīgu e-pasta adresi.');
-    for (const [k, label] of [['name', 'vārdu'], ['address', 'adresi'], ['city', 'pilsētu'], ['zip', 'pasta indeksu'], ['country', 'valsti']]) if (!f[k]) errors.push(`Norādiet ${label}.`);
-    if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push('Norādiet štata/provinces kodu (piemēram, CA vai NY).');
-    if (!req.body.agree) errors.push('Nepieciešama piekrišana pārdošanas noteikumiem.');
-    if (errors.length) return res.status(400).render('checkout', { title: 'Pasūtījuma noformēšana', form: f, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+    if (!c.items.length) errors.push(req.t('Grozs ir tukšs.'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push(req.t('Norādiet derīgu e-pasta adresi.'));
+    for (const [k, msg] of [['name', 'Norādiet vārdu.'], ['address', 'Norādiet adresi.'], ['city', 'Norādiet pilsētu.'], ['zip', 'Norādiet pasta indeksu.'], ['country', 'Norādiet valsti.']]) if (!f[k]) errors.push(req.t(msg));
+    if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push(req.t('Norādiet štata/provinces kodu (piemēram, CA vai NY).'));
+    if (!req.body.agree) errors.push(req.t('Nepieciešama piekrišana pārdošanas noteikumiem.'));
+    if (errors.length) return res.status(400).render('checkout', { title: req.t('Pasūtījuma noformēšana'), form: f, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 
     const method = stripe ? 'stripe' : 'manual';
     const number = orderNumber();
     const cost = c.items.reduce((a, i) => a + i.cost_cents * i.qty, 0);
     const orderId = db.transaction(() => {
-      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
-        c.subtotal, c.shipping, c.total, cost, s.currency, method).lastInsertRowid;
+      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
+        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang).lastInsertRowid;
       const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
-      for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, i.title, i.image, i.qty, i.price_cents, i.cost_cents);
+      for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, res.locals.tf(i, 'title'), i.image, i.qty, i.price_cents, i.cost_cents);
       return id;
     })();
 
@@ -137,7 +138,7 @@ router.post('/checkout', async (req, res, next) => {
     if (stripe) {
       const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
       const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
-      const session = await createCheckout({ order, items: c.items, baseUrl });
+      const session = await createCheckout({ order, items: c.items.map((i) => ({ ...i, title: res.locals.tf(i, 'title') })), baseUrl, lang: req.lang });
       return res.redirect(303, session.url);
     }
     return res.redirect(303, `/checkout/success?order=${number}`);
@@ -158,16 +159,16 @@ router.get('/checkout/success', async (req, res, next) => {
     }
     const fresh = db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-    res.render('success', { title: 'Paldies par pasūtījumu!', order: fresh, items });
+    res.render('success', { title: req.t('Paldies par pasūtījumu!'), order: fresh, items });
   } catch (e) { next(e); }
 });
 
 const PAGES = {
-  terms: 'Pārdošanas noteikumi', privacy: 'Privātuma politika', returns: 'Atgriešana un maiņa', shipping: 'Piegāde un apmaksa', contacts: 'Kontakti',
+  terms: 'Pārdošanas noteikumi', privacy: 'Privātuma politika', returns: 'Atgriešana un maiņa', shipping: 'Piegāde un apmaksa', contacts: 'Kontakti', // ключи перевода
 };
 router.get('/page/:slug', (req, res, next) => {
   if (!PAGES[req.params.slug]) return next();
-  res.render('page', { title: PAGES[req.params.slug], slug: req.params.slug });
+  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug });
 });
 
 router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\n'));

@@ -2,7 +2,7 @@ const Stripe = require('stripe');
 
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
-async function createCheckout({ order, items, baseUrl }) {
+async function createCheckout({ order, items, baseUrl, lang }) {
   const currency = order.currency.toLowerCase();
   const line_items = items.map((i) => ({
     quantity: i.qty,
@@ -13,11 +13,11 @@ async function createCheckout({ order, items, baseUrl }) {
     },
   }));
   if (order.shipping_cents > 0) {
-    line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: 'Piegāde' } } });
+    line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: lang === 'en' ? 'Shipping' : 'Piegāde' } } });
   }
   return stripe.checkout.sessions.create({
     mode: 'payment',
-    locale: 'lv',
+    locale: lang === 'en' ? 'en' : 'lv',
     customer_email: order.email,
     line_items,
     client_reference_id: String(order.id),

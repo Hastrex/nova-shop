@@ -9,8 +9,14 @@
         <div class="field"><label>Название</label><input name="store_name" value="<%= s.store_name %>"></div>
         <div class="field"><label>Email поддержки</label><input name="support_email" type="email" value="<%= s.support_email %>"></div>
       </div>
-      <div class="field"><label>Слоган</label><input name="store_tagline" value="<%= s.store_tagline %>"></div>
-      <div class="field"><label>Строка объявления (над шапкой)</label><input name="announcement" value="<%= s.announcement %>"><div class="hint">Оставьте пустой, чтобы скрыть</div></div>
+      <div class="cols2">
+        <div class="field"><label>Слоган (LV)</label><input name="store_tagline" value="<%= s.store_tagline %>"></div>
+        <div class="field"><label>Слоган (EN)</label><input name="store_tagline_en" value="<%= s.store_tagline_en || '' %>"></div>
+      </div>
+      <div class="cols2">
+        <div class="field"><label>Строка объявления (LV)</label><input name="announcement" value="<%= s.announcement %>"><div class="hint">Оставьте пустой, чтобы скрыть</div></div>
+        <div class="field"><label>Строка объявления (EN)</label><input name="announcement_en" value="<%= s.announcement_en || '' %>"></div>
+      </div>
       <div class="field"><label>Реквизиты компании (показываются в подвале и документах)</label><textarea name="company_info" rows="3"><%= s.company_info %></textarea></div>
     </div>
   </div>

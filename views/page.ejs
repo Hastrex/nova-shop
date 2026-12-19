@@ -1,8 +1,53 @@
 <%- include('partials/head') %>
 <div class="container">
-  <div class="crumbs"><a href="/">Sākums</a>/<span><%= title %></span></div>
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= title %></span></div>
   <h1 class="page-title" style="margin-bottom:20px"><%= title %></h1>
   <div class="prose">
+    <% if (lang === 'en') { %>
+    <% if (slug === 'shipping') { %>
+      <h2>Shipping</h2>
+      <p>Products are shipped directly from our partners’ warehouses and production facilities. Order processing takes 1–3 business days, and delivery usually takes 5–12 business days depending on the product and destination. The delivery time for each product is shown on its page. Made-to-order products may need an extra 2–5 business days for production.</p>
+      <p>Shipping costs <%= fmt(parseInt(s.shipping_price, 10)) %> and is free on orders over <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Items from one order may arrive in separate parcels.</p>
+      <p>Once your order ships, you’ll receive a tracking number by email and in your account.</p>
+      <h2>Payment</h2>
+      <p>We accept Visa and Mastercard, Apple Pay and Google Pay. Payments are processed by Stripe — card details are never sent to or stored on our server.</p>
+    <% } else if (slug === 'returns') { %>
+      <h2>Right of withdrawal</h2>
+      <p>You may withdraw from your purchase within 14 days of receiving the goods, without giving any reason. To do so, email us at <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a> with your order number.</p>
+      <h2>How to return an item</h2>
+      <p>We’ll send you the return address. Items must be in their original condition. We refund you using the original payment method within 14 days of receiving the returned item.</p>
+      <p>The right of withdrawal does not apply to goods made to the consumer’s specifications or clearly personalised.</p>
+      <h2>Damaged or faulty items</h2>
+      <p>If an item arrives damaged or doesn’t match its description, send us a photo — we’ll replace it or refund you, including shipping.</p>
+    <% } else if (slug === 'terms') { %>
+      <h2>1. Seller</h2>
+      <p><%= s.company_info %>. Email: <%= s.support_email %>.</p>
+      <h2>2. Orders and contract</h2>
+      <p>The sales contract is concluded once payment is confirmed. We may cancel an order in case of a pricing error or if the item is unavailable — in that case you receive a full refund.</p>
+      <h2>3. Prices</h2>
+      <p>Prices are shown in <%= s.currency %> and include applicable taxes. Shipping costs are shown before payment.</p>
+      <h2>4. Delivery</h2>
+      <p>Products are shipped by partner warehouses and production facilities. The risk of accidental loss passes to the buyer upon receipt of the parcel.</p>
+      <h2>5. Withdrawal and warranty</h2>
+      <p>Return conditions are described on the <a href="/page/returns">Returns &amp; exchanges</a> page. Consumers have the statutory right to goods that conform to the contract.</p>
+      <h2>6. Disputes</h2>
+      <p>We aim to resolve disputes through negotiation. Consumers may contact the Consumer Rights Protection Centre of Latvia (www.ptac.gov.lv) or use the EU Online Dispute Resolution platform: ec.europa.eu/consumers/odr.</p>
+    <% } else if (slug === 'privacy') { %>
+      <h2>What data we collect</h2>
+      <p>Your name, email, phone number and delivery address — to fulfil your order; your email and a password hash — for your account. Card details are processed by Stripe; we never receive them.</p>
+      <h2>Who we share data with</h2>
+      <p>Suppliers and couriers — only the data needed for shipping (name, address, phone). Our payment provider Stripe — for payment.</p>
+      <h2>Cookies</h2>
+      <p>We only use strictly necessary cookies: to keep you signed in, protect forms, run the cart and remember your language. We don’t use advertising or analytics cookies.</p>
+      <h2>Your rights</h2>
+      <p>Under the GDPR you may request access to, correction or deletion of your data by emailing <%= s.support_email %>. We keep order data for as long as accounting laws require. You have the right to lodge a complaint with the Data State Inspectorate of Latvia (www.dvi.gov.lv).</p>
+    <% } else if (slug === 'contacts') { %>
+      <h2>Customer support</h2>
+      <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>We reply within one business day.</p>
+      <h2>Company details</h2>
+      <p><%= s.company_info %></p>
+    <% } %>
+    <% } else { %>
     <% if (slug === 'shipping') { %>
       <h2>Piegāde</h2>
       <p>Preces tiek nosūtītas tieši no mūsu partneru noliktavām un ražotnēm. Pasūtījuma apstrāde aizņem 1–3 darba dienas, piegāde — parasti 5–12 darba dienas atkarībā no preces un valsts. Konkrētās preces piegādes laiks ir norādīts tās lapā. Preces, kas tiek izgatavotas pēc pasūtījuma, ražošanai var būt nepieciešamas papildu 2–5 darba dienas.</p>
@@ -37,7 +82,7 @@
       <h2>Kam mēs nododam datus</h2>
       <p>Piegādātājiem un kurjerdienestiem — tikai nosūtīšanai nepieciešamos datus (vārds, adrese, tālrunis). Maksājumu pakalpojumu sniedzējam Stripe — apmaksai.</p>
       <h2>Sīkdatnes</h2>
-      <p>Mēs izmantojam tikai tehniski nepieciešamās sīkdatnes: pieslēgšanās kontam, veidlapu aizsardzībai un groza darbībai. Reklāmas un analītikas sīkdatnes netiek izmantotas.</p>
+      <p>Mēs izmantojam tikai tehniski nepieciešamās sīkdatnes: pieslēgšanās kontam, veidlapu aizsardzībai, groza darbībai un valodas izvēles saglabāšanai. Reklāmas un analītikas sīkdatnes netiek izmantotas.</p>
       <h2>Jūsu tiesības</h2>
       <p>Saskaņā ar VDAR jūs varat pieprasīt piekļuvi saviem datiem, to labošanu vai dzēšanu, rakstot uz <%= s.support_email %>. Pasūtījumu datus glabājam tik ilgi, cik to prasa grāmatvedības normatīvie akti. Jums ir tiesības iesniegt sūdzību Datu valsts inspekcijā (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
@@ -45,6 +90,7 @@
       <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>Atbildam vienas darba dienas laikā.</p>
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
+    <% } %>
     <% } %>
   </div>
 </div>

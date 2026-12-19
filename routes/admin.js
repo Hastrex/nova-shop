@@ -97,16 +97,17 @@ router.post('/products/:id/save', (req, res) => {
     Number(b.category_id) || null, Number(b.supplier_id) || null, String(b.supplier_sku || '').trim(), String(b.supplier_url || '').trim(),
     parseInt(b.stock, 10) || 0, b.featured ? 1 : 0, b.active ? 1 : 0,
     (Number(b.parent_id) && Number(b.parent_id) !== id) ? Number(b.parent_id) : null, String(b.variant_label || '').trim() || null,
+    String(b.title_en || '').trim() || null, String(b.description_en || '').trim() || null,
   ];
   const oldParent = id ? (db.prepare('SELECT parent_id FROM products WHERE id = ?').get(id) || {}).parent_id : null;
   if (id) {
     const slug = uniqueSlug(db, 'products', b.slug || title, id);
-    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
     refreshParent(vals[14]); if (oldParent !== vals[14]) refreshParent(oldParent);
     return back(res, `/admin/products/${id}`);
   }
   const slug = uniqueSlug(db, 'products', title);
-  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
   refreshParent(vals[14]);
   back(res, `/admin/products/${nid}`);
 });
@@ -176,7 +177,13 @@ router.get('/categories', (req, res) => {
 router.post('/categories', (req, res) => {
   const name = String(req.body.name || '').trim();
   if (!name) return back(res, '/admin/categories', 'Введите название');
-  db.prepare('INSERT INTO categories(name, slug, sort) VALUES(?, ?, ?)').run(name, uniqueSlug(db, 'categories', name), parseInt(req.body.sort, 10) || 0);
+  db.prepare('INSERT INTO categories(name, name_en, slug, sort) VALUES(?, ?, ?, ?)').run(name, String(req.body.name_en || '').trim() || null, uniqueSlug(db, 'categories', name), parseInt(req.body.sort, 10) || 0);
+  back(res, '/admin/categories');
+});
+router.post('/categories/:id/update', (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return back(res, '/admin/categories', 'Введите название');
+  db.prepare('UPDATE categories SET name = ?, name_en = ?, sort = ? WHERE id = ?').run(name, String(req.body.name_en || '').trim() || null, parseInt(req.body.sort, 10) || 0, req.params.id);
   back(res, '/admin/categories');
 });
 router.post('/categories/:id/delete', (req, res) => {
@@ -335,7 +342,7 @@ router.post('/users/:id/role', (req, res) => {
 });
 
 /* ---------- Настройки ---------- */
-const SETTING_KEYS = ['store_name', 'store_tagline', 'announcement', 'currency', 'locale', 'support_email', 'company_info', 'default_markup'];
+const SETTING_KEYS = ['store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup'];
 router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки' }));
 router.post('/settings', (req, res) => {
   for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, 500));

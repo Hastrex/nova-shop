@@ -2,22 +2,22 @@
 <div class="container" style="max-width:760px;padding:50px 0 70px" data-clear-cart>
   <div class="panel" style="text-align:center;padding:48px 32px">
     <div style="font-size:60px;line-height:1">🎉</div>
-    <h1 class="page-title" style="margin:16px 0 8px">Paldies par pasūtījumu!</h1>
-    <p style="color:var(--muted);margin:0 0 18px">Pasūtījuma numurs <b style="color:var(--ink)"><%= order.number %></b>. Apstiprinājums nosūtīts uz <%= order.email %>.</p>
-    <span class="status st-<%= order.status %>"><%= STATUS_LV[order.status] %></span>
+    <h1 class="page-title" style="margin:16px 0 8px"><%= t('Paldies par pasūtījumu!') %></h1>
+    <p style="color:var(--muted);margin:0 0 18px"><%= t('Pasūtījuma numurs') %> <b style="color:var(--ink)"><%= order.number %></b>. <%= t('Apstiprinājums nosūtīts uz') %> <%= order.email %>.</p>
+    <span class="status st-<%= order.status %>"><%= STATUS_C[order.status] %></span>
     <% if (order.status === 'pending' && order.payment_method === 'manual') { %>
-      <p class="alert ok" style="margin-top:20px;background:#fff1d6;color:#7a4800">Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.</p>
+      <p class="alert ok" style="margin-top:20px;background:#fff1d6;color:#7a4800"><%= t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.') %></p>
     <% } %>
     <div style="text-align:left;margin-top:30px">
       <% items.forEach(i => { %>
         <div class="line" style="grid-template-columns:64px 1fr auto"><img src="<%= i.image %>" alt="" style="width:64px;height:64px"><div><span class="t"><%= i.title %></span><span class="p"><%= i.qty %> × <%= fmt(i.price_cents) %></span></div><b><%= fmt(i.qty * i.price_cents) %></b></div>
       <% }) %>
-      <div class="row"><span>Piegāde</span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : 'Bez maksas' %></span></div>
-      <div class="row total"><span>Kopā</span><span><%= fmt(order.total_cents) %></span></div>
+      <div class="row"><span><%= t('Piegāde') %></span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : t('Bez maksas') %></span></div>
+      <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
     </div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap">
-      <% if (user) { %><a href="/account" class="btn">Mani pasūtījumi</a><% } else { %><a href="/register" class="btn">Izveidot kontu un sekot</a><% } %>
-      <a href="/catalog" class="btn ghost">Turpināt iepirkties</a>
+      <% if (user) { %><a href="/account" class="btn"><%= t('Mani pasūtījumi') %></a><% } else { %><a href="/register" class="btn"><%= t('Izveidot kontu un sekot') %></a><% } %>
+      <a href="/catalog" class="btn ghost"><%= t('Turpināt iepirkties') %></a>
     </div>
   </div>
 </div>

@@ -50,7 +50,7 @@ function csrf(req, res, next) {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const sent = (req.body && req.body._csrf) || req.get('x-csrf-token');
     if (!sent || sent !== req.cookies.csrf) {
-      return res.status(403).render('error', { title: 'Sesija ir novecojusi', message: 'Atsvaidziniet lapu un mēģiniet vēlreiz.' });
+      return res.status(403).render('error', { title: req.t('Sesija ir novecojusi'), message: req.t('Atsvaidziniet lapu un mēģiniet vēlreiz.') });
     }
   }
   next();
@@ -63,7 +63,7 @@ function requireUser(req, res, next) {
 
 function requireAdmin(req, res, next) {
   if (!req.user) return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
-  if (req.user.role !== 'admin') return res.status(403).render('error', { title: 'Nav piekļuves', message: 'Šī sadaļa ir pieejama tikai administratoriem.' });
+  if (req.user.role !== 'admin') return res.status(403).render('error', { title: req.t('Nav piekļuves'), message: req.t('Šī sadaļa ir pieejama tikai administratoriem.') });
   next();
 }
 

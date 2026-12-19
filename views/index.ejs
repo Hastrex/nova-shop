@@ -4,26 +4,26 @@
   <div class="container hero-grid <%= featured.length ? '' : 'solo' %>">
     <div class="hero-main">
       <div>
-        <span class="eyebrow">Jaunā kolekcija <%= new Date().getFullYear() %></span>
-        <h1>Gudras lietas<br><em>labākai</em><br>dzīvei.</h1>
-        <p class="lead">Sīkrīki, mājīgums un rūpes par sevi — pārbaudītas preces ar ātru piegādi un godīgu atgriešanu.</p>
+        <span class="eyebrow"><%= t('Jaunā kolekcija') %> <%= new Date().getFullYear() %></span>
+        <h1><%= t('Gudras lietas') %><br><em><%= t('labākai') %></em><br><%= t('dzīvei.') %></h1>
+        <p class="lead"><%= t('Sīkrīki, mājīgums un rūpes par sevi — pārbaudītas preces ar ātru piegādi un godīgu atgriešanu.') %></p>
         <div class="hero-cta">
-          <a href="/catalog" class="btn accent">Skatīt katalogu
+          <a href="/catalog" class="btn accent"><%= t('Skatīt katalogu') %>
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h10M10 5l4 4-4 4"/></svg></a>
-          <a href="/catalog?sort=popular" class="btn light">Pārdotākās</a>
+          <a href="/catalog?sort=popular" class="btn light"><%= t('Pārdotākās') %></a>
         </div>
       </div>
       <div class="hero-stats">
-        <div><b>12 000+</b><span>apmierināti klienti</span></div>
-        <div><b>4.9 ★</b><span>vidējais vērtējums</span></div>
-        <div><b>14 dienas</b><span>atgriešanai</span></div>
+        <div><b>12 000+</b><span><%= t('apmierināti klienti') %></span></div>
+        <div><b>4.9 ★</b><span><%= t('vidējais vērtējums') %></span></div>
+        <div><b><%= t('14 dienas') %></b><span><%= t('atgriešanai') %></span></div>
       </div>
     </div>
     <% if (featured.length) { %><div class="hero-side <%= featured.length === 1 ? 'one' : '' %>">
       <% featured.slice(0, 2).forEach(p => { %>
         <a href="/product/<%= p.slug %>" class="hero-tile">
-          <img src="<%= p.image %>" alt="<%= p.title %>">
-          <div class="tag"><div><b><%= p.title %></b><span><%= fmt(p.price_cents) %></span></div><span class="arrow">→</span></div>
+          <img src="<%= p.image %>" alt="<%= tf(p, 'title') %>">
+          <div class="tag"><div><b><%= tf(p, 'title') %></b><span><%= fmt(p.price_cents) %></span></div><span class="arrow">→</span></div>
         </a>
       <% }) %>
     </div><% } %>
@@ -33,7 +33,7 @@
 <div class="marquee" aria-hidden="true">
   <div class="marquee-track">
     <% for (let k = 0; k < 2; k++) { %>
-      <span>Bezmaksas piegāde no <%= fmt(parseInt(s.free_shipping_from, 10)) %></span><span>Droša apmaksa</span><span>Atgriešana 14 dienu laikā</span><span>Atbalsts 7 dienas nedēļā</span><span>Jaunumi katru nedēļu</span>
+      <span><%= t('Bezmaksas piegāde no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %></span><span><%= t('Droša apmaksa') %></span><span><%= t('Atgriešana 14 dienu laikā') %></span><span><%= t('Atbalsts 7 dienas nedēļā') %></span><span><%= t('Jaunumi katru nedēļu') %></span>
     <% } %>
   </div>
 </div>
@@ -41,12 +41,12 @@
 <% if (categories.length) { %>
 <section class="section">
   <div class="container">
-    <div class="sec-head reveal"><div><h2>Kategorijas</h2><p>Atrodiet vajadzīgo — ātri</p></div><a class="link-arrow" href="/catalog">Viss katalogs →</a></div>
+    <div class="sec-head reveal"><div><h2><%= t('Kategorijas') %></h2><p><%= t('Atrodiet vajadzīgo — ātri') %></p></div><a class="link-arrow" href="/catalog"><%= t('Viss katalogs →') %></a></div>
     <div class="cats">
       <% categories.forEach(c => { %>
         <a class="cat reveal" href="/catalog?cat=<%= c.slug %>">
           <span class="ico"><%= icons[c.slug] || '🛍️' %></span>
-          <div><b><%= c.name %></b><div class="cat-n"><%= c.cnt %> <%= c.cnt % 10 === 1 && c.cnt % 100 !== 11 ? 'prece' : 'preces' %></div></div>
+          <div><b><%= tf(c, 'name') %></b><div class="cat-n"><%= c.cnt %> <%= plural(c.cnt, 'prece', 'preces') %></div></div>
         </a>
       <% }) %>
     </div>
@@ -56,7 +56,7 @@
 
 <section class="section">
   <div class="container">
-    <div class="sec-head reveal"><div><h2><%= hasFeatured ? 'Pārdotākās preces' : 'Mūsu preces' %></h2><p><%= hasFeatured ? 'To, ko pērk visbiežāk' : 'Izvēlieties savu favorītu' %></p></div><a class="link-arrow" href="/catalog?sort=popular">Visi hiti →</a></div>
+    <div class="sec-head reveal"><div><h2><%= hasFeatured ? t('Pārdotākās preces') : t('Mūsu preces') %></h2><p><%= hasFeatured ? t('To, ko pērk visbiežāk') : t('Izvēlieties savu favorītu') %></p></div><a class="link-arrow" href="/catalog?sort=popular"><%= t('Visi hiti →') %></a></div>
     <div class="grid">
       <% featured.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>
     </div>
@@ -67,9 +67,9 @@
   <div class="container">
     <div class="band reveal">
       <div>
-        <h3>Pirmajam pasūtījumam — atlaide</h3>
-        <p>Reģistrējieties, lai sekotu pasūtījumiem, saglabātu piegādes adresi un pirmie uzzinātu par izpārdošanām.</p>
-        <a href="/register" class="btn light">Izveidot kontu</a>
+        <h3><%= t('Pirmajam pasūtījumam — atlaide') %></h3>
+        <p><%= t('Reģistrējieties, lai sekotu pasūtījumiem, saglabātu piegādes adresi un pirmie uzzinātu par izpārdošanām.') %></p>
+        <a href="/register" class="btn light"><%= t('Izveidot kontu') %></a>
       </div>
       <div class="big">−10%</div>
     </div>
@@ -78,7 +78,7 @@
 
 <% if (hasFeatured) { %><section class="section">
   <div class="container">
-    <div class="sec-head reveal"><div><h2>Jaunumi</h2><p>Svaigi saņemtās preces</p></div><a class="link-arrow" href="/catalog?sort=new">Skatīt visas →</a></div>
+    <div class="sec-head reveal"><div><h2><%= t('Jaunumi') %></h2><p><%= t('Svaigi saņemtās preces') %></p></div><a class="link-arrow" href="/catalog?sort=new"><%= t('Skatīt visas →') %></a></div>
     <div class="grid">
       <% fresh.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>
     </div>
@@ -87,10 +87,10 @@
 
 <section class="section">
   <div class="container perks">
-    <div class="perk reveal"><div class="ico">🚚</div><b>Ātra piegāde</b><span>Nosūtīšana no noliktavas 1–3 dienu laikā</span></div>
-    <div class="perk reveal"><div class="ico">🔒</div><b>Droša apmaksa</b><span>Kartes, Apple Pay un Google Pay ar Stripe</span></div>
-    <div class="perk reveal"><div class="ico">↩️</div><b>Atgriešana 14 dienu laikā</b><span>Bez liekiem jautājumiem un sarežģījumiem</span></div>
-    <div class="perk reveal"><div class="ico">💬</div><b>Dzīvs atbalsts</b><span>Atbildam uz e-pastiem vienas dienas laikā</span></div>
+    <div class="perk reveal"><div class="ico">🚚</div><b><%= t('Ātra piegāde') %></b><span><%= t('Nosūtīšana no noliktavas 1–3 dienu laikā') %></span></div>
+    <div class="perk reveal"><div class="ico">🔒</div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes, Apple Pay un Google Pay ar Stripe') %></span></div>
+    <div class="perk reveal"><div class="ico">↩️</div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Bez liekiem jautājumiem un sarežģījumiem') %></span></div>
+    <div class="perk reveal"><div class="ico">💬</div><b><%= t('Dzīvs atbalsts') %></b><span><%= t('Atbildam uz e-pastiem vienas dienas laikā') %></span></div>
   </div>
 </section>
 <%- include('partials/foot') %>

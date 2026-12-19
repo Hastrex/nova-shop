@@ -1,6 +1,7 @@
 const { db, settings } = require('./db');
 const { sendMail } = require('./mailer');
-const { money, STATUS_LABELS, STATUS_LV } = require('./util');
+const { money, STATUS_LABELS } = require('./util');
+const i18n = require('./i18n');
 const printful = require('./printful');
 
 /**
@@ -88,11 +89,14 @@ async function notifyCustomer(orderId) {
   if (!order) return;
   const s = settings();
   const base = process.env.BASE_URL || '';
-  let text = `Labdien, ${order.name}!\n\nPasūtījuma ${order.number} statuss: ${STATUS_LV[order.status] || order.status}.\nSumma: ${money(order.total_cents, order.currency, s.locale)}`;
-  if (order.tracking_number) text += `\nIzsekošanas numurs: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
-  text += `\n\nSekot pasūtījumam: ${base}/account\n\nAr cieņu,\n${s.store_name}`;
+  const lang = order.lang === 'en' ? 'en' : 'lv';
+  const t = i18n.translator(lang);
+  const st = i18n.STATUS[lang][order.status] || order.status;
+  let text = `${t('Labdien')}, ${order.name}!\n\n${t('Pasūtījuma statuss')} ${order.number}: ${st}.\n${t('Summa')}: ${money(order.total_cents, order.currency, lang === 'en' ? 'en-IE' : s.locale)}`;
+  if (order.tracking_number) text += `\n${t('Izsekošanas numurs')}: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
+  text += `\n\n${t('Sekot pasūtījumam')}: ${base}/account?lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
-    await sendMail({ to: order.email, subject: `${s.store_name}: pasūtījums ${order.number} — ${STATUS_LV[order.status]}`, text });
+    await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text });
   } catch (e) {
     console.error('Ошибка отправки письма:', e.message);
   }

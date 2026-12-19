@@ -1,28 +1,28 @@
 <%- include('partials/head') %>
 <% const qs = (o) => { const p = new URLSearchParams({ q, cat, sort, ...o }); for (const [k, v] of [...p]) if (!v) p.delete(k); return '/catalog?' + p.toString(); }; %>
 <div class="container">
-  <div class="crumbs"><a href="/">Sākums</a>/<a href="/catalog">Katalogs</a><% if (category) { %>/<span><%= category.name %></span><% } %></div>
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/catalog"><%= t('Katalogs') %></a><% if (category) { %>/<span><%= tf(category, 'name') %></span><% } %></div>
   <h1 class="page-title"><%= title %> <sup style="font-size:16px;color:var(--muted);font-family:var(--body)"><%= total %></sup></h1>
   <div class="toolbar">
     <div class="chips">
-      <a class="chip <%= !cat ? 'on' : '' %>" href="<%= qs({ cat: '', page: '' }) %>">Visas</a>
+      <a class="chip <%= !cat ? 'on' : '' %>" href="<%= qs({ cat: '', page: '' }) %>"><%= t('Visas') %></a>
       <% categories.forEach(c => { %>
-        <a class="chip <%= cat === c.slug ? 'on' : '' %>" href="<%= qs({ cat: c.slug, page: '' }) %>"><%= c.name %> <small><%= c.cnt %></small></a>
+        <a class="chip <%= cat === c.slug ? 'on' : '' %>" href="<%= qs({ cat: c.slug, page: '' }) %>"><%= tf(c, 'name') %> <small><%= c.cnt %></small></a>
       <% }) %>
     </div>
     <form action="/catalog" id="sortForm">
       <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
       <% if (cat) { %><input type="hidden" name="cat" value="<%= cat %>"><% } %>
-      <select class="select" name="sort" aria-label="Kārtošana" data-autosubmit>
-        <option value="new" <%= sort === 'new' ? 'selected' : '' %>>Jaunākās vispirms</option>
-        <option value="popular" <%= sort === 'popular' ? 'selected' : '' %>>Populārākās</option>
-        <option value="price_asc" <%= sort === 'price_asc' ? 'selected' : '' %>>Lētākās</option>
-        <option value="price_desc" <%= sort === 'price_desc' ? 'selected' : '' %>>Dārgākās</option>
+      <select class="select" name="sort" aria-label="<%= t('Kārtošana') %>" data-autosubmit>
+        <option value="new" <%= sort === 'new' ? 'selected' : '' %>><%= t('Jaunākās vispirms') %></option>
+        <option value="popular" <%= sort === 'popular' ? 'selected' : '' %>><%= t('Populārākās') %></option>
+        <option value="price_asc" <%= sort === 'price_asc' ? 'selected' : '' %>><%= t('Lētākās') %></option>
+        <option value="price_desc" <%= sort === 'price_desc' ? 'selected' : '' %>><%= t('Dārgākās') %></option>
       </select>
     </form>
   </div>
   <% if (!products.length) { %>
-    <div class="empty"><div class="ico">🔍</div><h3>Nekas netika atrasts</h3><p>Mēģiniet mainīt meklējumu vai apskatiet visu katalogu.</p><a class="btn" href="/catalog">Viss katalogs</a></div>
+    <div class="empty"><div class="ico">🔍</div><h3><%= t('Nekas netika atrasts') %></h3><p><%= t('Mēģiniet mainīt meklējumu vai apskatiet visu katalogu.') %></p><a class="btn" href="/catalog"><%= t('Viss katalogs') %></a></div>
   <% } else { %>
     <div class="grid">
       <% products.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>

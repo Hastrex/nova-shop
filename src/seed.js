@@ -22,11 +22,11 @@ function seed() {
   if (db.prepare('SELECT COUNT(*) c FROM products').get().c > 0) return;
 
   const cats = [
-    ['Sīkrīki', 'gadgets'], ['Mājai', 'home'], ['Skaistumkopšana', 'beauty'], ['Sports', 'sport'], ['Aksesuāri', 'accessories'],
+    ['Sīkrīki', 'gadgets', 'Gadgets'], ['Mājai', 'home', 'Home & living'], ['Skaistumkopšana', 'beauty', 'Beauty'], ['Sports', 'sport', 'Sport'], ['Aksesuāri', 'accessories', 'Accessories'],
   ];
   const catId = {};
-  cats.forEach(([name, slug], i) => {
-    catId[slug] = db.prepare('INSERT INTO categories(name, slug, sort) VALUES(?, ?, ?)').run(name, slug, i).lastInsertRowid;
+  cats.forEach(([name, slug, nameEn], i) => {
+    catId[slug] = db.prepare('INSERT INTO categories(name, name_en, slug, sort) VALUES(?, ?, ?, ?)').run(name, nameEn, slug, i).lastInsertRowid;
   });
 
   const sup1 = db.prepare("INSERT INTO suppliers(name, method, email, shipping_days, notes) VALUES(?, 'manual', ?, ?, ?)")
@@ -48,11 +48,13 @@ function seed() {
     ['Kabeļu organizators Neat', 'accessories', 17.5, null, 3.6, sup1, 0, 'Kārtība uz galda: vegāniskā āda, nodalījumi lādētājiem un austiņām.'],
     ['Aromātu difuzors Mist Stone', 'home', 36.0, 52, 10.1, sup1, 1, 'Ultraskaņas, kluss, maigs apgaismojums, automātiska izslēgšanās. Korpuss akmens izskatā.'],
   ];
-  const ins = db.prepare(`INSERT INTO products(title, slug, description, price_cents, compare_at_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, featured, rating)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const EN = ["Wireless headphones AirWave Pro", "Smart lamp Aura RGB", "Neck massager Relaxo", "Smartwatch Pulse S2", "Portable blender FreshGo", "Yoga mat Balance", "Galaxy night-light projector", "Magnetic power bank MagCharge", "Ice Jade face roller", "FlexSet resistance bands (5 pcs)", "Neat cable organiser", "Mist Stone aroma diffuser"];
+  const DEN = ["Active noise cancelling, 32 hours of playtime, fast USB‑C charging. Clear sound and soft cushions for all-day comfort.", "16 million colours, app and voice control, “Sunrise” and “Cinema” scenes.", "Heat and 4 massage modes. Melts away tension after a long day in 15 minutes.", "Heart rate, SpO₂, sleep, 100+ workout modes, AMOLED display and 10 days of battery.", "Smoothies anywhere: 6 blades, USB‑C charging, 400 ml. Easy to clean.", "Non-slip TPE, 6 mm, alignment lines, carry strap included.", "Stars and nebulas on your ceiling, timer and Bluetooth speaker.", "10,000 mAh, 15 W magnetic wireless charging, slim aluminium body.", "Natural stone with a cooling effect, reduces morning puffiness.", "5 resistance levels, fabric that doesn’t roll up, pouch included.", "Order on your desk: vegan leather, pockets for chargers and earbuds.", "Ultrasonic, quiet, soft light, auto shut-off. Stone-look body."];
+  const ins = db.prepare(`INSERT INTO products(title, title_en, description_en, slug, description, price_cents, compare_at_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, featured, rating)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   P.forEach(([title, cat, price, compare, cost, sup, featured, desc], i) => {
     const slug = uniqueSlug(db, 'products', title);
-    ins.run(title, slug, desc, Math.round(price * 100), compare ? Math.round(compare * 100) : null, Math.round(cost * 100),
+    ins.run(title, EN[i], DEN[i], slug, desc, Math.round(price * 100), compare ? Math.round(compare * 100) : null, Math.round(cost * 100),
       `https://picsum.photos/seed/${slug}/900/900`, catId[cat], sup, `SKU-${1000 + i}`, 50 + i * 7, featured, 4.5 + ((i * 7) % 5) / 10);
   });
   console.log('🌱 Добавлены демо-товары, категории и поставщики.');
