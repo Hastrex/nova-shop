@@ -18,6 +18,15 @@ function seed() {
     console.log('==============================================\n');
   }
 
+  // Сброс пароля администратора: ADMIN_RESET=true + ADMIN_EMAIL + ADMIN_PASSWORD
+  if (String(process.env.ADMIN_RESET) === 'true' && process.env.ADMIN_PASSWORD) {
+    const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD, 12);
+    const u = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
+    if (u) db.prepare("UPDATE users SET password_hash = ?, role = 'admin' WHERE id = ?").run(hash, u.id);
+    else db.prepare("INSERT INTO users(email, name, password_hash, role) VALUES(?, ?, ?, 'admin')").run(adminEmail, 'Администратор', hash);
+    console.log(`🔑 Пароль администратора ${adminEmail} сброшен из ADMIN_PASSWORD. Уберите ADMIN_RESET после входа.`);
+  }
+
   if (String(process.env.SEED_DEMO ?? 'true') === 'false') return;
   if (db.prepare('SELECT COUNT(*) c FROM products').get().c > 0) return;
 
