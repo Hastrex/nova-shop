@@ -43,9 +43,9 @@
   <div class="container">
     <div class="sec-head reveal"><div><h2><%= t('Kategorijas') %></h2><p><%= t('Atrodiet vajadzīgo — ātri') %></p></div><a class="link-arrow" href="/catalog"><%= t('Viss katalogs →') %></a></div>
     <div class="cats">
-      <% categories.forEach(c => { %>
+      <% categories.forEach((c, ci) => { %>
         <a class="cat reveal" href="/catalog?cat=<%= c.slug %>">
-          <span class="ico"><%= icons[c.slug] || '🛍️' %></span>
+          <span class="ico"><%= String(ci + 1).padStart(2, '0') %></span>
           <div><b><%= tf(c, 'name') %></b><div class="cat-n"><%= c.cnt %> <%= plural(c.cnt, 'prece', 'preces') %></div></div>
         </a>
       <% }) %>
@@ -87,10 +87,10 @@
 
 <section class="section">
   <div class="container perks">
-    <div class="perk reveal"><div class="ico">🚚</div><b><%= t('Ātra piegāde') %></b><span><%= t('Nosūtīšana no noliktavas 1–3 dienu laikā') %></span></div>
-    <div class="perk reveal"><div class="ico">🔒</div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes, Apple Pay un Google Pay ar Stripe') %></span></div>
-    <div class="perk reveal"><div class="ico">↩️</div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Bez liekiem jautājumiem un sarežģījumiem') %></span></div>
-    <div class="perk reveal"><div class="ico">💬</div><b><%= t('Dzīvs atbalsts') %></b><span><%= t('Atbildam uz e-pastiem vienas dienas laikā') %></span></div>
+    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'truck', size: 28 }) %></div><b><%= t('Ātra piegāde') %></b><span><%= t('Nosūtīšana no noliktavas 1–3 dienu laikā') %></span></div>
+    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'lock', size: 28 }) %></div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes, Apple Pay un Google Pay ar Stripe') %></span></div>
+    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'return', size: 28 }) %></div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Bez liekiem jautājumiem un sarežģījumiem') %></span></div>
+    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'chat', size: 28 }) %></div><b><%= t('Dzīvs atbalsts') %></b><span><%= t('Atbildam uz e-pastiem vienas dienas laikā') %></span></div>
   </div>
 </section>
 <%- include('partials/foot') %>

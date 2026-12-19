@@ -37,7 +37,7 @@
       <div class="row"><span><%= t('Piegāde') %></span><span id="sumShip">—</span></div>
       <div class="row total"><span><%= t('Kopā apmaksai') %></span><span id="sumTotal">—</span></div>
       <button class="btn accent block" style="margin-top:18px" id="payBtn"><%= stripeOn ? t('Pāriet uz apmaksu') : t('Apstiprināt pasūtījumu') %></button>
-      <div class="secure"><%= stripeOn ? t('🔒 Apmaksa drošajā Stripe lapā') : t('Mēs sazināsimies ar jums par apmaksu') %></div>
+      <div class="secure"><% if (stripeOn) { %><%- include('partials/icon', { name: 'lock', size: 14 }) %><% } %> <%= stripeOn ? t('🔒 Apmaksa drošajā Stripe lapā').replace('🔒 ', '') : t('Mēs sazināsimies ar jums par apmaksu') %></div>
     </aside>
   </form>
 </div>

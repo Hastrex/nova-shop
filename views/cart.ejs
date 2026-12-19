@@ -3,7 +3,7 @@
   <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Grozs') %></span></div>
   <h1 class="page-title" style="margin-bottom:28px"><%= t('Grozs') %></h1>
   <% if (cancelled) { %><div class="alert err" style="margin-bottom:20px"><%= t('Apmaksa tika atcelta. Preces palika grozā — varat mēģināt vēlreiz.') %></div><% } %>
-  <div id="cartEmpty" class="empty" hidden><div class="ico">🛒</div><h3><%= t('Grozs ir tukšs') %></h3><p><%= t('Īstais brīdis pievienot kaut ko patīkamu.') %></p><a class="btn" href="/catalog"><%= t('Uz katalogu') %></a></div>
+  <div id="cartEmpty" class="empty" hidden><div class="ico"><%- include('partials/icon', { name: 'bag', size: 40 }) %></div><h3><%= t('Grozs ir tukšs') %></h3><p><%= t('Īstais brīdis pievienot kaut ko patīkamu.') %></p><a class="btn" href="/catalog"><%= t('Uz katalogu') %></a></div>
   <div class="two-col" id="cartWrap" hidden>
     <div class="panel"><div id="cartLines"></div></div>
     <aside class="panel summary">
@@ -13,7 +13,7 @@
       <div class="row"><span><%= t('Piegāde') %></span><span id="sumShip">—</span></div>
       <div class="row total"><span><%= t('Kopā apmaksai') %></span><span id="sumTotal">—</span></div>
       <a href="/checkout" class="btn accent block" style="margin-top:18px"><%= t('Noformēt pasūtījumu') %></a>
-      <div class="secure"><%= t('🔒 Droša apmaksa ar Stripe') %></div>
+      <div class="secure"><%- include('partials/icon', { name: 'lock', size: 14 }) %> <%= t('🔒 Droša apmaksa ar Stripe').replace('🔒 ', '') %></div>
     </aside>
   </div>
 </div>

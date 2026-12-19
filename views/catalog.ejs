@@ -22,7 +22,7 @@
     </form>
   </div>
   <% if (!products.length) { %>
-    <div class="empty"><div class="ico">🔍</div><h3><%= t('Nekas netika atrasts') %></h3><p><%= t('Mēģiniet mainīt meklējumu vai apskatiet visu katalogu.') %></p><a class="btn" href="/catalog"><%= t('Viss katalogs') %></a></div>
+    <div class="empty"><div class="ico"><%- include('partials/icon', { name: 'search', size: 40 }) %></div><h3><%= t('Nekas netika atrasts') %></h3><p><%= t('Mēģiniet mainīt meklējumu vai apskatiet visu katalogu.') %></p><a class="btn" href="/catalog"><%= t('Viss katalogs') %></a></div>
   <% } else { %>
     <div class="grid">
       <% products.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>

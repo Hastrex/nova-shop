@@ -14,7 +14,7 @@
     <section class="panel">
       <h3 class="form-h" style="margin:0 0 18px"><%= t('Mani pasūtījumi') %></h3>
       <% if (!orders.length) { %>
-        <div class="empty" style="padding:40px 10px"><div class="ico">📦</div><h3><%= t('Pasūtījumu vēl nav') %></h3><p><%= t('Kad kaut ko pasūtīsiet, tas parādīsies šeit.') %></p><a href="/catalog" class="btn"><%= t('Uz katalogu') %></a></div>
+        <div class="empty" style="padding:40px 10px"><div class="ico"><%- include('partials/icon', { name: 'box', size: 40 }) %></div><h3><%= t('Pasūtījumu vēl nav') %></h3><p><%= t('Kad kaut ko pasūtīsiet, tas parādīsies šeit.') %></p><a href="/catalog" class="btn"><%= t('Uz katalogu') %></a></div>
       <% } else { %>
         <div class="orders-list">
           <% orders.forEach(o => { %>

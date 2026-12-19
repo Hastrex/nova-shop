@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <div class="container" style="max-width:760px;padding:50px 0 70px" data-clear-cart>
   <div class="panel" style="text-align:center;padding:48px 32px">
-    <div style="font-size:60px;line-height:1">🎉</div>
+    <div class="success-ico"><%- include('partials/icon', { name: 'check', size: 64 }) %></div>
     <h1 class="page-title" style="margin:16px 0 8px"><%= t('Paldies par pasūtījumu!') %></h1>
     <p style="color:var(--muted);margin:0 0 18px"><%= t('Pasūtījuma numurs') %> <b style="color:var(--ink)"><%= order.number %></b>. <%= t('Apstiprinājums nosūtīts uz') %> <%= order.email %>.</p>
     <span class="status st-<%= order.status %>"><%= STATUS_C[order.status] %></span>

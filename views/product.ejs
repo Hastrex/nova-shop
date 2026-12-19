@@ -40,9 +40,9 @@
         <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>><%= t('Pievienot grozam') %></button>
       </div>
       <div class="facts">
-        <div class="fact"><span class="ico">🚚</span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : t('5–12 dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
-        <div class="fact"><span class="ico">↩️</span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
-        <div class="fact"><span class="ico">🔒</span><div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'truck' }) %></span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : t('5–12 dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'return' }) %></span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') %></span></div></div>
       </div>
     </div>
   </div>
