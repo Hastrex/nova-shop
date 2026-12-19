@@ -77,6 +77,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hero-stats b { font-family: var(--display); font-size: 28px; display: block; letter-spacing: -.02em; }
 .hero-stats span { font-size: 13px; color: #a69f94; }
 .hero-side { display: grid; grid-template-rows: 1fr 1fr; gap: 20px; }
+.hero-side.one { grid-template-rows: 1fr; }
+.hero-grid.solo { grid-template-columns: 1fr; }
 .hero-tile { border-radius: 32px; overflow: hidden; position: relative; background: #ddd5c8; }
 .hero-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
 .hero-tile:hover img { transform: scale(1.05); }

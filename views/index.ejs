@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <% const icons = { gadgets: '🎧', home: '🕯️', beauty: '✨', sport: '🧘', accessories: '👜' }; %>
 <section class="hero">
-  <div class="container hero-grid">
+  <div class="container hero-grid <%= featured.length ? '' : 'solo' %>">
     <div class="hero-main">
       <div>
         <span class="eyebrow">Jaunā kolekcija <%= new Date().getFullYear() %></span>
@@ -19,14 +19,14 @@
         <div><b>14 dienas</b><span>atgriešanai</span></div>
       </div>
     </div>
-    <div class="hero-side">
+    <% if (featured.length) { %><div class="hero-side <%= featured.length === 1 ? 'one' : '' %>">
       <% featured.slice(0, 2).forEach(p => { %>
         <a href="/product/<%= p.slug %>" class="hero-tile">
           <img src="<%= p.image %>" alt="<%= p.title %>">
           <div class="tag"><div><b><%= p.title %></b><span><%= fmt(p.price_cents) %></span></div><span class="arrow">→</span></div>
         </a>
       <% }) %>
-    </div>
+    </div><% } %>
   </div>
 </section>
 
@@ -56,7 +56,7 @@
 
 <section class="section">
   <div class="container">
-    <div class="sec-head reveal"><div><h2>Pārdotākās preces</h2><p>To, ko pērk visbiežāk</p></div><a class="link-arrow" href="/catalog?sort=popular">Visi hiti →</a></div>
+    <div class="sec-head reveal"><div><h2><%= hasFeatured ? 'Pārdotākās preces' : 'Mūsu preces' %></h2><p><%= hasFeatured ? 'To, ko pērk visbiežāk' : 'Izvēlieties savu favorītu' %></p></div><a class="link-arrow" href="/catalog?sort=popular">Visi hiti →</a></div>
     <div class="grid">
       <% featured.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>
     </div>
@@ -76,14 +76,14 @@
   </div>
 </section>
 
-<section class="section">
+<% if (hasFeatured) { %><section class="section">
   <div class="container">
     <div class="sec-head reveal"><div><h2>Jaunumi</h2><p>Svaigi saņemtās preces</p></div><a class="link-arrow" href="/catalog?sort=new">Skatīt visas →</a></div>
     <div class="grid">
       <% fresh.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>
     </div>
   </div>
-</section>
+</section><% } %>
 
 <section class="section">
   <div class="container perks">

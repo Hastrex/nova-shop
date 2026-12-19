@@ -18,7 +18,9 @@ router.use((req, res, next) => {
 router.get('/', (req, res) => {
   const featured = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.featured = 1 AND p.parent_id IS NULL ORDER BY p.id DESC LIMIT 8').all();
   const fresh = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL ORDER BY p.created_at DESC, p.id DESC LIMIT 8').all();
-  res.render('index', { title: '', featured, fresh });
+  // Если хитов ещё нет — показываем новинки, чтобы главная не была пустой
+  const highlight = featured.length ? featured : fresh;
+  res.render('index', { title: '', featured: highlight, fresh, hasFeatured: featured.length > 0 });
 });
 
 router.get('/catalog', (req, res) => {
