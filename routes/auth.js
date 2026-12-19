@@ -17,7 +17,7 @@ router.get('/login', (req, res) => {
 router.post('/login', limiter, (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
+  if (!u || !(bcrypt.compareSync(String(req.body.password || ''), u.password_hash) || bcrypt.compareSync(String(req.body.password || '').trim(), u.password_hash))) {
     return res.status(401).render('login', { title: 'Вход', error: 'Неверный email или пароль.', email, next: safeNext(req.body.next) || '' });
   }
   signIn(res, u);

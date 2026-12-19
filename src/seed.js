@@ -5,22 +5,24 @@ const { uniqueSlug } = require('./util');
 
 function seed() {
   // Администратор
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').toLowerCase();
+  const adminEmail = String(process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
+  const adminPass = String(process.env.ADMIN_PASSWORD || '').trim();
+  console.log(`👤 Email администратора: ${adminEmail}`);
   if (!db.prepare("SELECT id FROM users WHERE role = 'admin'").get()) {
-    const pass = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
+    const pass = adminPass || crypto.randomBytes(9).toString('base64url');
     db.prepare("INSERT INTO users(email, name, password_hash, role) VALUES(?, ?, ?, 'admin')")
       .run(adminEmail, 'Администратор', bcrypt.hashSync(pass, 12));
     console.log('\n==============================================');
     console.log('👤 Создан администратор:');
     console.log(`   Email:  ${adminEmail}`);
-    console.log(`   Пароль: ${process.env.ADMIN_PASSWORD ? '(из ADMIN_PASSWORD в .env)' : pass}`);
+    console.log(`   Пароль: ${adminPass ? '(из ADMIN_PASSWORD в .env)' : pass}`);
     console.log('   Войдите и смените пароль в разделе «Профиль».');
     console.log('==============================================\n');
   }
 
   // Сброс пароля администратора: ADMIN_RESET=true + ADMIN_EMAIL + ADMIN_PASSWORD
-  if (String(process.env.ADMIN_RESET) === 'true' && process.env.ADMIN_PASSWORD) {
-    const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD, 12);
+  if (String(process.env.ADMIN_RESET || '').trim() === 'true' && adminPass) {
+    const hash = bcrypt.hashSync(adminPass, 12);
     const u = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
     if (u) db.prepare("UPDATE users SET password_hash = ?, role = 'admin' WHERE id = ?").run(hash, u.id);
     else db.prepare("INSERT INTO users(email, name, password_hash, role) VALUES(?, ?, ?, 'admin')").run(adminEmail, 'Администратор', hash);
