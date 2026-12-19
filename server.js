@@ -14,6 +14,8 @@ seed();
 if (require('./src/printful').enabled()) require('./src/printful').ensureSupplier();
 
 const app = express();
+// Версия статических файлов: меняется при каждом деплое, чтобы браузеры не держали старые CSS/JS
+const ASSET_V = String(process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).slice(0, 8);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
@@ -47,6 +49,7 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 app.use((req, res, next) => {
   const s = settings();
   res.locals.s = s;
+  res.locals.v = ASSET_V;
   res.locals.fmt = (c) => money(c, s.currency, s.locale);
   res.locals.STATUS = STATUS_LABELS;
   res.locals.path = req.path;
