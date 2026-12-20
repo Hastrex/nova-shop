@@ -11,7 +11,8 @@ const isProd = process.env.NODE_ENV === 'production';
 const COOKIE = 'sid';
 
 function signIn(res, user) {
-  const token = jwt.sign({ uid: user.id }, SECRET, { expiresIn: '30d' });
+  const tv = user.token_version ?? (db.prepare('SELECT token_version FROM users WHERE id = ?').get(user.id) || {}).token_version ?? 0;
+  const token = jwt.sign({ uid: user.id, tv }, SECRET, { expiresIn: '30d' });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -24,15 +25,32 @@ function signOut(res) {
   res.clearCookie(COOKIE);
 }
 
-const findUser = db.prepare('SELECT id, email, name, role, phone, address, city, zip, country, created_at FROM users WHERE id = ?');
+const findUser = db.prepare('SELECT id, email, name, role, phone, address, city, zip, country, created_at, token_version, totp_enabled FROM users WHERE id = ?');
+
+/** Выход со всех устройств: все ранее выданные cookie входа становятся недействительными */
+function revokeSessions(userId) {
+  db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').run(userId);
+}
+
+// Промежуточный шаг входа для 2FA: пароль уже проверен, ждём код (5 минут)
+function signPending(res, user) {
+  res.cookie('sid2fa', jwt.sign({ uid: user.id, step: '2fa' }, SECRET, { expiresIn: '5m' }), { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: 5 * 60 * 1000 });
+}
+function readPending(req) {
+  try {
+    const p = jwt.verify(String(req.cookies.sid2fa || ''), SECRET);
+    return p.step === '2fa' ? p.uid : null;
+  } catch { return null; }
+}
 
 function loadUser(req, res, next) {
   req.user = null;
   const token = req.cookies[COOKIE];
   if (token) {
     try {
-      const { uid } = jwt.verify(token, SECRET);
-      req.user = findUser.get(uid) || null;
+      const { uid, tv } = jwt.verify(token, SECRET);
+      const u = findUser.get(uid);
+      req.user = u && (tv ?? 0) === u.token_version ? u : null;
     } catch { /* недействительный токен */ }
   }
   res.locals.user = req.user;
@@ -67,4 +85,4 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { signIn, signOut, loadUser, csrf, requireUser, requireAdmin };
+module.exports = { signIn, signOut, loadUser, csrf, requireUser, requireAdmin, revokeSessions, signPending, readPending, SECRET };

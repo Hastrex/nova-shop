@@ -1,6 +1,7 @@
 const express = require('express');
 const { stripe } = require('../src/payments');
 const { markPaid } = require('../src/dropship');
+const { db } = require('../src/db');
 
 const router = express.Router();
 
@@ -12,10 +13,18 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
   } catch (e) {
     return res.status(400).send(`Webhook error: ${e.message}`);
   }
-  if (event.type === 'checkout.session.completed') {
+  // completed — оплата картой; async_payment_succeeded — отложенные способы (банковский перевод, SEPA и т.п.)
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const s = event.data.object;
     if (s.payment_status === 'paid' && s.metadata && s.metadata.order_id) {
       await markPaid(Number(s.metadata.order_id), s.payment_intent || s.id);
+    }
+  }
+  // Полный возврат денег через панель Stripe → статус заказа «Возвращён»
+  if (event.type === 'charge.refunded') {
+    const ch = event.data.object;
+    if (ch.refunded && ch.payment_intent) {
+      db.prepare("UPDATE orders SET status = 'refunded', updated_at = datetime('now') WHERE payment_ref = ? AND status != 'refunded'").run(String(ch.payment_intent));
     }
   }
   res.json({ received: true });

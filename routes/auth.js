@@ -2,7 +2,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { db } = require('../src/db');
-const { signIn, signOut } = require('../src/auth');
+const { signIn, signOut, signPending, readPending } = require('../src/auth');
+const totp = require('../src/totp');
 
 const router = express.Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, handler: (req, res) => res.status(429).render('error', { title: req.t('Pārāk daudz mēģinājumu. Lūdzu, mēģiniet vēlreiz pēc 15 minūtēm.'), message: '' }) });
@@ -20,6 +21,29 @@ router.post('/login', limiter, (req, res) => {
   if (!u || !(bcrypt.compareSync(String(req.body.password || ''), u.password_hash) || bcrypt.compareSync(String(req.body.password || '').trim(), u.password_hash))) {
     return res.status(401).render('login', { title: req.t('Pieslēgties'), error: req.t('Nepareizs e-pasts vai parole.'), email, next: safeNext(req.body.next) || '' });
   }
+  if (u.totp_enabled && u.totp_secret) {
+    signPending(res, u);
+    const n = safeNext(req.body.next);
+    return res.redirect(`/login/2fa${n ? `?next=${encodeURIComponent(n)}` : ''}`);
+  }
+  signIn(res, u);
+  res.redirect(safeNext(req.body.next) || (u.role === 'admin' ? '/admin' : '/account'));
+});
+
+// Второй шаг входа: код из приложения-аутентификатора
+router.get('/login/2fa', (req, res) => {
+  if (!readPending(req)) return res.redirect('/login');
+  res.render('login-2fa', { title: req.t('Divpakāpju pārbaude'), error: null, next: safeNext(req.query.next) || '' });
+});
+
+router.post('/login/2fa', limiter, (req, res) => {
+  const uid = readPending(req);
+  if (!uid) return res.redirect('/login');
+  const u = db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
+  if (!u || !u.totp_enabled || !totp.verify(u.totp_secret, req.body.code)) {
+    return res.status(401).render('login-2fa', { title: req.t('Divpakāpju pārbaude'), error: req.t('Nepareizs kods. Mēģiniet vēlreiz.'), next: safeNext(req.body.next) || '' });
+  }
+  res.clearCookie('sid2fa');
   signIn(res, u);
   res.redirect(safeNext(req.body.next) || (u.role === 'admin' ? '/admin' : '/account'));
 });

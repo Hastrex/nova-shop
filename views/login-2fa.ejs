@@ -1,0 +1,22 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="auth">
+    <div class="auth-art">
+      <h2><%= t('Divpakāpju pārbaude') %></h2>
+      <ul><li><%= t('Atveriet autentifikatora lietotni tālrunī') %></li><li><%= t('Ievadiet 6 ciparu kodu') %></li></ul>
+    </div>
+    <div class="auth-form">
+      <h1><%= t('Ievadiet kodu') %></h1>
+      <p class="sub"><%= t('Kods no autentifikatora lietotnes') %></p>
+      <form method="post" action="/login/2fa" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="next" value="<%= next %>">
+        <% if (error) { %><div class="alert err"><%= error %></div><% } %>
+        <div class="field"><label for="code"><%= t('Kods') %></label><input id="code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus autocomplete="one-time-code"></div>
+        <button class="btn block"><%= t('Apstiprināt') %></button>
+      </form>
+      <div class="alt"><a href="/login"><%= t('Atpakaļ') %></a></div>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

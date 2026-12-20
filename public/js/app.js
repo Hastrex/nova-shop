@@ -7,12 +7,12 @@
     lv: {
       added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
       less: 'Mazāk', more: 'Vairāk', qty: 'Daudzums', perPc: '/ gab.', remove: 'Dzēst', wait: 'Uzgaidiet…', inStock: 'Ir noliktavā',
-      left: '— atlikuši {n} gab.', out: 'Nav pieejams', subscribed: 'Paldies! Jūs esat pierakstījies ✦',
+      left: '— atlikuši {n} gab.', out: 'Nav pieejams', subscribed: 'Paldies! Apstipriniet pierakstīšanos e-pastā ✦',
     },
     en: {
       added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
       less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…', inStock: 'In stock',
-      left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! You’re subscribed ✦',
+      left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! Please confirm via the email we sent ✦',
     },
   };
   const T = (k, p = {}) => Object.entries(p).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), DICT[LANG][k]);

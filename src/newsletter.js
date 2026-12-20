@@ -14,6 +14,27 @@ const checkToken = (email, t) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
+// Подтверждение подписки (double opt-in): доказательство согласия по GDPR
+const confirmToken = (email) => crypto.createHmac('sha256', secret()).update(`confirm:${String(email).toLowerCase()}`).digest('hex').slice(0, 24);
+const checkConfirm = (email, t) => {
+  const a = Buffer.from(confirmToken(email)); const b = Buffer.from(String(t || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+async function sendConfirm({ email, lang, baseUrl }) {
+  const s = settings();
+  const t = i18n.translator(lang);
+  const url = `${baseUrl}/subscribe/confirm?e=${encodeURIComponent(email)}&t=${confirmToken(email)}&lang=${lang}`;
+  return sendMail({ to: email, subject: `${s.store_name}: ${t('apstipriniet pierakstīšanos')}`,
+    text: `${t('Labdien')}!\n\n${t('Lai saņemtu mūsu jaunumus un atlaides, apstipriniet savu e-pastu:')}\n${url}\n\n${t('Ja jūs nepierakstījāties, vienkārši ignorējiet šo e-pastu.')}\n\n${t('Ar cieņu')},\n${s.store_name}` });
+}
+
+function confirm(email, token) {
+  if (!email || !checkConfirm(email, token)) return false;
+  const r = db.prepare("UPDATE subscribers SET confirmed = 1, confirmed_at = datetime('now') WHERE email = ?").run(String(email).toLowerCase());
+  return r.changes > 0;
+}
+
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Простое оформление: абзацы, переносы строк, ссылки становятся кликабельными */
@@ -47,9 +68,9 @@ function buildMessage({ email, lang, subject, body, baseUrl }) {
 }
 
 function audienceList(audience) {
-  if (audience === 'lv') return db.prepare("SELECT email, COALESCE(lang, 'lv') lang FROM subscribers WHERE COALESCE(lang, 'lv') = 'lv' ORDER BY id").all();
-  if (audience === 'en') return db.prepare("SELECT email, lang FROM subscribers WHERE lang = 'en' ORDER BY id").all();
-  return db.prepare("SELECT email, COALESCE(lang, 'lv') lang FROM subscribers ORDER BY id").all();
+  if (audience === 'lv') return db.prepare("SELECT email, COALESCE(lang, 'lv') lang FROM subscribers WHERE confirmed = 1 AND COALESCE(lang, 'lv') = 'lv' ORDER BY id").all();
+  if (audience === 'en') return db.prepare("SELECT email, lang FROM subscribers WHERE confirmed = 1 AND lang = 'en' ORDER BY id").all();
+  return db.prepare("SELECT email, COALESCE(lang, 'lv') lang FROM subscribers WHERE confirmed = 1 ORDER BY id").all();
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -87,4 +108,4 @@ function unsubscribe(email, token) {
   return true;
 }
 
-module.exports = { startCampaign, sendTest, unsubscribe, audienceList, mailEnabled, buildMessage, unsubToken };
+module.exports = { sendConfirm, confirm, startCampaign, sendTest, unsubscribe, audienceList, mailEnabled, buildMessage, unsubToken };
