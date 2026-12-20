@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/css/style.css?v=<%= v %>">
 </head>
 <body>
-<% if (ts('announcement')) { %><div class="announce"><%= ts('announcement') %></div><% } %>
+<% if (s.shop_paused === '1') { %><div class="announce announce-pause"><%= ts('pause_message') %></div><% } else if (ts('announcement')) { %><div class="announce"><%= ts('announcement') %></div><% } %>
 <header class="header" id="header">
   <div class="container">
     <button class="hicon burger" id="burger" aria-label="<%= t('Izvēlne') %>"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>

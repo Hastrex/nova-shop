@@ -18,4 +18,10 @@ async function sendMail({ to, subject, text, html, replyTo, headers }) {
   return transport.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
 }
 
-module.exports = { sendMail, mailEnabled: () => !!transport };
+// Куда слать уведомления магазину (заказы, сообщения, отказы)
+function shopInbox(s) {
+  const ok = (e) => e && !/@example\.com$/i.test(e);
+  return [process.env.CONTACT_EMAIL, s && s.notify_email, s && s.support_email, process.env.ADMIN_EMAIL].find(ok) || null;
+}
+
+module.exports = { sendMail, mailEnabled: () => !!transport, shopInbox };

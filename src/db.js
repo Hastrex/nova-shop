@@ -244,6 +244,15 @@ const DEFAULT_SETTINGS = {
   store_tagline_en: 'Things that make life easier',
   policy_version: '2026-12-20',
   announcement_en: 'Free shipping over €49 · 14-day returns',
+  // Реквизиты по полям (если заполнено название — строка company_info собирается из них)
+  company_name: '', company_reg_no: '', company_vat: '', company_address: '', company_phone: '',
+  return_address: '',
+  notify_email: '',
+  processing_days: '1–3',
+  delivery_days: '5–12',
+  shop_paused: '0',
+  pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',
+  pause_message_en: 'The shop is closed for a short while. We will be taking orders again soon.',
 };
 
 const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');
@@ -269,6 +278,15 @@ function settings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const s = { ...DEFAULT_SETTINGS };
   for (const r of rows) s[r.key] = r.value;
+  if (s.company_name) {
+    s.company_info = [
+      s.company_name,
+      s.company_reg_no && `reģ. Nr. ${s.company_reg_no}`,
+      s.company_vat && `PVN Nr. ${s.company_vat}`,
+      s.company_address,
+      s.company_phone && `tālr. ${s.company_phone}`,
+    ].filter(Boolean).join(', ');
+  }
   return s;
 }
 
