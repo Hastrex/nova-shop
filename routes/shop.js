@@ -68,7 +68,9 @@ router.get('/product/:slug', (req, res, next) => {
   applyPriorPrice(related);
   const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected });
+  const reviews = db.prepare("SELECT name, rating, body, reply, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
+  const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || '') });
 });
 
 router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
@@ -203,6 +205,48 @@ router.get('/invoice/:number.pdf', (req, res, next) => {
   inv.renderInvoice(order, items, req.lang, res);
 });
 
+/* ---------- Отслеживание заказа без аккаунта ---------- */
+const trackLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const findOrder = (number, email) => db.prepare('SELECT * FROM orders WHERE number = ? AND lower(email) = ?')
+  .get(String(number || '').trim().toUpperCase(), String(email || '').trim().toLowerCase());
+router.get('/track', (req, res) => {
+  res.render('track', { title: req.t('Pasūtījuma izsekošana'), form: { number: String(req.query.order || '').slice(0, 40) }, order: null, items: [], error: null });
+});
+router.post('/track', trackLimiter, (req, res) => {
+  const form = { number: String(req.body.number || '').trim().slice(0, 40), email: String(req.body.email || '').trim().slice(0, 200) };
+  const order = findOrder(form.number, form.email);
+  if (!order) return res.status(404).render('track', { title: req.t('Pasūtījuma izsekošana'), form, order: null, items: [], error: req.t('Pasūtījums ar šādu numuru un e-pastu nav atrasts.') });
+  const items = db.prepare('SELECT title, qty, image FROM order_items WHERE order_id = ?').all(order.id);
+  const inv = require('../src/invoice');
+  res.render('track', { title: req.t('Pasūtījuma izsekošana'), form, order, items, error: null,
+    invoiceLink: inv.hasInvoice(order) ? inv.invoiceUrl(order.number).replace(/^https?:\/\/[^/]+/, '') : null });
+});
+
+/* ---------- Отзывы: только покупатели, после проверки в админке ---------- */
+const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+router.post('/product/:slug/review', reviewLimiter, async (req, res, next) => {
+  try {
+    const p = db.prepare('SELECT id, slug FROM products WHERE slug = ? AND active = 1').get(req.params.slug);
+    if (!p) return next();
+    const back = (key) => res.redirect(303, `/product/${p.slug}?review=${key}#reviews`);
+    if (req.body.website) return back('sent');
+    const rating = Math.round(Number(req.body.rating));
+    const body = String(req.body.body || '').trim().slice(0, 2000);
+    const name = String(req.body.name || '').trim().slice(0, 60);
+    if (!(rating >= 1 && rating <= 5) || body.length < 10 || !name) return back('invalid');
+    const order = findOrder(req.body.order_number, req.body.email);
+    const bought = order && ['paid', 'processing', 'shipped', 'delivered'].includes(order.status)
+      && db.prepare('SELECT 1 FROM order_items oi LEFT JOIN products v ON v.id = oi.product_id WHERE oi.order_id = ? AND (oi.product_id = ? OR v.parent_id = ?)').get(order.id, p.id, p.id);
+    if (!bought) return back('notbought');
+    try {
+      db.prepare('INSERT INTO reviews(product_id, order_id, name, email, rating, body, lang) VALUES(?,?,?,?,?,?,?)').run(p.id, order.id, name, order.email, rating, body, req.lang);
+    } catch (e) { if (/UNIQUE/.test(e.message)) return back('dupe'); throw e; }
+    const to = shopInbox(settings());
+    if (to) sendMail({ to, subject: `${settings().store_name}: новый отзыв (${rating}★) — проверьте`, text: `${name}: ${body}\n\nОдобрить: ${process.env.BASE_URL || ''}/admin/reviews` }).catch(() => {});
+    back('sent');
+  } catch (e) { next(e); }
+});
+
 const PAGES = {
   terms: 'Pārdošanas noteikumi', privacy: 'Privātuma politika', returns: 'Atgriešana un maiņa', shipping: 'Piegāde un apmaksa', contacts: 'Kontakti', // ключи перевода
 };
@@ -273,6 +317,41 @@ const handleUnsub = (req, res) => {
     ? { mark: req.t('Paldies.'), title: req.t('Jūs esat atrakstījies'), message: req.t('Jūs vairs nesaņemsiet mūsu jaunumus. Paldies, ka bijāt ar mums!') }
     : { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, rakstiet mums, un mēs jūs atrakstīsim manuāli.') });
 };
+// Фид товаров для Google Merchant Center (Google Shopping)
+router.get('/feed/google.xml', (req, res) => {
+  const s = settings();
+  const base = baseUrlOf(req);
+  const en = req.query.lang === 'en';
+  const x = (v) => String(v ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+  const strip = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4900);
+  const rows = db.prepare(`SELECT p.*, par.slug AS pslug, par.title AS ptitle, par.title_en AS ptitle_en, par.description AS pdesc, par.description_en AS pdesc_en, COALESCE(NULLIF(p.image, ''), par.image) AS img, c.name AS cat
+    FROM products p LEFT JOIN products par ON par.id = p.parent_id LEFT JOIN categories c ON c.id = COALESCE(p.category_id, par.category_id)
+    WHERE p.active = 1 AND (p.parent_id IS NULL OR par.active = 1) AND NOT EXISTS (SELECT 1 FROM products v WHERE v.parent_id = p.id AND v.active = 1)`).all();
+  const price = (c) => `${(c / 100).toFixed(2)} ${s.currency}`;
+  const items = rows.map((p) => {
+    const title = (en && (p.title_en || p.ptitle_en)) || p.title;
+    const desc = strip((en && (p.description_en || p.pdesc_en)) || p.description || p.pdesc || title);
+    const link = `${base}/product/${p.pslug || p.slug}${p.parent_id ? `?v=${p.id}` : ''}${en ? `${p.parent_id ? '&' : '?'}lang=en` : ''}`;
+    applyPriorPrice(p);
+    return `<item>
+<g:id>${p.id}</g:id>${p.parent_id ? `<g:item_group_id>${p.parent_id}</g:item_group_id>` : ''}
+<g:title>${x(title.slice(0, 150))}</g:title>
+<g:description>${x(desc)}</g:description>
+<g:link>${x(link)}</g:link>
+${p.img && /^https?:/.test(p.img) ? `<g:image_link>${x(p.img)}</g:image_link>` : p.img ? `<g:image_link>${x(base + p.img)}</g:image_link>` : ''}
+<g:availability>${p.stock > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
+${p.compare_at_cents ? `<g:price>${price(p.compare_at_cents)}</g:price><g:sale_price>${price(p.price_cents)}</g:sale_price>` : `<g:price>${price(p.price_cents)}</g:price>`}
+<g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:brand>${x(s.store_name)}</g:brand>
+${p.cat ? `<g:product_type>${x(p.cat)}</g:product_type>` : ''}
+</item>`;
+  });
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>
+<title>${x(s.store_name)}</title><link>${x(base)}</link><description>${x(s.store_tagline || s.store_name)}</description>
+${items.join('\n')}
+</channel></rss>`);
+});
+
 router.get('/unsubscribe', handleUnsub);
 
 /* ---------- Подписка на новости ---------- */

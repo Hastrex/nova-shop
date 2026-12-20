@@ -454,3 +454,18 @@ html.policy-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 .withdraw-link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Отслеживание и отзывы */
+.track-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 16px 0 8px; flex-wrap: wrap; }
+.track-steps li { flex: 1 1 90px; font-size: 12px; padding: 8px 6px; text-align: center; background: var(--line, #e8e4dd); color: var(--muted); border-radius: 6px; }
+.track-steps li.done { background: var(--ink); color: #fff; }
+.stars { color: #c9a227; letter-spacing: 1px; }
+.review-list { display: grid; gap: 12px; margin-top: 12px; }
+.review-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.badge-verified { font-size: 11px; color: #1f7a45; background: #e6f4ea; padding: 2px 8px; border-radius: 20px; }
+.review-reply { margin: 10px 0 0; padding: 10px 12px; background: rgba(0,0,0,.03); border-left: 2px solid var(--gold-2, #c9a227); font-size: 14px; }
+.rate-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.rate-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rate-input label { font-size: 28px; color: #ccc; cursor: pointer; text-transform: none; letter-spacing: 0; margin: 0; }
+.rate-input input:checked ~ label, .rate-input label:hover, .rate-input label:hover ~ label { color: #c9a227; }
+.rate-input input:focus-visible + label { outline: 2px solid var(--ink); }

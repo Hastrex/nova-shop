@@ -40,6 +40,11 @@
       <% } %>
     </div>
     <div class="card form">
+      <h3>Google</h3>
+      <div class="field"><label>Код подтверждения Search Console</label><input name="google_verification" value="<%= s.google_verification || '' %>" placeholder="abc123..."><div class="hint">В Search Console выберите «Тег HTML» и вставьте сюда только значение content="…".</div></div>
+      <div class="hint">Фид товаров для Google Merchant Center: <code><%= (typeof baseUrl !== 'undefined' && baseUrl) || '' %>/feed/google.xml</code> (английский: <code>/feed/google.xml?lang=en</code>). Карта сайта: <code>/sitemap.xml</code>.</div>
+    </div>
+    <div class="card form">
       <h3>Уведомления</h3>
       <div class="field"><label>Email для уведомлений магазину</label><input name="notify_email" type="email" value="<%= s.notify_email || '' %>" placeholder="Например, ваш личный email"><div class="hint">Сюда приходят новые заказы, сообщения с сайта и отказы от договора. Пусто — на email поддержки.</div></div>
     </div>

@@ -1,0 +1,28 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Отзывы</h1><div class="sub">Отзывы оставляют только покупатели (проверка по номеру заказа и email). По закону нельзя скрывать отзывы только потому, что они негативные: отклоняйте лишь оскорбления, спам и отзывы не о товаре.</div></div>
+  <div class="inline"><a class="btn <%= !f ? '' : 'ghost' %> sm" href="/admin/reviews">Все</a><a class="btn <%= f === 'pending' ? '' : 'ghost' %> sm" href="/admin/reviews?f=pending">Ждут</a><a class="btn <%= f === 'approved' ? '' : 'ghost' %> sm" href="/admin/reviews?f=approved">Опубликованы</a><a class="btn <%= f === 'rejected' ? '' : 'ghost' %> sm" href="/admin/reviews?f=rejected">Отклонены</a></div></div>
+<div style="display:grid;gap:12px">
+  <% if (!list.length) { %><div class="card"><p class="muted">Отзывов пока нет.</p></div><% } %>
+  <% list.forEach(r => { const q = f ? '?f=' + f : ''; %>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><b><%= r.name %></b> <span style="color:#c9a227"><%= '★'.repeat(r.rating) %><%= '☆'.repeat(5 - r.rating) %></span>
+          <div class="muted"><a href="/product/<%= r.pslug %>#reviews" target="_blank"><%= r.ptitle %></a> · заказ <%= r.onumber || '—' %> · <%= r.email %> · <%= new Date(r.created_at + 'Z').toLocaleString('ru-RU', { timeZone: 'Europe/Riga', dateStyle: 'short', timeStyle: 'short' }) %></div></div>
+        <span class="status <%= r.status === 'approved' ? 'st-delivered' : r.status === 'rejected' ? 'st-cancelled' : 'st-pending' %>"><%= { pending: 'Ждёт проверки', approved: 'Опубликован', rejected: 'Отклонён' }[r.status] %></span>
+      </div>
+      <p style="white-space:pre-line;margin:12px 0"><%= r.body %></p>
+      <form method="post" action="/admin/reviews/<%= r.id %><%= q %>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (r.status !== 'approved') { %><button class="btn sm" name="action" value="approved">Опубликовать</button><% } %>
+        <% if (r.status !== 'rejected') { %><button class="btn ghost sm" name="action" value="rejected">Отклонить</button><% } %>
+      </form>
+      <form method="post" action="/admin/reviews/<%= r.id %><%= q %>" data-confirm="Удалить отзыв навсегда?" style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="delete"><button class="btn ghost sm">Удалить</button></form>
+      <form method="post" action="/admin/reviews/<%= r.id %><%= q %>" class="form" style="margin-top:10px;display:flex;gap:8px;align-items:flex-end">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="reply">
+        <div class="field" style="flex:1;margin:0"><label>Ответ магазина (виден на сайте)</label><input name="reply" maxlength="1000" value="<%= r.reply || '' %>"></div>
+        <button class="btn ghost sm">Сохранить ответ</button>
+      </form>
+    </div>
+  <% }) %>
+</div>
+<%- include('_foot') %>

@@ -174,6 +174,33 @@ CREATE TABLE IF NOT EXISTS withdrawals (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body TEXT NOT NULL,
+  lang TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  reply TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_once ON reviews(product_id, order_id);
+-- Статистика без cookies: только суммы по дням, без IP и идентификаторов
+CREATE TABLE IF NOT EXISTS stats_views (
+  day TEXT NOT NULL, path TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, path)
+);
+CREATE TABLE IF NOT EXISTS stats_refs (
+  day TEXT NOT NULL, source TEXT NOT NULL, visits INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, source)
+);
+CREATE TABLE IF NOT EXISTS stats_days (
+  day TEXT PRIMARY KEY, visitors INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
@@ -252,6 +279,7 @@ const DEFAULT_SETTINGS = {
   notify_email: '',
   processing_days: '1–3',
   delivery_days: '5–12',
+  google_verification: '',
   vat_enabled: '1',
   vat_rate: '21',
   shop_paused: '0',

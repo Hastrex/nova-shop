@@ -15,12 +15,12 @@
 <div class="layout">
   <aside class="side" id="side">
     <a href="/admin" class="logo"><i></i><%= s.store_name %> <small>ADMIN</small></a>
-    <% const nav = [['/admin', '◎', 'Обзор'], ['/admin/orders', '▤', 'Заказы'], ['/admin/messages', '✉', 'Сообщения'], ['/admin/withdrawals', '↩', 'Отказы'], ['/admin/discounts', '%', 'Скидки'], ['/admin/newsletter', '✦', 'Рассылки'], ['/admin/products', '◫', 'Товары'], ['/admin/import', '⇪', 'Импорт CSV'], ['/admin/categories', '▦', 'Категории'], ['/admin/suppliers', '⛟', 'Поставщики'], ['/admin/printful', '✎', 'Printful'], ['/admin/users', '☺', 'Покупатели'], ['/admin/security', '⛨', 'Безопасность'], ['/admin/settings', '⚙', 'Настройки']]; %>
+    <% const nav = [['/admin', '◎', 'Обзор'], ['/admin/stats', '◔', 'Статистика'], ['/admin/orders', '▤', 'Заказы'], ['/admin/messages', '✉', 'Сообщения'], ['/admin/withdrawals', '↩', 'Отказы'], ['/admin/reviews', '★', 'Отзывы'], ['/admin/discounts', '%', 'Скидки'], ['/admin/newsletter', '✦', 'Рассылки'], ['/admin/products', '◫', 'Товары'], ['/admin/import', '⇪', 'Импорт CSV'], ['/admin/categories', '▦', 'Категории'], ['/admin/suppliers', '⛟', 'Поставщики'], ['/admin/printful', '✎', 'Printful'], ['/admin/users', '☺', 'Покупатели'], ['/admin/security', '⛨', 'Безопасность'], ['/admin/settings', '⚙', 'Настройки']]; %>
     <nav>
       <% nav.forEach(([href, i, label], k) => { const on = href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href); %>
-        <% if (k === 7) { %><div class="sep">Каталог</div><% } %>
-        <% if (k === 9) { %><div class="sep">Дропшипинг</div><% } %><% if (k === 11) { %><div class="sep">Магазин</div><% } %>
-        <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span class="i"><%= i %></span><%= label %><% if (href === '/admin/messages' && typeof unreadMessages !== 'undefined' && unreadMessages) { %><span class="nbadge"><%= unreadMessages %></span><% } %><% if (href === '/admin/withdrawals' && typeof newWithdrawals !== 'undefined' && newWithdrawals) { %><span class="nbadge"><%= newWithdrawals %></span><% } %></a>
+        <% if (k === 9) { %><div class="sep">Каталог</div><% } %>
+        <% if (k === 11) { %><div class="sep">Дропшипинг</div><% } %><% if (k === 13) { %><div class="sep">Магазин</div><% } %>
+        <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span class="i"><%= i %></span><%= label %><% if (href === '/admin/messages' && typeof unreadMessages !== 'undefined' && unreadMessages) { %><span class="nbadge"><%= unreadMessages %></span><% } %><% if (href === '/admin/reviews' && typeof pendingReviews !== 'undefined' && pendingReviews) { %><span class="nbadge"><%= pendingReviews %></span><% } %><% if (href === '/admin/withdrawals' && typeof newWithdrawals !== 'undefined' && newWithdrawals) { %><span class="nbadge"><%= newWithdrawals %></span><% } %></a>
       <% }) %>
     </nav>
     <div class="bottom">

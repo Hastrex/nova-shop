@@ -14,6 +14,7 @@ router.use((req, res, next) => {
   res.locals.flashErr = !!req.query.err;
   res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
   res.locals.newWithdrawals = db.prepare("SELECT COUNT(*) c FROM withdrawals WHERE status = 'new'").get().c;
+  res.locals.pendingReviews = db.prepare("SELECT COUNT(*) c FROM reviews WHERE status = 'pending'").get().c;
   next();
 });
 const back = (res, url, err) => res.redirect(err ? `${url}${url.includes('?') ? '&' : '?'}err=${encodeURIComponent(err)}` : `${url}${url.includes('?') ? '&' : '?'}ok=1`);
@@ -483,6 +484,27 @@ router.post('/security/logout-all', (req, res) => {
 });
 
 /* ---------- Отказы от договора ---------- */
+/* ---------- Отзывы ---------- */
+router.get('/reviews', (req, res) => {
+  const f = ['pending', 'approved', 'rejected'].includes(req.query.f) ? req.query.f : null;
+  const list = db.prepare(`SELECT r.*, p.title AS ptitle, p.slug AS pslug, o.number AS onumber FROM reviews r JOIN products p ON p.id = r.product_id LEFT JOIN orders o ON o.id = r.order_id ${f ? 'WHERE r.status = ?' : ''} ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT 500`).all(...(f ? [f] : []));
+  res.render('admin/reviews', { title: 'Отзывы', list, f });
+});
+router.post('/reviews/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const a = String(req.body.action || '');
+  if (a === 'delete') db.prepare('DELETE FROM reviews WHERE id = ?').run(id);
+  else if (['approved', 'rejected', 'pending'].includes(a)) db.prepare('UPDATE reviews SET status = ? WHERE id = ?').run(a, id);
+  else if (a === 'reply') db.prepare('UPDATE reviews SET reply = ? WHERE id = ?').run(String(req.body.reply || '').trim().slice(0, 1000) || null, id);
+  back(res, `/admin/reviews${req.query.f ? `?f=${encodeURIComponent(req.query.f)}` : ''}`);
+});
+
+/* ---------- Статистика ---------- */
+router.get('/stats', (req, res) => {
+  const days = [7, 30, 90].includes(Number(req.query.d)) ? Number(req.query.d) : 30;
+  res.render('admin/stats', { title: 'Статистика', r: require('../src/stats').report(days), days });
+});
+
 router.get('/withdrawals', (req, res) => {
   const list = db.prepare('SELECT w.*, o.id AS oid, o.status AS ostatus FROM withdrawals w LEFT JOIN orders o ON o.id = w.order_id ORDER BY w.id DESC LIMIT 500').all();
   res.render('admin/withdrawals', { title: 'Отказы', list });
@@ -549,8 +571,8 @@ router.post('/subscribers/:id/delete', (req, res) => {
 
 /* ---------- Настройки ---------- */
 const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
-  'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en'];
-router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки' }));
+  'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification'];
+router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки', baseUrl: (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '') }));
 router.post('/settings', (req, res) => {
   for (const k of ['support_email', 'notify_email']) {
     const v = String(req.body[k] || '').trim();

@@ -98,7 +98,7 @@ async function notifyCustomer(orderId) {
   if (order.status === 'pending' && order.payment_method === 'manual') text += `\n\n${t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.')}`;
   if (order.status === 'paid') text += `\n\n${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;
   if (require('./invoice').hasInvoice(order)) text += `\n\n${t('Rēķins (PDF)')}: ${require('./invoice').invoiceUrl(order.number)}${lang === 'en' ? '&lang=en' : ''}`;
-  text += `\n\n${t('Sekot pasūtījumam')}: ${base}/account?lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
+  text += `\n\n${t('Sekot pasūtījumam')}: ${base}/track?order=${encodeURIComponent(order.number)}&lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
     await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text });
   } catch (e) {

@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+<div class="container" style="max-width:760px">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= title %></span></div>
+  <h1 class="page-title" style="margin-bottom:12px"><%= title %></h1>
+  <% if (!order) { %>
+    <p style="color:var(--ink-2);margin-bottom:24px"><%= t('Ievadiet pasūtījuma numuru un e-pastu, ar kuru pasūtījāt. Numurs ir apstiprinājuma e-pastā.') %></p>
+    <form method="post" action="/track" class="form panel" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+      <div class="grid2">
+        <div class="field"><label for="t_num"><%= t('Pasūtījuma numurs') %></label><input id="t_num" name="number" required maxlength="40" value="<%= form.number || '' %>" placeholder="261220-AB12CD"></div>
+        <div class="field"><label for="t_email"><%= t('E-pasts') %></label><input id="t_email" name="email" type="email" required maxlength="200" value="<%= form.email || '' %>" autocomplete="email"></div>
+      </div>
+      <button class="btn accent"><%= t('Atrast pasūtījumu') %></button>
+    </form>
+  <% } else { %>
+    <% const steps = ['pending', 'paid', 'processing', 'shipped', 'delivered']; const cur = steps.indexOf(order.status); %>
+    <div class="panel">
+      <div class="row"><span><%= t('Pasūtījuma numurs') %></span><b><%= order.number %></b></div>
+      <div class="row"><span><%= t('Statuss') %></span><span class="status st-<%= order.status %>"><%= STATUS_C[order.status] %></span></div>
+      <% if (cur >= 0) { %>
+        <ol class="track-steps">
+          <% steps.forEach((st, i) => { %><li class="<%= i <= cur ? 'done' : '' %>"><%= STATUS_C[st] %></li><% }) %>
+        </ol>
+      <% } %>
+      <% if (order.tracking_number) { %>
+        <div class="row"><span><%= t('Izsekošanas numurs') %></span><b><% if (order.tracking_url) { %><a href="<%= order.tracking_url %>" target="_blank" rel="noopener nofollow"><%= order.tracking_number %></a><% } else { %><%= order.tracking_number %><% } %></b></div>
+      <% } else if (['paid', 'processing'].includes(order.status)) { %>
+        <p class="muted" style="margin:10px 0 0"><%= t('Izsekošanas numurs parādīsies, kad pasūtījums tiks nosūtīts.') %></p>
+      <% } %>
+      <div style="margin-top:18px">
+        <% items.forEach(i => { %><div class="line" style="grid-template-columns:56px 1fr"><img src="<%= i.image %>" alt="" style="width:56px;height:56px"><div><span class="t"><%= i.title %></span><span class="p"><%= i.qty %> × </span></div></div><% }) %>
+      </div>
+      <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
+      <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+        <% if (invoiceLink) { %><a class="btn sm" href="<%= invoiceLink %>" target="_blank" rel="noopener"><%= t('Lejupielādēt rēķinu (PDF)') %></a><% } %>
+        <% if (['paid', 'processing', 'shipped', 'delivered'].includes(order.status)) { %><a class="btn ghost sm" href="/withdraw?order=<%= encodeURIComponent(order.number) %>"><%= t('Atteikties no līguma šeit') %></a><% } %>
+        <a class="btn ghost sm" href="/page/contacts"><%= t('Jautājums par pasūtījumu?') %></a>
+      </p>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/foot') %>
