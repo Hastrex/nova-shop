@@ -417,7 +417,10 @@ router.get('/security', async (req, res, next) => {
       qr = await QRCode.toString(totp.otpauthUrl(secret, req.user.email, settings().store_name || 'Shop'), { type: 'svg', margin: 1, width: 200 });
     }
     const admins = db.prepare("SELECT id, email, name, totp_enabled FROM users WHERE role = 'admin' ORDER BY id").all();
-    res.render('admin/security', { title: 'Безопасность', enabled: !!u.totp_enabled, qr, secret, admins });
+    const backup = require('../src/backup');
+    const st = settings();
+    res.render('admin/security', { title: 'Безопасность', enabled: !!u.totp_enabled, qr, secret, admins,
+      backupOn: backup.enabled(), backupOk: st.backup_last_ok || '', backupErr: st.backup_last_error || '', sentryOn: !!process.env.SENTRY_DSN });
   } catch (e) { next(e); }
 });
 router.post('/security/start', (req, res) => {
@@ -437,6 +440,11 @@ router.post('/security/disable', (req, res) => {
   if (!bcrypt.compareSync(String(req.body.password || ''), u.password_hash) || !totp.verify(u.totp_secret, req.body.code)) return back(res, '/admin/security', 'Неверный пароль или код');
   db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE id = ?').run(req.user.id);
   back(res, '/admin/security');
+});
+router.post('/security/backup', async (req, res) => {
+  const backup = require('../src/backup');
+  if (!backup.enabled()) return back(res, '/admin/security', 'Резервные копии не настроены (переменные BACKUP_S3_* в Render)');
+  try { await backup.backupNow(); back(res, '/admin/security'); } catch (e) { back(res, '/admin/security', `Копия не сделана: ${e.message}`); }
 });
 router.post('/security/logout-all', (req, res) => {
   revokeSessions(req.user.id);
