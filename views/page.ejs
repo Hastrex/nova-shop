@@ -6,7 +6,7 @@
     <% if (lang === 'en') { %>
     <% if (slug === 'shipping') { %>
       <h2>Shipping</h2>
-      <p>Products are shipped directly from our partners’ warehouses and production facilities. Order processing takes 1–3 business days, and delivery usually takes 5–12 business days depending on the product and destination. The delivery time for each product is shown on its page. Made-to-order products may need an extra 2–5 business days for production.</p>
+      <p>Products are shipped directly from our partners’ warehouses and production facilities. Order processing takes <%= s.processing_days %> business days, and delivery usually takes <%= s.delivery_days %> business days depending on the product and destination. The delivery time for each product is shown on its page. Made-to-order products may need an extra 2–5 business days for production.</p>
       <p>Shipping costs <%= fmt(parseInt(s.shipping_price, 10)) %> and is free on orders over <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Items from one order may arrive in separate parcels.</p>
       <p>Once your order ships, you’ll receive a tracking number by email and in your account.</p>
       <h2>Payment</h2>
@@ -19,7 +19,7 @@
       <h2>Refunds</h2>
       <p>We refund all payments received from you, including the standard delivery cost, without undue delay and no later than 14 days from the day we receive your withdrawal. We use the same payment method you used. We may withhold the refund until we have received the goods back or you have shown that you have sent them.</p>
       <h2>How to return an item</h2>
-      <p>We’ll send you the return address. Please send the goods back no later than 14 days after you told us about the withdrawal. You bear the direct cost of returning the goods. You are only liable for any loss in value of the goods resulting from handling beyond what is needed to establish their nature, characteristics and functioning.</p>
+      <p><% if (s.return_address) { %>Return address: <b><%= s.return_address %></b>. Please write your order number on the parcel.<% } else { %>We’ll send you the return address.<% } %> Please send the goods back no later than 14 days after you told us about the withdrawal. You bear the direct cost of returning the goods. You are only liable for any loss in value of the goods resulting from handling beyond what is needed to establish their nature, characteristics and functioning.</p>
       <p>The right of withdrawal does not apply to goods made to the consumer’s specifications or clearly personalised.</p>
       <h2>Model withdrawal form</h2>
       <div class="panel" style="font-size:.95em">
@@ -58,7 +58,7 @@
       <p>Under the GDPR you may request access to, correction or deletion of your data by emailing <%= s.support_email %>. If you have an account, you can download your data or delete your account yourself on the <a href="/account">My account</a> page. We add you to our newsletter only after you confirm your email address. We keep order data for as long as accounting laws require. You have the right to lodge a complaint with the Data State Inspectorate of Latvia (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
       <h2>Customer support</h2>
-      <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>We reply within one business day.</p>
+      <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Phone: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>We reply within one business day.</p>
       <h2>Company details</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
@@ -66,7 +66,7 @@
     <% } else { %>
     <% if (slug === 'shipping') { %>
       <h2>Piegāde</h2>
-      <p>Preces tiek nosūtītas tieši no mūsu partneru noliktavām un ražotnēm. Pasūtījuma apstrāde aizņem 1–3 darba dienas, piegāde — parasti 5–12 darba dienas atkarībā no preces un valsts. Konkrētās preces piegādes laiks ir norādīts tās lapā. Preces, kas tiek izgatavotas pēc pasūtījuma, ražošanai var būt nepieciešamas papildu 2–5 darba dienas.</p>
+      <p>Preces tiek nosūtītas tieši no mūsu partneru noliktavām un ražotnēm. Pasūtījuma apstrāde aizņem <%= s.processing_days %> darba dienas, piegāde — parasti <%= s.delivery_days %> darba dienas atkarībā no preces un valsts. Konkrētās preces piegādes laiks ir norādīts tās lapā. Preces, kas tiek izgatavotas pēc pasūtījuma, ražošanai var būt nepieciešamas papildu 2–5 darba dienas.</p>
       <p>Piegādes cena — <%= fmt(parseInt(s.shipping_price, 10)) %>, pasūtot no <%= fmt(parseInt(s.free_shipping_from, 10)) %> — bez maksas. Viena pasūtījuma preces var pienākt atsevišķos sūtījumos.</p>
       <p>Pēc nosūtīšanas jūs saņemsiet izsekošanas numuru pa e-pastu un savā kontā.</p>
       <h2>Apmaksa</h2>
@@ -79,7 +79,7 @@
       <h2>Naudas atmaksa</h2>
       <p>Mēs atmaksājam visus no jums saņemtos maksājumus, ieskaitot standarta piegādes izmaksas, bez nepamatotas kavēšanās un ne vēlāk kā 14 dienu laikā no dienas, kad saņemam jūsu atteikumu. Atmaksu veicam ar to pašu maksājuma veidu, ko izmantojāt jūs. Mēs varam aizturēt atmaksu, līdz esam saņēmuši preci atpakaļ vai jūs esat pierādījis, ka to nosūtījāt.</p>
       <h2>Kā atgriezt preci</h2>
-      <p>Mēs nosūtīsim atgriešanas adresi. Lūdzu, nosūtiet preci atpakaļ ne vēlāk kā 14 dienu laikā pēc tam, kad paziņojāt par atteikumu. Tiešās preces atpakaļ nosūtīšanas izmaksas sedz pircējs. Jūs atbildat tikai par preces vērtības samazināšanos, kas radusies, ar preci rīkojoties vairāk, nekā nepieciešams, lai noskaidrotu tās īpašības un darbību.</p>
+      <p><% if (s.return_address) { %>Atgriešanas adrese: <b><%= s.return_address %></b>. Lūdzu, uz sūtījuma norādiet pasūtījuma numuru.<% } else { %>Mēs nosūtīsim atgriešanas adresi.<% } %> Lūdzu, nosūtiet preci atpakaļ ne vēlāk kā 14 dienu laikā pēc tam, kad paziņojāt par atteikumu. Tiešās preces atpakaļ nosūtīšanas izmaksas sedz pircējs. Jūs atbildat tikai par preces vērtības samazināšanos, kas radusies, ar preci rīkojoties vairāk, nekā nepieciešams, lai noskaidrotu tās īpašības un darbību.</p>
       <p>Atteikuma tiesības neattiecas uz precēm, kas izgatavotas pēc patērētāja individuālām norādēm vai personalizētas.</p>
       <h2>Atteikuma veidlapas paraugs</h2>
       <div class="panel" style="font-size:.95em">
@@ -118,7 +118,7 @@
       <p>Saskaņā ar VDAR jūs varat pieprasīt piekļuvi saviem datiem, to labošanu vai dzēšanu, rakstot uz <%= s.support_email %>. Ja jums ir konts, savus datus varat lejupielādēt vai kontu dzēst paši lapā <a href="/account">«Mans konts»</a>. Jaunumu sarakstā jūs iekļaujam tikai pēc tam, kad esat apstiprinājis savu e-pastu. Pasūtījumu datus glabājam tik ilgi, cik to prasa grāmatvedības normatīvie akti. Jums ir tiesības iesniegt sūdzību Datu valsts inspekcijā (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
       <h2>Klientu atbalsts</h2>
-      <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>Atbildam vienas darba dienas laikā.</p>
+      <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Tālrunis: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Atbildam vienas darba dienas laikā.</p>
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>

@@ -10,7 +10,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { db, settings } = require('../src/db');
-const { sendMail } = require('../src/mailer');
+const { sendMail, shopInbox } = require('../src/mailer');
 
 const router = express.Router();
 
@@ -81,7 +81,9 @@ router.post('/withdraw/confirm', limiter, async (req, res, next) => {
       `${t('E-pasts')}: ${f.email}`,
       `${t('Preces')}: ${f.items || t('Viss pasūtījums')}`,
       '',
-      t('Mēs atsūtīsim norādījumus preces atgriešanai. Naudu atmaksāsim ne vēlāk kā 14 dienu laikā, izmantojot to pašu maksājuma veidu.'),
+      s.return_address
+        ? `${t('Atgriešanas adrese')}: ${s.return_address}. ${t('Naudu atmaksāsim ne vēlāk kā 14 dienu laikā, izmantojot to pašu maksājuma veidu.')}`
+        : t('Mēs atsūtīsim norādījumus preces atgriešanai. Naudu atmaksāsim ne vēlāk kā 14 dienu laikā, izmantojot to pašu maksājuma veidu.'),
       '',
       `${t('Ar cieņu')},`,
       `${s.store_name}`,
@@ -95,7 +97,7 @@ router.post('/withdraw/confirm', limiter, async (req, res, next) => {
       mailed = false;
       console.error('Ошибка письма об отказе:', e.message);
     }
-    const shop = process.env.CONTACT_EMAIL || s.support_email || process.env.ADMIN_EMAIL;
+    const shop = shopInbox(s);
     if (shop) {
       sendMail({ to: shop, replyTo: f.email, subject: `${s.store_name}: ОТКАЗ ОТ ДОГОВОРА W-${w.id}, заказ ${f.order_number}`,
         text: `Покупатель отказался от договора (заявление W-${w.id}).\n\nЗаказ: ${f.order_number}${order ? '' : ' (заказ с таким номером и email не найден — проверьте вручную)'}\nИмя: ${f.name}\nEmail: ${f.email}\nТовары: ${f.items || 'весь заказ'}\nВремя: ${when}\n\nВерните деньги не позже 14 дней (можно удержать до получения товара обратно). Подробности в админке → Отказы.` })

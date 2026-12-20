@@ -100,6 +100,8 @@ const EN = {
 
   // Страница товара
   ' dienās': ' days',
+  'Atgriešanas adrese': 'Return address',
+  'Naudu atmaksāsim ne vēlāk kā 14 dienu laikā, izmantojot to pašu maksājuma veidu.': 'We will refund you within 14 days at the latest, using the same payment method.',
   '5–12 dienās': '5–12 days',
   'Varianta izvēle': 'Choose a variant',
   'Mazāk': 'Less',

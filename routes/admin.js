@@ -41,9 +41,31 @@ router.get('/', (req, res) => {
   const lowStock = db.prepare('SELECT id, title, stock FROM products WHERE active = 1 AND stock < 10 ORDER BY stock LIMIT 5').all();
   res.render('admin/dashboard', {
     title: 'Обзор', stats, month, users, products, toForward, days, recent, top, lowStock,
-    checks: { printful: printful.enabled(), stripe: !!stripe, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, smtp: mailEnabled(), secret: !!process.env.JWT_SECRET, baseUrl: !!process.env.BASE_URL },
+    checks: launchChecks(req),
   });
 });
+
+// Готовность к запуску: что ещё не настроено (показывается на «Обзоре»)
+function launchChecks(req) {
+  const s = settings();
+  const placeholder = (v) => !v || /example\.com|Jūsu uzņēmums|40000000000/.test(v);
+  const me = db.prepare('SELECT totp_enabled FROM users WHERE id = ?').get(req.user.id) || {};
+  const base = process.env.BASE_URL || '';
+  return [
+    [!placeholder(s.company_info) && !!s.company_name, 'Реквизиты компании', 'Название, рег. номер и адрес — в Настройках', '/admin/settings'],
+    [!placeholder(s.support_email), 'Email поддержки', 'Сейчас заглушка — укажите настоящий в Настройках', '/admin/settings'],
+    [!!s.return_address, 'Адрес для возврата', 'Покупатели увидят его на странице возврата', '/admin/settings'],
+    [mailEnabled(), 'Почта (SMTP)', 'письма клиентам, поставщикам и вам'],
+    [!!stripe, 'Оплата Stripe', 'STRIPE_SECRET_KEY — без него заказы оплачиваются вручную'],
+    [!stripe || !!process.env.STRIPE_WEBHOOK_SECRET, 'Stripe webhook', 'STRIPE_WEBHOOK_SECRET — подтверждение оплаты'],
+    [printful.enabled(), 'Printful', 'PRINTFUL_API_KEY — товары и заказы Printful'],
+    [!!me.totp_enabled, 'Вход с кодом (2FA)', 'Включите в разделе Безопасность', '/admin/security'],
+    [require('../src/backup').enabled(), 'Резервные копии', 'BACKUP_S3_* — копии базы раз в сутки', '/admin/security'],
+    [!!process.env.SENTRY_DSN, 'Сбор ошибок (Sentry)', 'SENTRY_DSN'],
+    [!!process.env.JWT_SECRET, 'Секретный ключ', 'JWT_SECRET'],
+    [/^https:\/\//.test(base) && !/onrender\.com/.test(base), 'Свой домен', 'BASE_URL, например https://topbaltic.eu'],
+  ].map(([ok, title, hint, href]) => ({ ok: !!ok, title, hint, href }));
+}
 
 /* ---------- Товары ---------- */
 router.get('/products', (req, res) => {
@@ -518,13 +540,19 @@ router.post('/subscribers/:id/delete', (req, res) => {
 });
 
 /* ---------- Настройки ---------- */
-const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup'];
+const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
+  'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en'];
 router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки' }));
 router.post('/settings', (req, res) => {
+  for (const k of ['support_email', 'notify_email']) {
+    const v = String(req.body[k] || '').trim();
+    if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return back(res, '/admin/settings', `Неверный email: ${v}`);
+  }
   for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, 500));
   setSetting('currency', /^[A-Z]{3}$/.test(String(req.body.currency || '').toUpperCase()) ? String(req.body.currency).toUpperCase() : 'EUR');
   setSetting('free_shipping_from', toCents(req.body.free_shipping_from));
   setSetting('shipping_price', toCents(req.body.shipping_price));
+  setSetting('shop_paused', req.body.shop_paused ? '1' : '0');
   back(res, '/admin/settings');
 });
 

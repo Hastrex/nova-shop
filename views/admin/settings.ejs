@@ -18,7 +18,30 @@
         <div class="field"><label>Строка объявления (EN)</label><input name="announcement_en" value="<%= s.announcement_en || '' %>"></div>
       </div>
       <div class="field"><label>Версия политики (окно согласия)</label><input name="policy_version" value="<%= s.policy_version || '' %>"><div class="hint">Покупатель видит окно с политикой, пока не нажмёт «Принять». Измените значение (например, на сегодняшнюю дату) после правки документов — окно снова покажется всем.</div></div>
-      <div class="field"><label>Реквизиты компании (показываются в подвале и документах)</label><textarea name="company_info" rows="3"><%= s.company_info %></textarea></div>
+    </div>
+    <div class="card form">
+      <h3>Реквизиты продавца</h3>
+      <div class="hint" style="margin-bottom:10px">По закону покупатель должен видеть, кто продавец. Показываются в подвале сайта, условиях, форме отказа и письмах.</div>
+      <div class="cols2">
+        <div class="field"><label>Название компании</label><input name="company_name" value="<%= s.company_name || '' %>" placeholder="SIA «Topbaltic»"></div>
+        <div class="field"><label>Рег. номер</label><input name="company_reg_no" value="<%= s.company_reg_no || '' %>" placeholder="40000000000"></div>
+      </div>
+      <div class="cols2">
+        <div class="field"><label>Номер плательщика НДС (PVN)</label><input name="company_vat" value="<%= s.company_vat || '' %>" placeholder="LV40000000000"><div class="hint">Пусто, если компания не плательщик НДС</div></div>
+        <div class="field"><label>Телефон (необязательно)</label><input name="company_phone" value="<%= s.company_phone || '' %>" placeholder="+371 ..."></div>
+      </div>
+      <div class="field"><label>Юридический адрес</label><input name="company_address" value="<%= s.company_address || '' %>" placeholder="Iela 1, Rīga, LV-1001, Latvija"></div>
+      <div class="field"><label>Адрес для возврата товаров</label><input name="return_address" value="<%= s.return_address || '' %>" placeholder="Куда покупатель отправляет возврат"><div class="hint">Показывается на странице «Возврат» и в письме после отказа от договора. Пусто — пишем «пришлём адрес».</div></div>
+      <% if (s.company_name) { %>
+        <div class="hint">На сайте будет: <b><%= s.company_info %></b></div>
+        <input type="hidden" name="company_info" value="<%= s.company_info %>">
+      <% } else { %>
+        <div class="field"><label>Или одной строкой (старый вариант)</label><textarea name="company_info" rows="2"><%= s.company_info %></textarea><div class="hint">Используется, пока не заполнено «Название компании»</div></div>
+      <% } %>
+    </div>
+    <div class="card form">
+      <h3>Уведомления</h3>
+      <div class="field"><label>Email для уведомлений магазину</label><input name="notify_email" type="email" value="<%= s.notify_email || '' %>" placeholder="Например, ваш личный email"><div class="hint">Сюда приходят новые заказы, сообщения с сайта и отказы от договора. Пусто — на email поддержки.</div></div>
     </div>
   </div>
   <div style="display:grid;gap:16px;align-content:start">
@@ -32,7 +55,19 @@
         <div class="field"><label>Стоимость доставки</label><input name="shipping_price" value="<%= (parseInt(s.shipping_price, 10) / 100).toFixed(2) %>"></div>
         <div class="field"><label>Бесплатно от</label><input name="free_shipping_from" value="<%= (parseInt(s.free_shipping_from, 10) / 100).toFixed(2) %>"><div class="hint">0 — без бесплатной доставки</div></div>
       </div>
+      <div class="cols2">
+        <div class="field"><label>Обработка заказа, раб. дней</label><input name="processing_days" value="<%= s.processing_days %>"><div class="hint">Например 1–3</div></div>
+        <div class="field"><label>Доставка, раб. дней</label><input name="delivery_days" value="<%= s.delivery_days %>"><div class="hint">Например 5–12. Если у товара свой срок — берётся он</div></div>
+      </div>
       <div class="field"><label>Наценка по умолчанию (×)</label><input name="default_markup" value="<%= s.default_markup %>"></div>
+      <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
+    </div>
+    <div class="card form">
+      <h3>Пауза магазина</h3>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="shop_paused" value="1" <%= s.shop_paused === '1' ? 'checked' : '' %>> Временно не принимать заказы</label>
+      <div class="hint" style="margin-bottom:10px">Сайт работает, но оформить заказ нельзя, сверху видно сообщение. Удобно на время отпуска или проблем у поставщика.</div>
+      <div class="field"><label>Сообщение (LV)</label><input name="pause_message" value="<%= s.pause_message %>"></div>
+      <div class="field"><label>Сообщение (EN)</label><input name="pause_message_en" value="<%= s.pause_message_en %>"></div>
       <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
     </div>
   </div>

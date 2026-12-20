@@ -3,9 +3,9 @@ const { db, settings } = require('../src/db');
 const { orderNumber } = require('../src/util');
 const { stripe, createCheckout } = require('../src/payments');
 const rateLimit = require('express-rate-limit');
-const { sendMail } = require('../src/mailer');
+const { sendMail, shopInbox } = require('../src/mailer');
 const promo = require('../src/promo');
-const { markPaid } = require('../src/dropship');
+const { markPaid, notifyCustomer, notifyShop } = require('../src/dropship');
 const { applyPriorPrice } = require('../src/pricing');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
 
@@ -119,7 +119,8 @@ router.post('/api/cart', (req, res) => {
 router.get('/checkout', (req, res) => {
   const form = { ...(req.user || {}) };
   if (!form.country_code && form.country) form.country_code = (COUNTRIES.find(([, n]) => n.toLowerCase() === String(form.country).toLowerCase()) || [])[0];
-  res.render('checkout', { title: req.t('Pasūtījuma noformēšana'), form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+  const paused = settings().shop_paused === '1';
+  res.render('checkout', { title: req.t('Pasūtījuma noformēšana'), form, error: paused ? res.locals.ts('pause_message') : null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 });
 
 router.post('/checkout', async (req, res, next) => {
@@ -137,6 +138,7 @@ router.post('/checkout', async (req, res, next) => {
     f.country = COUNTRY_NAME[f.country_code] || '';
     f.state = f.state.toUpperCase();
     const errors = [];
+    if (s.shop_paused === '1') errors.push(res.locals.ts('pause_message'));
     if (!c.items.length) errors.push(req.t('Grozs ir tukšs.'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push(req.t('Norādiet derīgu e-pasta adresi.'));
     for (const [k, msg] of [['name', 'Norādiet vārdu.'], ['address', 'Norādiet adresi.'], ['city', 'Norādiet pilsētu.'], ['zip', 'Norādiet pasta indeksu.'], ['country', 'Norādiet valsti.']]) if (!f[k]) errors.push(req.t(msg));
@@ -164,6 +166,8 @@ router.post('/checkout', async (req, res, next) => {
       const session = await createCheckout({ order, items: c.items.map((i) => ({ ...i, title: res.locals.tf(i, 'title') })), baseUrl, lang: req.lang });
       return res.redirect(303, session.url);
     }
+    // Ручной заказ: письмо покупателю и магазину (в фоне, чтобы не задерживать ответ)
+    notifyCustomer(orderId).then(() => notifyShop(orderId)).catch((e) => console.error('Письма о заказе:', e.message));
     return res.redirect(303, `/checkout/success?order=${number}`);
   } catch (e) { next(e); }
 });
@@ -220,7 +224,7 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
       .run(f.name, f.email, f.subject || null, f.order_number || null, f.message, req.lang, req.user ? req.user.id : null);
 
     const s = settings();
-    const to = process.env.CONTACT_EMAIL || s.support_email || process.env.ADMIN_EMAIL;
+    const to = shopInbox(s);
     if (to) {
       const text = `Новое сообщение с сайта ${s.store_name}\n\nИмя: ${f.name}\nEmail: ${f.email}\nТема: ${f.subject || '—'}\nЗаказ: ${f.order_number || '—'}\nЯзык: ${req.lang}\n\n${f.message}\n\nОтветьте на это письмо — ответ уйдёт покупателю.`;
       sendMail({ to, replyTo: f.email, subject: `${s.store_name}: ${f.subject || 'сообщение с сайта'} — ${f.name}`, text })
