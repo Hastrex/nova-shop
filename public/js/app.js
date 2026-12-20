@@ -181,10 +181,46 @@
     $$('.reveal').forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; io.observe(el); });
   } else $$('.reveal').forEach((el) => el.classList.add('in'));
 
-  try {
-    if (!localStorage.getItem('cookie_ok')) $('#cookie')?.classList.add('show');
-    $('#cookieOk')?.addEventListener('click', () => { localStorage.setItem('cookie_ok', '1'); $('#cookie').classList.remove('show'); });
-  } catch { /* noop */ }
+  /* ---------- Окно согласия с политикой ---------- */
+  const policy = $('#policy');
+  if (policy) {
+    const ver = policy.dataset.version || '1';
+    const cookieVer = (document.cookie.match(/(?:^|; )policy_ok=([^;]*)/) || [])[1];
+    let stored = null;
+    try { stored = localStorage.getItem('policy_ok'); } catch { /* приватный режим */ }
+    if (stored !== ver && decodeURIComponent(cookieVer || '') !== ver) {
+      const box = policy.querySelector('.policy-box');
+      const focusables = () => [...box.querySelectorAll('a[href], button')];
+      const prevFocus = document.activeElement;
+      const close = (accepted) => {
+        if (accepted) {
+          try { localStorage.setItem('policy_ok', ver); } catch { /* noop */ }
+          document.cookie = `policy_ok=${encodeURIComponent(ver)}; max-age=${365 * 24 * 3600}; path=/; samesite=lax`;
+        }
+        policy.classList.remove('show');
+        document.documentElement.classList.remove('policy-open');
+        setTimeout(() => { policy.hidden = true; }, 400);
+        document.removeEventListener('keydown', onKey);
+        if (prevFocus && prevFocus.focus) prevFocus.focus();
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') close(false); // закрыть до следующей страницы
+        if (e.key === 'Tab') {
+          const f = focusables(); const first = f[0]; const last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      };
+      setTimeout(() => {
+        policy.hidden = false;
+        requestAnimationFrame(() => policy.classList.add('show'));
+        document.documentElement.classList.add('policy-open');
+        $('#policyAccept').focus({ preventScroll: true });
+        document.addEventListener('keydown', onKey);
+      }, 600);
+      $('#policyAccept').addEventListener('click', () => close(true));
+    }
+  }
 
   updateCount();
   renderCart().catch(() => {});

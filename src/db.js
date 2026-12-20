@@ -171,6 +171,7 @@ const DEFAULT_SETTINGS = {
   allow_cod: '0',
   announcement: 'Bezmaksas piegāde no 49 € · Atgriešana 14 dienu laikā',
   store_tagline_en: 'Things that make life easier',
+  policy_version: '2026-12-20',
   announcement_en: 'Free shipping over €49 · 14-day returns',
 };
 

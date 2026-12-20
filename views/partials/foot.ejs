@@ -45,10 +45,21 @@
   </div>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="cookie" id="cookie">
-  <p><%= t('Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam, groza darbībai un valodas izvēlei.') %> <a href="/page/privacy" style="text-decoration:underline"><%= t('Uzzināt vairāk') %></a></p>
-  <div><button class="btn sm" id="cookieOk"><%= t('Sapratu') %></button></div>
+<% if (!['/page/privacy', '/page/terms'].includes(path)) { %>
+<div class="policy" id="policy" data-version="<%= s.policy_version || '1' %>" hidden>
+  <div class="policy-backdrop"></div>
+  <div class="policy-box" role="dialog" aria-modal="true" aria-labelledby="policyTitle" aria-describedby="policyText">
+    <span class="policy-mark" aria-hidden="true"><%= String(s.store_name || 'T').charAt(0) %></span>
+    <h2 id="policyTitle"><%= t('Jūsu privātums') %></h2>
+    <p id="policyText"><%= t('Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam, groza darbībai un valodas izvēlei.') %>
+      <%= t('Lūdzu, iepazīstieties ar mūsu') %> <a href="/page/privacy"><%= t('privātuma politiku') %></a> <%= t('un') %> <a href="/page/terms"><%= t('pārdošanas noteikumiem') %></a>.</p>
+    <div class="policy-actions">
+      <button type="button" class="btn accent" id="policyAccept"><%= t('Pieņemt') %></button>
+      <a class="btn ghost" href="/page/privacy"><%= t('Lasīt politiku') %></a>
+    </div>
+  </div>
 </div>
+<% } %>
 <script src="/js/app.js?v=<%= v %>" defer></script>
 </body>
 </html>

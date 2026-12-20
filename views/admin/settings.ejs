@@ -17,6 +17,7 @@
         <div class="field"><label>Строка объявления (LV)</label><input name="announcement" value="<%= s.announcement %>"><div class="hint">Оставьте пустой, чтобы скрыть</div></div>
         <div class="field"><label>Строка объявления (EN)</label><input name="announcement_en" value="<%= s.announcement_en || '' %>"></div>
       </div>
+      <div class="field"><label>Версия политики (окно согласия)</label><input name="policy_version" value="<%= s.policy_version || '' %>"><div class="hint">Покупатель видит окно с политикой, пока не нажмёт «Принять». Измените значение (например, на сегодняшнюю дату) после правки документов — окно снова покажется всем.</div></div>
       <div class="field"><label>Реквизиты компании (показываются в подвале и документах)</label><textarea name="company_info" rows="3"><%= s.company_info %></textarea></div>
     </div>
   </div>

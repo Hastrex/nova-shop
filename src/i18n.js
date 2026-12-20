@@ -280,6 +280,13 @@ const EN = {
   'Varat atrakstīties jebkurā laikā.': 'You can unsubscribe at any time.',
   'Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam, groza darbībai un valodas izvēlei.': 'We only use essential cookies — to keep you signed in, run your cart and remember your language.',
 
+  // Окно согласия с политикой
+  'Jūsu privātums': 'Your privacy',
+  'Lūdzu, iepazīstieties ar mūsu': 'Please review our',
+  'privātuma politiku': 'privacy policy',
+  'Pieņemt': 'Accept',
+  'Lasīt politiku': 'Read the policy',
+
   // Форма «Связаться с нами»
   'Rakstiet mums': 'Write to us',
   'Atbildēsim vienas darba dienas laikā.': 'We reply within one business day.',

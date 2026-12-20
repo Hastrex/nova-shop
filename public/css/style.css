@@ -72,6 +72,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.sm { height: 42px; padding: 0 22px; font-size: 11px; }
 .btn.block { width: 100%; }
 .btn[disabled] { opacity: .4; pointer-events: none; }
+.btn:focus-visible, .vbtn:focus-visible, .chip:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
 
 /* ---------- Hero ---------- */
 .hero { padding: 0 0 20px; }
@@ -322,7 +323,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .footer a { transition: color .3s; }
 .footer a:hover { color: var(--bg); }
 .sub-form { display: flex; gap: 0; margin-top: 28px; max-width: 400px; border-bottom: 1px solid rgba(176, 141, 87, .45); }
-.sub-form input { flex: 1; height: 50px; border: 0; background: transparent; padding: 0 2px; color: var(--bg); outline: none; font-size: 14px; }
+.sub-form input { flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0 2px; color: var(--bg); outline: none; font-size: 14px; }
 .sub-form input::placeholder { color: #7d7468; }
 .sub-form .btn { height: 50px; border: 0; background: transparent; color: var(--gold-2); padding: 0 4px 0 16px; }
 .sub-form .btn:hover { color: var(--bg); background: transparent; }
@@ -339,11 +340,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .toast img { width: 48px; height: 60px; object-fit: cover; }
 .toast b { font-weight: 400; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; color: var(--gold-2); }
 .toast a { color: var(--bg); margin-left: 8px; white-space: nowrap; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; border-bottom: 1px solid var(--gold); }
-.cookie { position: fixed; left: 24px; bottom: 24px; max-width: 380px; background: var(--paper); border: 1px solid var(--line); padding: 24px; box-shadow: var(--shadow); z-index: 90; font-size: 14px; display: none; }
-.cookie.show { display: block; }
-.cookie p { margin: 0 0 16px; color: var(--ink-2); }
-.cookie a { border-bottom: 1px solid var(--gold); }
-.cookie div { display: flex; gap: 8px; }
+.policy { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; }
+.policy[hidden] { display: none; }
+.policy-backdrop { position: absolute; inset: 0; background: rgba(13, 12, 10, .55); backdrop-filter: blur(3px); opacity: 0; transition: opacity .5s var(--ease); }
+.policy-box { position: relative; width: min(520px, 100%); max-width: calc(100vw - 32px); box-sizing: border-box; background: var(--paper); padding: 52px 48px 44px; text-align: center; box-shadow: 0 40px 80px -30px rgba(13, 12, 10, .55); opacity: 0; transform: translateY(18px); transition: opacity .55s var(--ease), transform .55s var(--ease); }
+.policy-box::before { content: ''; position: absolute; inset: 12px; border: 1px solid var(--line); pointer-events: none; }
+.policy.show .policy-backdrop { opacity: 1; }
+.policy.show .policy-box { opacity: 1; transform: none; }
+.policy-mark { display: block; font-family: var(--display); font-style: italic; font-size: 46px; line-height: 1; color: var(--gold); margin-bottom: 14px; }
+.policy-box h2 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0 0 16px; }
+.policy-box p { color: var(--ink-2); font-size: 15px; margin: 0 0 30px; line-height: 1.75; }
+.policy-box p a { border-bottom: 1px solid var(--gold); }
+.policy-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; }
+html.policy-open { overflow: hidden; }
 
 /* ---------- Reveal ---------- */
 .reveal { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
@@ -388,7 +397,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .hero-main { padding: 48px 26px; }
   .header .container { gap: 10px; height: 70px; }
   .nav { top: 70px; }
-  .logo { font-size: 22px; letter-spacing: .24em; }
+  .logo { font-size: 19px; letter-spacing: .14em; padding-left: 0; gap: 8px; }
+  .header .container > * { min-width: 0; }
   .hicon { width: 36px; height: 36px; }
   .hicons { gap: 0; }
   .lang-switch a { padding: 5px 6px; }
@@ -412,7 +422,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .hero-stats b { font-size: 26px; white-space: nowrap; }
   .panel { padding: 24px; }
   .contact-box { padding: 28px 20px; }
+  .policy-box { padding: 40px 24px 30px; }
+  .policy-box h2 { font-size: 28px; }
+  .policy-actions .btn { width: 100%; }
   .contact-box::before { left: 20px; }
   .btn { padding: 0 24px; }
+}
+@media (max-width: 400px) {
+  .header .container { gap: 6px; }
+  .logo { font-size: 17px; letter-spacing: .1em; gap: 7px; }
+  .burger, .hicon { width: 34px; height: 34px; }
+  .lang-switch a { padding: 5px 4px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
