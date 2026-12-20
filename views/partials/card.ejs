@@ -19,7 +19,6 @@
   <% } %>
   </div>
   <div class="card-body">
-    <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %></span></div>
     <a href="/product/<%= p.slug %>"><h3 class="card-title"><%= tf(p, 'title') %></h3></a>
     <% if (p.variant_count > 1) { %><div class="variants-note"><%= p.variant_count %> <%= plural(p.variant_count, 'variants', 'varianti') %></div><% } %>
     <div class="price"><b><%= p.variant_count > 1 ? t('no ') : '' %><%= fmt(p.price_cents) %></b><% if (p.compare_at_cents && p.compare_at_cents > p.price_cents) { %><s><%= fmt(p.compare_at_cents) %></s><% } %></div>

@@ -5,10 +5,12 @@
       <div>
         <div class="logo"><i></i><%= s.store_name %></div>
         <p style="max-width:340px;margin:0"><%= ts('store_tagline') %>. <%= t('Rūpīgi atlasām preces un piegādājam tās tieši no partneru noliktavām.') %></p>
-        <form class="sub-form" id="subForm">
-          <input type="email" required placeholder="<%= t('E-pasts atlaidēm un jaunumiem') %>" aria-label="<%= t('E-pasts') %>">
+        <form class="sub-form" id="subForm" action="/subscribe" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="email" name="email" required maxlength="200" placeholder="<%= t('E-pasts jaunumiem') %>" aria-label="<%= t('E-pasts') %>">
           <button class="btn accent sm" style="height:48px"><%= t('Pierakstīties') %></button>
         </form>
+        <p class="sub-note"><%= t('Varat atrakstīties jebkurā laikā.') %> <a href="/page/privacy"><%= t('Privātuma politika') %></a></p>
       </div>
       <div>
         <h4><%= t('Veikals') %></h4>
@@ -38,13 +40,13 @@
     </div>
     <div class="footer-bottom">
       <span>© <%= new Date().getFullYear() %> <%= s.store_name %>. <%= s.company_info %></span>
-      <div class="payments"><span>VISA</span><span>MASTERCARD</span><span>APPLE PAY</span><span>GOOGLE PAY</span></div>
+      <% if (stripeOn) { %><div class="payments"><span>VISA</span><span>MASTERCARD</span><span>APPLE PAY</span><span>GOOGLE PAY</span></div><% } %>
     </div>
   </div>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cookie" id="cookie">
-  <p><%= t('Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam un groza darbībai.') %> <a href="/page/privacy" style="text-decoration:underline"><%= t('Uzzināt vairāk') %></a></p>
+  <p><%= t('Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam, groza darbībai un valodas izvēlei.') %> <a href="/page/privacy" style="text-decoration:underline"><%= t('Uzzināt vairāk') %></a></p>
   <div><button class="btn sm" id="cookieOk"><%= t('Sapratu') %></button></div>
 </div>
 <script src="/js/app.js?v=<%= v %>" defer></script>

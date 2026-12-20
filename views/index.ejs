@@ -14,9 +14,9 @@
         </div>
       </div>
       <div class="hero-stats">
-        <div><b>12 000+</b><span><%= t('apmierināti klienti') %></span></div>
-        <div><b>4.9 ★</b><span><%= t('vidējais vērtējums') %></span></div>
         <div><b><%= t('14 dienas') %></b><span><%= t('atgriešanai') %></span></div>
+        <div><b>2–5</b><span><%= t('darba dienas izgatavošanai') %></span></div>
+        <div><b><%= COUNTRY_COUNT %></b><span><%= t('piegādes valstis') %></span></div>
       </div>
     </div>
     <% if (featured.length) { %><div class="hero-side <%= featured.length === 1 ? 'one' : '' %>">
@@ -33,7 +33,7 @@
 <div class="marquee" aria-hidden="true">
   <div class="marquee-track">
     <% for (let k = 0; k < 2; k++) { %>
-      <span><%= t('Bezmaksas piegāde no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %></span><span><%= t('Droša apmaksa') %></span><span><%= t('Atgriešana 14 dienu laikā') %></span><span><%= t('Atbalsts 7 dienas nedēļā') %></span><span><%= t('Jaunumi katru nedēļu') %></span>
+      <span><%= t('Bezmaksas piegāde no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %></span><% if (stripeOn) { %><span><%= t('Droša apmaksa') %></span><% } %><span><%= t('Atgriešana 14 dienu laikā') %></span><span><%= t('Atbilde 1 darba dienas laikā') %></span><span><%= t('Izgatavots pēc pasūtījuma') %></span>
     <% } %>
   </div>
 </div>
@@ -67,11 +67,11 @@
   <div class="container">
     <div class="band reveal">
       <div>
-        <h3><%= t('Pirmajam pasūtījumam — atlaide') %></h3>
-        <p><%= t('Reģistrējieties, lai sekotu pasūtījumiem, saglabātu piegādes adresi un pirmie uzzinātu par izpārdošanām.') %></p>
+        <h3><%= t('Izveidojiet savu kontu') %></h3>
+        <p><%= t('Sekojiet pasūtījumiem, saglabājiet piegādes adresi un noformējiet nākamos pirkumus ātrāk.') %></p>
         <a href="/register" class="btn light"><%= t('Izveidot kontu') %></a>
       </div>
-      <div class="big">−10%</div>
+      <div class="big" aria-hidden="true"><%= String(s.store_name || 'N').charAt(0) %></div>
     </div>
   </div>
 </section>
@@ -87,8 +87,8 @@
 
 <section class="section">
   <div class="container perks">
-    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'truck', size: 28 }) %></div><b><%= t('Ātra piegāde') %></b><span><%= t('Nosūtīšana no noliktavas 1–3 dienu laikā') %></span></div>
-    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'lock', size: 28 }) %></div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes, Apple Pay un Google Pay ar Stripe') %></span></div>
+    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'truck', size: 28 }) %></div><b><%= t('Izgatavots pēc pasūtījuma') %></b><span><%= t('Ražošana 2–5 darba dienās, pēc tam piegāde ar izsekošanu') %></span></div>
+    <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'lock', size: 28 }) %></div><b><%= t('Droša apmaksa') %></b><span><%= stripeOn ? t('Kartes, Apple Pay un Google Pay ar Stripe') : t('Apmaksas veidu saskaņosim pēc pasūtījuma') %></span></div>
     <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'return', size: 28 }) %></div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Bez liekiem jautājumiem un sarežģījumiem') %></span></div>
     <div class="perk reveal"><div class="ico"><%- include('partials/icon', { name: 'chat', size: 28 }) %></div><b><%= t('Dzīvs atbalsts') %></b><span><%= t('Atbildam uz e-pastiem vienas dienas laikā') %></span></div>
   </div>

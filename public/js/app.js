@@ -165,7 +165,16 @@
     r.readAsText(f);
   });
   $('#burger')?.addEventListener('click', () => $('#nav').classList.toggle('open'));
-  $('#subForm')?.addEventListener('submit', (e) => { e.preventDefault(); e.target.innerHTML = `<p style="color:#d7f25c;font-weight:700;margin:12px 0 0">${T('subscribed')}</p>`; });
+  $('#subForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await fetch('/subscribe', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f)) });
+      if (!r.ok) throw new Error();
+      f.innerHTML = `<p class="sub-ok">${T('subscribed')}</p>`;
+    } catch { btn.disabled = false; f.querySelector('input[type=email]').focus(); }
+  });
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -40px' });

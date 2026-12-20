@@ -355,7 +355,8 @@ router.post('/suppliers/:id/delete', (req, res) => {
 /* ---------- Пользователи ---------- */
 router.get('/users', (req, res) => {
   const users = db.prepare('SELECT u.*, (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) orders, (SELECT COALESCE(SUM(total_cents),0) FROM orders o WHERE o.user_id = u.id AND o.status IN (\'paid\',\'processing\',\'shipped\',\'delivered\')) spent FROM users u ORDER BY u.id DESC').all();
-  res.render('admin/users', { title: 'Покупатели', users });
+  const subs = db.prepare('SELECT * FROM subscribers ORDER BY id DESC').all();
+  res.render('admin/users', { title: 'Покупатели', users, subs });
 });
 router.post('/users/:id/role', (req, res) => {
   const id = Number(req.params.id);
@@ -363,6 +364,16 @@ router.post('/users/:id/role', (req, res) => {
   const role = req.body.role === 'admin' ? 'admin' : 'customer';
   db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
   back(res, '/admin/users');
+});
+
+router.get('/subscribers.csv', (req, res) => {
+  const rows = db.prepare('SELECT email, lang, created_at FROM subscribers ORDER BY id').all();
+  const csv = ['email,lang,subscribed_at', ...rows.map((r) => [r.email, r.lang || '', r.created_at].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+  res.set('Content-Disposition', 'attachment; filename="subscribers.csv"').type('text/csv').send('\uFEFF' + csv);
+});
+router.post('/subscribers/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM subscribers WHERE id = ?').run(req.params.id);
+  back(res, '/admin/users#subs');
 });
 
 /* ---------- Настройки ---------- */

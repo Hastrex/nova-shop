@@ -11,7 +11,6 @@
       <% } %>
     </div>
     <div class="pdp-info">
-      <div class="stars">★★★★★<span><%= Number(p.rating).toFixed(1) %> <%= t('· pārbaudīta prece') %></span></div>
       <h1><%= tf(p, 'title') %></h1>
       <% const st = (selected || p).stock; %><span id="stockLine"><% if (st > 0) { %><span class="stock-ok"><%= t('Ir noliktavā') %><%= st < 10 ? ' ' + t('— atlikuši {n} gab.', { n: st }) : '' %></span><% } else { %><span class="status st-cancelled"><%= t('Nav pieejams') %></span><% } %></span>
       <% const cur = selected || p; %>

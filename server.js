@@ -67,6 +67,9 @@ app.use((req, res, next) => {
   res.locals.fmt = (c) => money(c, s.currency, s.locale);
   res.locals.STATUS = STATUS_LABELS;
   res.locals.STATUS_LV = STATUS_LV;
+  res.locals.stripeOn = !!process.env.STRIPE_SECRET_KEY;
+  res.locals.baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  res.locals.COUNTRY_COUNT = require('./src/countries').COUNTRIES.length;
   res.locals.path = req.path;
   res.locals.title = '';
   next();
@@ -75,6 +78,12 @@ app.use(require('./src/i18n').middleware);
 app.use(loadUser);
 app.use(csrf);
 
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/admin')) {
+    res.locals.categories = require('./src/db').db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1 AND p.parent_id IS NULL) AS cnt FROM categories c ORDER BY sort, name').all();
+  }
+  next();
+});
 app.use('/', require('./routes/auth'));
 app.use('/account', require('./routes/account'));
 app.use('/admin', require('./routes/admin'));

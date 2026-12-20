@@ -265,6 +265,21 @@ const EN = {
   'Atcelts': 'Cancelled',
   'Atmaksāts': 'Refunded',
 
+  // Правдивые тексты главной
+  'darba dienas izgatavošanai': 'business days to make',
+  'piegādes valstis': 'delivery countries',
+  'Izveidojiet savu kontu': 'Create your account',
+  'Sekojiet pasūtījumiem, saglabājiet piegādes adresi un noformējiet nākamos pirkumus ātrāk.': 'Track your orders, save your delivery address and check out faster next time.',
+  'Atbilde 1 darba dienas laikā': 'Reply within 1 business day',
+  'Izgatavots pēc pasūtījuma': 'Made to order',
+  'Ražošana 2–5 darba dienās, pēc tam piegāde ar izsekošanu': 'Produced in 2–5 business days, then shipped with tracking',
+  'Apmaksas veidu saskaņosim pēc pasūtījuma': 'We’ll agree on payment after you order',
+  'Pasūtījumu statuss un izsekošana': 'Order status and tracking',
+  'Visi pasūtījumi vienuviet': 'All your orders in one place',
+  'E-pasts jaunumiem': 'Email for news',
+  'Varat atrakstīties jebkurā laikā.': 'You can unsubscribe at any time.',
+  'Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam, groza darbībai un valodas izvēlei.': 'We only use essential cookies — to keep you signed in, run your cart and remember your language.',
+
   // Форма «Связаться с нами»
   'Rakstiet mums': 'Write to us',
   'Atbildēsim vienas darba dienas laikā.': 'We reply within one business day.',

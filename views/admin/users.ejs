@@ -18,4 +18,13 @@
       </td></tr><% }) %></tbody>
   </table></div>
 </div>
+<div class="card" style="margin-top:16px" id="subs">
+  <h3>Подписчики на новости (<%= subs.length %>) <% if (subs.length) { %><a href="/admin/subscribers.csv" class="btn ghost sm">⇩ Скачать CSV</a><% } %></h3>
+  <% if (!subs.length) { %><p class="muted" style="margin:0">Пока никто не подписался. Подписка — в подвале сайта.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Email</th><th>Язык</th><th>Дата</th><th></th></tr></thead>
+    <tbody><% subs.forEach(x => { %><tr><td><%= x.email %></td><td><%= (x.lang || 'lv').toUpperCase() %></td><td class="muted"><%= new Date(x.created_at + 'Z').toLocaleDateString('ru-RU') %></td>
+      <td style="text-align:right"><form method="post" action="/admin/subscribers/<%= x.id %>/delete" data-confirm="Удалить подписчика (например, по его просьбе)?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Удалить</button></form></td></tr><% }) %></tbody>
+  </table></div><% } %>
+</div>
 <%- include('_foot') %>

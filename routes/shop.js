@@ -12,8 +12,9 @@ const PER_PAGE = 12;
 
 const categories = () => db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1 AND p.parent_id IS NULL) AS cnt FROM categories c ORDER BY sort, name').all();
 
+// Категории для меню — на всех страницах витрины (в т.ч. вход, кабинет)
 router.use((req, res, next) => {
-  res.locals.categories = categories();
+  if (!res.locals.categories) res.locals.categories = categories();
   next();
 });
 
@@ -209,6 +210,33 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\n'));
+const baseUrlOf = (req) => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+
+router.get('/robots.txt', (req, res) => res.type('text/plain')
+  .send(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /cart\n\nSitemap: ${baseUrlOf(req)}/sitemap.xml\n`));
+
+// Карта сайта для поисковиков: страницы на латышском и английском
+router.get('/sitemap.xml', (req, res) => {
+  const base = baseUrlOf(req);
+  const paths = ['/', '/catalog', ...Object.keys(PAGES).map((p) => `/page/${p}`)];
+  db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
+  db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
+  const esc = (u) => u.replace(/&/g, '&amp;');
+  const url = (p, l) => esc(`${base}${p}${p.includes('?') ? '&' : '?'}lang=${l}`);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map((p) => ['lv', 'en'].map((l) => `  <url><loc>${url(p, l)}</loc><xhtml:link rel="alternate" hreflang="lv" href="${url(p, 'lv')}"/><xhtml:link rel="alternate" hreflang="en" href="${url(p, 'en')}"/></url>`).join('\n')).join('\n')}\n</urlset>`;
+  res.type('application/xml').send(xml);
+});
+
+/* ---------- Подписка на новости ---------- */
+const subLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => (req.get('accept') || '').includes('json') ? res.status(429).json({ ok: false }) : res.redirect(303, '/') });
+router.post('/subscribe', subLimiter, (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
+  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (ok) db.prepare('INSERT INTO subscribers(email, lang) VALUES(?, ?) ON CONFLICT(email) DO NOTHING').run(email, req.lang);
+  if ((req.get('accept') || '').includes('json')) return res.status(ok ? 200 : 400).json({ ok });
+  const back = String(req.get('referer') || '/');
+  res.redirect(303, back.startsWith(baseUrlOf(req)) || back.startsWith('/') ? back : '/');
+});
 
 module.exports = router;
