@@ -6,6 +6,7 @@
   <title><%= title ? title + ' — ' + s.store_name : s.store_name + ' — ' + ts('store_tagline') %></title>
   <meta name="description" content="<%= typeof metaDesc !== 'undefined' ? metaDesc : ts('store_tagline') %>">
   <meta name="csrf" content="<%= csrf %>">
+  <% if (s.google_verification) { %><meta name="google-site-verification" content="<%= s.google_verification %>"><% } %>
   <meta property="og:title" content="<%= title || s.store_name %>">
   <meta property="og:site_name" content="<%= s.store_name %>">
   <meta property="og:locale" content="<%= lang === 'en' ? 'en_GB' : 'lv_LV' %>">

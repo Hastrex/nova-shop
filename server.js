@@ -107,6 +107,7 @@ app.use((req, res, next) => {
 app.use(require('./src/i18n').middleware);
 app.use(loadUser);
 app.use(csrf);
+app.use(require('./src/stats').middleware);
 
 app.use((req, res, next) => {
   if (!req.path.startsWith('/admin')) {
