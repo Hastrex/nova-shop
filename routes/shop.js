@@ -187,8 +187,20 @@ router.get('/checkout/success', async (req, res, next) => {
     }
     const fresh = db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-    res.render('success', { title: req.t('Paldies par pasūtījumu!'), order: fresh, items });
+    const inv = require('../src/invoice');
+    const invoiceLink = inv.hasInvoice(fresh) ? inv.invoiceUrl(fresh.number).replace(/^https?:\/\/[^/]+/, '') : null;
+    res.render('success', { title: req.t('Paldies par pasūtījumu!'), order: fresh, items, invoiceLink });
   } catch (e) { next(e); }
+});
+
+// Счёт PDF по ссылке из письма или со страницы «Спасибо» (подписанный токен)
+router.get('/invoice/:number.pdf', (req, res, next) => {
+  const inv = require('../src/invoice');
+  const order = db.prepare('SELECT * FROM orders WHERE number = ?').get(String(req.params.number));
+  if (!order || !inv.hasInvoice(order) || !inv.checkInvoiceToken(order.number, req.query.t)) return next();
+  const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+  res.type('application/pdf').set('Content-Disposition', `inline; filename="rekins-${order.number}.pdf"`).set('Cache-Control', 'private, no-store');
+  inv.renderInvoice(order, items, req.lang, res);
 });
 
 const PAGES = {
