@@ -202,6 +202,11 @@ addColumn('categories', 'name_en', 'TEXT');
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 addColumn('orders', 'promo_code', 'TEXT');
 addColumn('orders', 'discount_cents', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');   // +1 = выход со всех устройств
+addColumn('users', 'totp_secret', 'TEXT');                           // 2FA (код из приложения)
+addColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('subscribers', 'confirmed', 'INTEGER NOT NULL DEFAULT 1'); // старые подписчики считаются подтверждёнными
+addColumn('subscribers', 'confirmed_at', 'TEXT');
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 // История цен для правила 30 дней (ст. 6a Директивы 98/6/ЕС, «Omnibus»).

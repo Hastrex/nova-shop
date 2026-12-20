@@ -403,6 +403,47 @@ router.post('/messages/:id/delete', (req, res) => {
   back(res, '/admin/messages');
 });
 
+/* ---------- Безопасность: 2FA и выход со всех устройств ---------- */
+const totp = require('../src/totp');
+const QRCode = require('qrcode');
+const bcrypt = require('bcryptjs');
+const { revokeSessions, signIn } = require('../src/auth');
+router.get('/security', async (req, res, next) => {
+  try {
+    const u = db.prepare('SELECT totp_secret, totp_enabled FROM users WHERE id = ?').get(req.user.id);
+    let qr = null; let secret = null;
+    if (!u.totp_enabled && u.totp_secret) {
+      secret = u.totp_secret;
+      qr = await QRCode.toString(totp.otpauthUrl(secret, req.user.email, settings().store_name || 'Shop'), { type: 'svg', margin: 1, width: 200 });
+    }
+    const admins = db.prepare("SELECT id, email, name, totp_enabled FROM users WHERE role = 'admin' ORDER BY id").all();
+    res.render('admin/security', { title: 'Безопасность', enabled: !!u.totp_enabled, qr, secret, admins });
+  } catch (e) { next(e); }
+});
+router.post('/security/start', (req, res) => {
+  db.prepare('UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?').run(totp.newSecret(), req.user.id);
+  res.redirect('/admin/security');
+});
+router.post('/security/enable', (req, res) => {
+  const u = db.prepare('SELECT totp_secret FROM users WHERE id = ?').get(req.user.id);
+  if (!u.totp_secret || !totp.verify(u.totp_secret, req.body.code)) return back(res, '/admin/security', 'Неверный код — проверьте время на телефоне и попробуйте снова');
+  db.prepare('UPDATE users SET totp_enabled = 1 WHERE id = ?').run(req.user.id);
+  revokeSessions(req.user.id);
+  signIn(res, { id: req.user.id });
+  back(res, '/admin/security');
+});
+router.post('/security/disable', (req, res) => {
+  const u = db.prepare('SELECT password_hash, totp_secret FROM users WHERE id = ?').get(req.user.id);
+  if (!bcrypt.compareSync(String(req.body.password || ''), u.password_hash) || !totp.verify(u.totp_secret, req.body.code)) return back(res, '/admin/security', 'Неверный пароль или код');
+  db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE id = ?').run(req.user.id);
+  back(res, '/admin/security');
+});
+router.post('/security/logout-all', (req, res) => {
+  revokeSessions(req.user.id);
+  signIn(res, { id: req.user.id });
+  back(res, '/admin/security');
+});
+
 /* ---------- Отказы от договора ---------- */
 router.get('/withdrawals', (req, res) => {
   const list = db.prepare('SELECT w.*, o.id AS oid, o.status AS ostatus FROM withdrawals w LEFT JOIN orders o ON o.id = w.order_id ORDER BY w.id DESC LIMIT 500').all();
@@ -459,8 +500,8 @@ router.post('/users/:id/role', (req, res) => {
 });
 
 router.get('/subscribers.csv', (req, res) => {
-  const rows = db.prepare('SELECT email, lang, created_at FROM subscribers ORDER BY id').all();
-  const csv = ['email,lang,subscribed_at', ...rows.map((r) => [r.email, r.lang || '', r.created_at].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+  const rows = db.prepare('SELECT email, lang, created_at, confirmed, confirmed_at FROM subscribers ORDER BY id').all();
+  const csv = ['email,lang,subscribed_at,confirmed,confirmed_at', ...rows.map((r) => [r.email, r.lang || '', r.created_at, r.confirmed ? 'yes' : 'no', r.confirmed_at || ''].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
   res.set('Content-Disposition', 'attachment; filename="subscribers.csv"').type('text/csv').send('\uFEFF' + csv);
 });
 router.post('/subscribers/:id/delete', (req, res) => {

@@ -11,6 +11,11 @@ const { loadUser, csrf } = require('./src/auth');
 const { money, STATUS_LABELS, STATUS_LV } = require('./src/util');
 
 seed();
+// Аварийный сброс 2FA, если телефон потерян: задайте RESET_2FA_EMAIL в Render → Environment, перезапустите, затем удалите переменную
+if (process.env.RESET_2FA_EMAIL) {
+  const r = require('./src/db').db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE email = ?').run(String(process.env.RESET_2FA_EMAIL).trim().toLowerCase());
+  console.warn(`⚠️  2FA сброшена для ${process.env.RESET_2FA_EMAIL}: ${r.changes} пользователь(ей). Удалите RESET_2FA_EMAIL.`);
+}
 if (require('./src/printful').enabled()) { require('./src/printful').ensureSupplier(); require('./src/printful').startAutoSync(); }
 
 const app = express();

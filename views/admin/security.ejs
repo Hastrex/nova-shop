@@ -1,0 +1,43 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Безопасность</h1><div class="sub">Двухфакторный вход и активные сеансы</div></div></div>
+<div style="display:grid;gap:16px;max-width:760px">
+  <div class="card">
+    <h3>Вход с кодом из приложения (2FA)</h3>
+    <% if (enabled) { %>
+      <p>✓ Включено. При входе после пароля нужен 6-значный код из приложения.</p>
+      <form method="post" action="/admin/security/disable" class="inline" style="gap:8px;flex-wrap:wrap">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input name="password" type="password" placeholder="Пароль" required autocomplete="current-password">
+        <input name="code" inputmode="numeric" maxlength="7" placeholder="Код" required autocomplete="one-time-code">
+        <button class="btn danger">Отключить 2FA</button>
+      </form>
+    <% } else if (qr) { %>
+      <p>1. Установите на телефон Google Authenticator, Microsoft Authenticator или 1Password.<br>2. Отсканируйте QR-код (или введите ключ вручную).<br>3. Введите 6-значный код из приложения.</p>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+        <div style="background:#fff;padding:8px;border-radius:12px;width:216px"><%- qr %></div>
+        <div><div class="muted">Ключ:</div><code style="font-size:15px;letter-spacing:1px;word-break:break-all"><%= secret %></code></div>
+      </div>
+      <form method="post" action="/admin/security/enable" class="inline" style="gap:8px;margin-top:14px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input name="code" inputmode="numeric" maxlength="7" placeholder="123456" required autocomplete="one-time-code">
+        <button class="btn accent">Включить 2FA</button>
+      </form>
+    <% } else { %>
+      <p>Если пароль администратора украдут, злоумышленник получит заказы и данные покупателей. С 2FA одного пароля мало.</p>
+      <form method="post" action="/admin/security/start"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn accent">Настроить 2FA</button></form>
+    <% } %>
+    <p class="muted" style="margin-top:12px">Потеряли телефон? Задайте в Render → Environment переменную RESET_2FA_EMAIL с вашим email, дождитесь перезапуска, войдите по паролю и удалите переменную.</p>
+  </div>
+  <div class="card">
+    <h3>Выйти на всех других устройствах</h3>
+    <p>Все входы в ваш аккаунт на других компьютерах и телефонах станут недействительными. Этот браузер останется в системе.</p>
+    <form method="post" action="/admin/security/logout-all"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Выйти везде</button></form>
+  </div>
+  <div class="card">
+    <h3>Администраторы</h3>
+    <div class="tw"><table><thead><tr><th>Имя</th><th>Email</th><th>2FA</th></tr></thead><tbody>
+      <% admins.forEach(a => { %><tr><td><%= a.name %></td><td><%= a.email %></td><td><%= a.totp_enabled ? '✓ включена' : '— нет' %></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+</div>
+<%- include('_foot') %>

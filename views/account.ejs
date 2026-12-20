@@ -49,6 +49,22 @@
         <div class="field"><label for="np"><%= t('Jaunā parole') %></label><input id="np" name="new_password" type="password" minlength="8" required autocomplete="new-password"></div>
         <button class="btn ghost block"><%= t('Atjaunināt paroli') %></button>
       </form>
+      <section class="panel form">
+        <h3 class="form-h" style="margin:0"><%= t('Drošība un dati') %></h3>
+        <form method="post" action="/account/logout-all"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost block"><%= t('Iziet visās ierīcēs') %></button></form>
+        <a class="btn ghost block" href="/account/export"><%= t('Lejupielādēt manus datus') %></a>
+        <% if (user.role !== 'admin') { %>
+        <details>
+          <summary style="cursor:pointer;color:var(--ink-2)"><%= t('Dzēst kontu') %></summary>
+          <form method="post" action="/account/delete" class="form" style="margin-top:12px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <p style="color:var(--ink-2);margin:0"><%= t('Konts tiks dzēsts neatgriezeniski. Pasūtījumu dati tiek glabāti tikai tik ilgi, cik to prasa grāmatvedības likumi.') %></p>
+            <div class="field"><label for="dp"><%= t('Parole') %></label><input id="dp" name="password" type="password" required autocomplete="current-password"></div>
+            <button class="btn block"><%= t('Dzēst kontu neatgriezeniski') %></button>
+          </form>
+        </details>
+        <% } %>
+      </section>
     </aside>
   </div>
 </div>

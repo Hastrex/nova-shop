@@ -259,12 +259,22 @@ const handleUnsub = (req, res) => {
 router.get('/unsubscribe', handleUnsub);
 
 /* ---------- Подписка на новости ---------- */
+router.get('/subscribe/confirm', (req, res) => {
+  const ok = require('../src/newsletter').confirm(String(req.query.e || '').trim().toLowerCase(), req.query.t);
+  res.status(ok ? 200 : 400).render('error', ok
+    ? { mark: req.t('Paldies.'), title: req.t('Pierakstīšanās apstiprināta'), message: req.t('Tagad jūs saņemsiet mūsu jaunumus. Atrakstīties varat jebkurā laikā.') }
+    : { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, pierakstieties vēlreiz.') });
+});
+
 const subLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
   handler: (req, res) => (req.get('accept') || '').includes('json') ? res.status(429).json({ ok: false }) : res.redirect(303, '/') });
 router.post('/subscribe', subLimiter, (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
   const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  if (ok) db.prepare('INSERT INTO subscribers(email, lang) VALUES(?, ?) ON CONFLICT(email) DO NOTHING').run(email, req.lang);
+  if (ok) {
+    const r = db.prepare('INSERT INTO subscribers(email, lang, confirmed) VALUES(?, ?, 0) ON CONFLICT(email) DO NOTHING').run(email, req.lang);
+    if (r.changes) require('../src/newsletter').sendConfirm({ email, lang: req.lang, baseUrl: baseUrlOf(req) }).catch((e) => console.error('Письмо подтверждения подписки:', e.message));
+  }
   if ((req.get('accept') || '').includes('json')) return res.status(ok ? 200 : 400).json({ ok });
   const back = String(req.get('referer') || '/');
   res.redirect(303, back.startsWith(baseUrlOf(req)) || back.startsWith('/') ? back : '/');
