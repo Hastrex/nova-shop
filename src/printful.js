@@ -61,8 +61,16 @@ function ensureSupplier() {
   return s;
 }
 
+// Проверка подключения. /store требует разрешения stores_list, которого у ключа может не быть,
+// поэтому при отказе проверяем доступ к товарам магазина (разрешение sync_products).
 async function storeInfo() {
-  return pf('GET', '/store');
+  try {
+    return await pf('GET', '/store');
+  } catch (e) {
+    if (!/scope/i.test(e.message) && e.status !== 403) throw e;
+    await pf('GET', '/store/products?limit=1');
+    return { name: 'магазин Printful', limitedScope: true };
+  }
 }
 
 /** Импорт (синхронизация) товаров магазина Printful.

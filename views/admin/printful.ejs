@@ -21,6 +21,7 @@
     <div class="kpi"><span>Режим заказов</span><b><%= confirm ? 'Авто' : 'Черновик' %></b><small style="color:#9a5b00"><%= confirm ? 'сразу в производство' : 'подтверждаете вручную' %></small></div>
     <div class="kpi"><span>Трек-номера (webhook)</span><b><%= hookOk ? 'Включены' : 'Нет' %></b><small style="<%= hookOk ? '' : 'color:#a3260a' %>"><%= hookOk ? 'приходят автоматически' : 'нажмите «Включить» ниже' %></small></div>
   </div>
+  <% if (store && store.limitedScope) { %><div class="flash" style="background:#fff1d6;color:#7a4800">Подключение работает. Чтобы видеть здесь название магазина, можно добавить ключу разрешение «Stores list (read)» — для работы магазина оно не нужно.</div><% } %>
   <div class="g2e">
     <form method="post" action="/admin/printful/import" class="card form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
