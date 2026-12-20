@@ -159,7 +159,7 @@ addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 const DEFAULT_SETTINGS = {
-  store_name: 'NOVA',
+  store_name: 'Topbaltic',
   store_tagline: 'Lietas, kas padara dzīvi vieglāku',
   currency: 'EUR',
   locale: 'lv-LV',
@@ -182,6 +182,7 @@ for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
 }
 // Переход витрины на латышский: заменяем прежние русские значения по умолчанию
 const OLD_RU = {
+  store_name: 'NOVA',
   locale: 'ru-RU',
   store_tagline: 'Вещи, которые делают жизнь проще',
   company_info: 'ООО «Ваша компания», рег. № 0000000000, адрес: ...',
