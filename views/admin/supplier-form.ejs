@@ -19,6 +19,11 @@
       <div class="field"><label>Webhook URL</label><input name="webhook_url" value="<%= sp.webhook_url || '' %>" placeholder="https://..."></div>
       <div class="field"><label>API-ключ (Bearer)</label><input name="api_key" type="password" value="<%= sp.api_key || '' %>" autocomplete="off"></div>
     </div>
+    <h3 style="margin-top:8px">Безопасность товаров (GPSR)</h3>
+    <p class="muted" style="margin:0;font-size:13px">По Регламенту ЕС 2023/988 на странице товара нужно указать производителя (имя, почтовый адрес, email) и, если он вне ЕС, ответственное лицо в ЕС. Эти данные показываются на всех товарах этого поставщика.</p>
+    <div class="field"><label>Производитель</label><textarea name="gpsr_manufacturer" rows="2" placeholder="Пусто = ваша компания из Настроек (товар продаётся под вашей маркой)"><%= sp.gpsr_manufacturer || '' %></textarea><div class="hint">Название, почтовый адрес, email. Для print-on-demand под вашей маркой оставьте пустым.</div></div>
+    <div class="field"><label>Место изготовления</label><textarea name="gpsr_producer" rows="2" placeholder="Например: Printful Latvia AS, Ojāra Vācieša iela 6B, Rīga"><%= sp.gpsr_producer || '' %></textarea></div>
+    <div class="field"><label>Контакт по безопасности в ЕС (ответственное лицо)</label><textarea name="gpsr_eu_contact" rows="2" placeholder="Название, адрес, email — если производитель вне ЕС"><%= sp.gpsr_eu_contact || '' %></textarea></div>
     <div class="field"><label>Заметки</label><textarea name="notes" rows="3"><%= sp.notes || '' %></textarea></div>
     <button class="btn accent" style="justify-content:center">Сохранить</button>
   </form>

@@ -43,6 +43,22 @@
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'return' }) %></span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= stripeOn ? t('Droša apmaksa') : t('Apmaksa') %></b><span><%= stripeOn ? t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') : t('Pēc pasūtījuma sazināsimies ar jums par apmaksu.') %></span></div></div>
       </div>
+      <% const comp = tf(p, 'composition'), safety = tf(p, 'safety_info'); %>
+      <% if (comp || safety || p.sup_id) { %>
+      <details class="panel product-safety"<%= comp ? ' open' : '' %>>
+        <summary><%= t('Sastāvs un drošības informācija') %></summary>
+        <dl>
+          <% if (comp) { %><dt><%= t('Sastāvs') %></dt><dd><%= comp %></dd><% } %>
+          <% if (safety) { %><dt><%= t('Drošības informācija un brīdinājumi') %></dt><dd style="white-space:pre-line"><%= safety %></dd><% } %>
+          <% if (p.sup_id) { %>
+            <dt><%= t('Ražotājs') %></dt><dd><%= p.gpsr_manufacturer || (s.company_info + (s.support_email ? ', ' + s.support_email : '')) %></dd>
+            <% if (p.gpsr_producer) { %><dt><%= t('Izgatavots') %></dt><dd><%= p.gpsr_producer %></dd><% } %>
+            <% if (p.gpsr_eu_contact) { %><dt><%= t('Atbildīgā persona ES (produktu drošība)') %></dt><dd><%= p.gpsr_eu_contact %></dd><% } %>
+          <% } %>
+        </dl>
+        <p class="muted" style="font-size:13px;margin:8px 0 0"><%= t('Ja precei ir drošības problēma, rakstiet mums:') %> <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a></p>
+      </details>
+      <% } %>
     </div>
   </div>
 

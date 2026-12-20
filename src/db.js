@@ -227,6 +227,24 @@ addColumn('products', 'parent_id', 'INTEGER');
 addColumn('products', 'variant_label', 'TEXT');
 addColumn('products', 'title_en', 'TEXT');
 addColumn('products', 'description_en', 'TEXT');
+// GPSR (Regula 2023/988) и состав ткани (Regula 1007/2011)
+addColumn('products', 'composition', 'TEXT');
+addColumn('products', 'composition_en', 'TEXT');
+addColumn('products', 'safety_info', 'TEXT');
+addColumn('products', 'safety_info_en', 'TEXT');
+addColumn('suppliers', 'gpsr_manufacturer', 'TEXT'); // пусто = производитель — наша компания (товар под нашей маркой)
+addColumn('suppliers', 'gpsr_producer', 'TEXT');     // где фактически изготовлено
+addColumn('suppliers', 'gpsr_eu_contact', 'TEXT');   // контакт по безопасности в ЕС
+const PRINTFUL_GPSR = {
+  producer: 'Printful Latvia AS, Ojāra Vācieša iela 6B, Rīga, LV-1004, Latvija',
+  eu_contact: 'SINDEN VENTURES LIMITED (Printful), Markou Evgenikou 11, Mesa Geitonia, 4002 Limassol, Cyprus, gpsr@sindenventures.com',
+};
+function fillPrintfulGpsr() {
+  db.prepare(`UPDATE suppliers SET gpsr_producer = ?, gpsr_eu_contact = ?
+    WHERE (method = 'printful' OR lower(name) LIKE '%printful%') AND gpsr_producer IS NULL AND gpsr_eu_contact IS NULL`)
+    .run(PRINTFUL_GPSR.producer, PRINTFUL_GPSR.eu_contact);
+}
+fillPrintfulGpsr();
 addColumn('categories', 'name_en', 'TEXT');
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 addColumn('orders', 'promo_code', 'TEXT');
@@ -326,4 +344,4 @@ function setSetting(k, v) {
   setSettingStmt.run(k, String(v ?? ''));
 }
 
-module.exports = { db, settings, setSetting };
+module.exports = { fillPrintfulGpsr, db, settings, setSetting };

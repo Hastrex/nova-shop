@@ -12,39 +12,11 @@
       <h2>Payment</h2>
       <% if (stripeOn) { %><p>We accept Visa and Mastercard, Apple Pay and Google Pay. Payments are processed by Stripe — card details are never sent to or stored on our server.</p><% } else { %><p>After you place your order, we will contact you by email to confirm it and agree on the payment method. The order is shipped after payment.</p><% } %>
     <% } else if (slug === 'returns') { %>
-      <h2>Right of withdrawal</h2>
-      <p>You may withdraw from your purchase within 14 days of the day you (or a person you name) receive the goods, without giving any reason. If an order arrives in several parcels, the 14 days run from receipt of the last one.</p>
-      <p><a class="btn accent" href="/withdraw">Withdraw from contract here</a></p>
-      <p>You can also send us a clear statement by email to <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>, for example using the model form below. It is enough to send it before the 14 days end.</p>
-      <h2>Refunds</h2>
-      <p>We refund all payments received from you, including the standard delivery cost, without undue delay and no later than 14 days from the day we receive your withdrawal. We use the same payment method you used. We may withhold the refund until we have received the goods back or you have shown that you have sent them.</p>
-      <h2>How to return an item</h2>
-      <p><% if (s.return_address) { %>Return address: <b><%= s.return_address %></b>. Please write your order number on the parcel.<% } else { %>We’ll send you the return address.<% } %> Please send the goods back no later than 14 days after you told us about the withdrawal. You bear the direct cost of returning the goods. You are only liable for any loss in value of the goods resulting from handling beyond what is needed to establish their nature, characteristics and functioning.</p>
-      <p>The right of withdrawal does not apply to goods made to the consumer’s specifications or clearly personalised.</p>
-      <h2>Model withdrawal form</h2>
-      <div class="panel" style="font-size:.95em">
-        <p>(Complete and return this form only if you wish to withdraw from the contract.)</p>
-        <p>— To: <%= s.company_info %>, <%= s.support_email %></p>
-        <p>— I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*):</p>
-        <p>— Ordered on (*) / received on (*):<br>— Order number:<br>— Name of consumer(s):<br>— Address of consumer(s):<br>— Signature of consumer(s) (only if this form is notified on paper):<br>— Date:</p>
-        <p>(*) Delete as appropriate.</p>
-      </div>
-      <h2>Damaged or faulty items</h2>
-      <p>If an item arrives damaged or doesn’t match its description, send us a photo — we’ll replace it or refund you, including shipping.</p>
-      <p>You have a statutory right to goods that conform to the contract. You may claim a lack of conformity that becomes apparent within two years of delivery.</p>
+      <%- include('legal/returns') %>
+      <p><a class="btn ghost sm" href="/page/returns.pdf<%= lang === 'en' ? '?lang=en' : '' %>">↓ <%= t('Lejupielādēt PDF') %></a></p>
     <% } else if (slug === 'terms') { %>
-      <h2>1. Seller</h2>
-      <p><%= s.company_info %>. Email: <%= s.support_email %>.</p>
-      <h2>2. Orders and contract</h2>
-      <p>The sales contract is concluded once payment is confirmed. We may cancel an order in case of a pricing error or if the item is unavailable — in that case you receive a full refund.</p>
-      <h2>3. Prices</h2>
-      <p>Prices are shown in <%= s.currency %> and include applicable taxes. Shipping costs are shown before payment.</p>
-      <h2>4. Delivery</h2>
-      <p>Products are shipped by partner warehouses and production facilities. The risk of accidental loss passes to the buyer upon receipt of the parcel.</p>
-      <h2>5. Withdrawal and warranty</h2>
-      <p>Return conditions are described on the <a href="/page/returns">Returns &amp; exchanges</a> page. Consumers have the statutory right to goods that conform to the contract.</p>
-      <h2>6. Disputes</h2>
-      <p>We aim to resolve disputes through negotiation. If we cannot agree, consumers may contact the Consumer Rights Protection Centre of Latvia (PTAC, www.ptac.gov.lv), which also runs the Consumer Dispute Resolution Commission, or, for cross-border disputes, the European Consumer Centre Latvia (www.ecclatvia.lv). Consumers may also go to court.</p>
+      <%- include('legal/terms') %>
+      <p><a class="btn ghost sm" href="/page/terms.pdf<%= lang === 'en' ? '?lang=en' : '' %>">↓ <%= t('Lejupielādēt PDF') %></a></p>
     <% } else if (slug === 'privacy') { %>
       <h2>What data we collect</h2>
       <p>Your name, email, phone number and delivery address — to fulfil your order; your email and a password hash — for your account. Card details are processed by Stripe; we never receive them.</p>
@@ -74,39 +46,11 @@
       <h2>Apmaksa</h2>
       <% if (stripeOn) { %><p>Pieņemam Visa un Mastercard kartes, Apple Pay un Google Pay. Maksājumus apstrādā Stripe — kartes dati netiek nodoti un glabāti mūsu serverī.</p><% } else { %><p>Pēc pasūtījuma noformēšanas mēs sazināsimies ar jums pa e-pastu, lai to apstiprinātu un vienotos par apmaksas veidu. Pasūtījums tiek nosūtīts pēc apmaksas.</p><% } %>
     <% } else if (slug === 'returns') { %>
-      <h2>Atteikuma tiesības</h2>
-      <p>Jums ir tiesības atteikties no pirkuma 14 dienu laikā no dienas, kad jūs (vai jūsu norādīta persona) saņemat preci, nenorādot iemeslu. Ja pasūtījums pienāk vairākos sūtījumos, 14 dienas skaita no pēdējā sūtījuma saņemšanas.</p>
-      <p><a class="btn accent" href="/withdraw">Atteikties no līguma šeit</a></p>
-      <p>Varat arī nosūtīt mums nepārprotamu paziņojumu uz <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>, piemēram, izmantojot zemāk esošo veidlapu. Pietiek to nosūtīt pirms 14 dienu termiņa beigām.</p>
-      <h2>Naudas atmaksa</h2>
-      <p>Mēs atmaksājam visus no jums saņemtos maksājumus, ieskaitot standarta piegādes izmaksas, bez nepamatotas kavēšanās un ne vēlāk kā 14 dienu laikā no dienas, kad saņemam jūsu atteikumu. Atmaksu veicam ar to pašu maksājuma veidu, ko izmantojāt jūs. Mēs varam aizturēt atmaksu, līdz esam saņēmuši preci atpakaļ vai jūs esat pierādījis, ka to nosūtījāt.</p>
-      <h2>Kā atgriezt preci</h2>
-      <p><% if (s.return_address) { %>Atgriešanas adrese: <b><%= s.return_address %></b>. Lūdzu, uz sūtījuma norādiet pasūtījuma numuru.<% } else { %>Mēs nosūtīsim atgriešanas adresi.<% } %> Lūdzu, nosūtiet preci atpakaļ ne vēlāk kā 14 dienu laikā pēc tam, kad paziņojāt par atteikumu. Tiešās preces atpakaļ nosūtīšanas izmaksas sedz pircējs. Jūs atbildat tikai par preces vērtības samazināšanos, kas radusies, ar preci rīkojoties vairāk, nekā nepieciešams, lai noskaidrotu tās īpašības un darbību.</p>
-      <p>Atteikuma tiesības neattiecas uz precēm, kas izgatavotas pēc patērētāja individuālām norādēm vai personalizētas.</p>
-      <h2>Atteikuma veidlapas paraugs</h2>
-      <div class="panel" style="font-size:.95em">
-        <p>(Aizpildiet un nosūtiet šo veidlapu tikai tad, ja vēlaties atteikties no līguma.)</p>
-        <p>— Kam: <%= s.company_info %>, <%= s.support_email %></p>
-        <p>— Es/mēs (*) ar šo paziņoju/paziņojam (*), ka atsakos/atsakāmies (*) no līguma par šādu preču pirkumu (*):</p>
-        <p>— Pasūtīšanas datums (*) / saņemšanas datums (*):<br>— Pasūtījuma numurs:<br>— Patērētāja(-u) vārds, uzvārds:<br>— Patērētāja(-u) adrese:<br>— Patērētāja(-u) paraksts (tikai tad, ja veidlapu iesniedz papīra formā):<br>— Datums:</p>
-        <p>(*) Nevajadzīgo svītrot.</p>
-      </div>
-      <h2>Bojāta vai neatbilstoša prece</h2>
-      <p>Ja prece pienākusi bojāta vai neatbilst aprakstam, atsūtiet fotoattēlu — mēs nomainīsim preci vai atmaksāsim naudu, ieskaitot piegādi.</p>
-      <p>Jums ir likumā noteiktās tiesības uz preci, kas atbilst līgumam. Prasījumu par neatbilstību varat celt, ja tā atklājas divu gadu laikā no preces piegādes.</p>
+      <%- include('legal/returns') %>
+      <p><a class="btn ghost sm" href="/page/returns.pdf<%= lang === 'en' ? '?lang=en' : '' %>">↓ <%= t('Lejupielādēt PDF') %></a></p>
     <% } else if (slug === 'terms') { %>
-      <h2>1. Pārdevējs</h2>
-      <p><%= s.company_info %>. E-pasts: <%= s.support_email %>.</p>
-      <h2>2. Pasūtījums un līgums</h2>
-      <p>Pirkuma līgums tiek noslēgts pēc apmaksas apstiprināšanas. Mēs varam atcelt pasūtījumu, ja cenā ir kļūda vai prece nav pieejama, — šādā gadījumā nauda tiek atmaksāta pilnā apmērā.</p>
-      <h2>3. Cenas</h2>
-      <p>Cenas norādītas <%= s.currency %> un ietver piemērojamos nodokļus. Piegādes izmaksas tiek parādītas pirms apmaksas.</p>
-      <h2>4. Piegāde</h2>
-      <p>Preces nosūta partneru noliktavas un ražotnes. Nejaušas bojāejas risks pāriet uz pircēju pēc sūtījuma saņemšanas.</p>
-      <h2>5. Atteikuma tiesības un garantija</h2>
-      <p>Atgriešanas noteikumi aprakstīti lapā <a href="/page/returns">«Atgriešana un maiņa»</a>. Patērētājam ir likumā noteiktās tiesības uz preces atbilstību līgumam.</p>
-      <h2>6. Strīdi</h2>
-      <p>Strīdus risinām sarunu ceļā. Ja vienoties neizdodas, patērētājs var vērsties Patērētāju tiesību aizsardzības centrā (PTAC, www.ptac.gov.lv), kurā darbojas arī Patērētāju strīdu risināšanas komisija, bet pārrobežu strīdos — Eiropas Patērētāju informēšanas centrā (www.ecclatvia.lv). Patērētājs var vērsties arī tiesā.</p>
+      <%- include('legal/terms') %>
+      <p><a class="btn ghost sm" href="/page/terms.pdf<%= lang === 'en' ? '?lang=en' : '' %>">↓ <%= t('Lejupielādēt PDF') %></a></p>
     <% } else if (slug === 'privacy') { %>
       <h2>Kādus datus mēs vācam</h2>
       <p>Vārdu, e-pastu, tālruni un piegādes adresi — pasūtījuma izpildei; e-pastu un paroles jaucējvērtību — kontam. Kartes datus apstrādā Stripe, mēs tos nesaņemam.</p>

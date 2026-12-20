@@ -54,7 +54,7 @@ router.get('/catalog', (req, res) => {
 });
 
 router.get('/product/:slug', (req, res, next) => {
-  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
+  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
   applyPriorPrice(p);
   if (p.parent_id) {
@@ -244,6 +244,14 @@ router.post('/product/:slug/review', reviewLimiter, async (req, res, next) => {
     const to = shopInbox(settings());
     if (to) sendMail({ to, subject: `${settings().store_name}: новый отзыв (${rating}★) — проверьте`, text: `${name}: ${body}\n\nОдобрить: ${process.env.BASE_URL || ''}/admin/reviews` }).catch(() => {});
     back('sent');
+  } catch (e) { next(e); }
+});
+
+// Условия и информация об отказе в PDF (то же, что прикладывается к письму о заказе)
+router.get('/page/:slug(terms|returns).pdf', async (req, res, next) => {
+  try {
+    res.type('application/pdf').set('Content-Disposition', `inline; filename="${req.params.slug}.pdf"`);
+    await require('../src/legal-pdf').renderLegalPdf({ lang: res.locals.lang }, res);
   } catch (e) { next(e); }
 });
 
