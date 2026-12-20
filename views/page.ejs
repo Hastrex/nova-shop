@@ -10,7 +10,7 @@
       <p>Shipping costs <%= fmt(parseInt(s.shipping_price, 10)) %> and is free on orders over <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Items from one order may arrive in separate parcels.</p>
       <p>Once your order ships, you’ll receive a tracking number by email and in your account.</p>
       <h2>Payment</h2>
-      <p>We accept Visa and Mastercard, Apple Pay and Google Pay. Payments are processed by Stripe — card details are never sent to or stored on our server.</p>
+      <% if (stripeOn) { %><p>We accept Visa and Mastercard, Apple Pay and Google Pay. Payments are processed by Stripe — card details are never sent to or stored on our server.</p><% } else { %><p>After you place your order, we will contact you by email to confirm it and agree on the payment method. The order is shipped after payment.</p><% } %>
     <% } else if (slug === 'returns') { %>
       <h2>Right of withdrawal</h2>
       <p>You may withdraw from your purchase within 14 days of the day you (or a person you name) receive the goods, without giving any reason. If an order arrives in several parcels, the 14 days run from receipt of the last one.</p>
@@ -70,7 +70,7 @@
       <p>Piegādes cena — <%= fmt(parseInt(s.shipping_price, 10)) %>, pasūtot no <%= fmt(parseInt(s.free_shipping_from, 10)) %> — bez maksas. Viena pasūtījuma preces var pienākt atsevišķos sūtījumos.</p>
       <p>Pēc nosūtīšanas jūs saņemsiet izsekošanas numuru pa e-pastu un savā kontā.</p>
       <h2>Apmaksa</h2>
-      <p>Pieņemam Visa un Mastercard kartes, Apple Pay un Google Pay. Maksājumus apstrādā Stripe — kartes dati netiek nodoti un glabāti mūsu serverī.</p>
+      <% if (stripeOn) { %><p>Pieņemam Visa un Mastercard kartes, Apple Pay un Google Pay. Maksājumus apstrādā Stripe — kartes dati netiek nodoti un glabāti mūsu serverī.</p><% } else { %><p>Pēc pasūtījuma noformēšanas mēs sazināsimies ar jums pa e-pastu, lai to apstiprinātu un vienotos par apmaksas veidu. Pasūtījums tiek nosūtīts pēc apmaksas.</p><% } %>
     <% } else if (slug === 'returns') { %>
       <h2>Atteikuma tiesības</h2>
       <p>Jums ir tiesības atteikties no pirkuma 14 dienu laikā no dienas, kad jūs (vai jūsu norādīta persona) saņemat preci, nenorādot iemeslu. Ja pasūtījums pienāk vairākos sūtījumos, 14 dienas skaita no pēdējā sūtījuma saņemšanas.</p>
