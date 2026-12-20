@@ -10,7 +10,7 @@ const { mailEnabled } = require('../src/mailer');
 const router = express.Router();
 router.use(requireAdmin);
 router.use((req, res, next) => {
-  res.locals.flash = req.query.ok ? 'Сохранено' : (req.query.err || null);
+  res.locals.flash = req.query.ok ? 'Сохранено' : req.query.test ? 'Тестовое письмо отправлено — проверьте почту' : req.query.started ? `Рассылка запущена: ${parseInt(req.query.started, 10) || 0} писем. Обновите страницу, чтобы увидеть прогресс.` : (req.query.err || null);
   res.locals.flashErr = !!req.query.err;
   res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
   next();
@@ -296,6 +296,86 @@ router.post('/supplier-orders/:id/printful-confirm', async (req, res) => {
     await syncPrintful(so.id);
     back(res, `/admin/orders/${so.order_id}`);
   } catch (e) { back(res, `/admin/orders/${so.order_id}`, e.message); }
+});
+
+/* ---------- Скидки (промокоды) ---------- */
+const PAID = "('paid','processing','shipped','delivered')";
+router.get('/discounts', (req, res) => {
+  const codes = db.prepare(`SELECT pc.*,
+      (SELECT COUNT(*) FROM orders o WHERE o.promo_code = pc.code AND o.status IN ${PAID}) AS orders_cnt,
+      (SELECT COALESCE(SUM(o.total_cents), 0) FROM orders o WHERE o.promo_code = pc.code AND o.status IN ${PAID}) AS revenue,
+      (SELECT COALESCE(SUM(o.discount_cents), 0) FROM orders o WHERE o.promo_code = pc.code AND o.status IN ${PAID}) AS given
+    FROM promo_codes pc ORDER BY pc.id DESC`).all();
+  res.render('admin/discounts', { title: 'Скидки', codes, today: new Date().toISOString().slice(0, 10) });
+});
+router.get('/discounts/:id', (req, res, next) => {
+  const pc = req.params.id === 'new' ? { type: 'percent', value: 10, active: 1 } : db.prepare('SELECT * FROM promo_codes WHERE id = ?').get(req.params.id);
+  if (!pc) return next();
+  res.render('admin/discount-form', { title: pc.code || 'Новый промокод', pc });
+});
+router.post('/discounts/:id/save', (req, res) => {
+  const b = req.body;
+  const isNew = req.params.id === 'new';
+  const url = `/admin/discounts/${req.params.id}`;
+  let code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40);
+  if (!code) code = `TB${require('crypto').randomBytes(3).toString('hex').toUpperCase()}`;
+  const type = ['percent', 'fixed', 'free_shipping'].includes(b.type) ? b.type : 'percent';
+  let value = 0;
+  if (type === 'percent') value = Math.round(parseFloat(String(b.value || '').replace(',', '.')) || 0);
+  if (type === 'fixed') value = toCents(b.value);
+  if (type === 'percent' && (value < 1 || value > 100)) return back(res, url, 'Процент скидки — от 1 до 100');
+  if (type === 'fixed' && value < 1) return back(res, url, 'Укажите сумму скидки');
+  const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : null);
+  const starts = date(b.starts_at); const ends = date(b.ends_at);
+  if (starts && ends && ends < starts) return back(res, url, 'Дата окончания раньше даты начала');
+  const maxUses = b.max_uses === '' || b.max_uses == null ? null : Math.max(0, parseInt(b.max_uses, 10) || 0);
+  const dupe = db.prepare('SELECT id FROM promo_codes WHERE code = ?').get(code);
+  if (dupe && (isNew || dupe.id !== Number(req.params.id))) return back(res, url, `Промокод ${code} уже существует`);
+  const vals = [code, type, value, toCents(b.min_order), starts, ends, maxUses, b.once_per_customer ? 1 : 0, b.active ? 1 : 0, String(b.note || '').slice(0, 300)];
+  if (isNew) {
+    const id = db.prepare('INSERT INTO promo_codes(code, type, value, min_order_cents, starts_at, ends_at, max_uses, once_per_customer, active, note) VALUES(?,?,?,?,?,?,?,?,?,?)').run(...vals).lastInsertRowid;
+    return back(res, `/admin/discounts/${id}`);
+  }
+  db.prepare('UPDATE promo_codes SET code=?, type=?, value=?, min_order_cents=?, starts_at=?, ends_at=?, max_uses=?, once_per_customer=?, active=?, note=? WHERE id=?').run(...vals, req.params.id);
+  back(res, url);
+});
+router.post('/discounts/:id/toggle', (req, res) => {
+  db.prepare('UPDATE promo_codes SET active = 1 - active WHERE id = ?').run(req.params.id);
+  back(res, '/admin/discounts');
+});
+router.post('/discounts/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM promo_codes WHERE id = ?').run(req.params.id);
+  back(res, '/admin/discounts');
+});
+
+/* ---------- Рассылки ---------- */
+const newsletter = require('../src/newsletter');
+router.get('/newsletter', (req, res) => {
+  const counts = { all: newsletter.audienceList('all').length, lv: newsletter.audienceList('lv').length, en: newsletter.audienceList('en').length };
+  const campaigns = db.prepare('SELECT * FROM campaigns ORDER BY id DESC LIMIT 50').all();
+  const draft = (() => { try { return JSON.parse(settings().newsletter_draft || '{}'); } catch { return {}; } })();
+  const promos = db.prepare("SELECT code, type, value FROM promo_codes WHERE active = 1 ORDER BY id DESC LIMIT 20").all();
+  res.render('admin/newsletter', { title: 'Рассылки', counts, campaigns, draft, promos, smtp: newsletter.mailEnabled(), adminEmail: req.user.email });
+});
+router.post('/newsletter', async (req, res) => {
+  const subject = String(req.body.subject || '').trim().slice(0, 200);
+  const body = String(req.body.body || '').trim().slice(0, 20000);
+  const audience = ['all', 'lv', 'en'].includes(req.body.audience) ? req.body.audience : 'all';
+  setSetting('newsletter_draft', JSON.stringify({ subject, body, audience }));
+  if (!subject || !body) return back(res, '/admin/newsletter', 'Заполните тему и текст письма');
+  const baseUrl = res.locals.baseUrl;
+  if (req.body.action === 'test') {
+    try {
+      await newsletter.sendTest({ to: req.user.email, subject, body, lang: audience === 'en' ? 'en' : 'lv', baseUrl });
+      return res.redirect(`/admin/newsletter?test=1`);
+    } catch (e) { return back(res, '/admin/newsletter', `Тест не отправлен: ${e.message}`); }
+  }
+  if (!newsletter.mailEnabled()) return back(res, '/admin/newsletter', 'Почта (SMTP) не настроена — рассылку отправить нельзя');
+  const n = newsletter.audienceList(audience).length;
+  if (!n) return back(res, '/admin/newsletter', 'В выбранной аудитории нет подписчиков');
+  newsletter.startCampaign({ subject, body, audience, baseUrl });
+  setSetting('newsletter_draft', '{}');
+  res.redirect(`/admin/newsletter?started=${n}`);
 });
 
 /* ---------- Сообщения с сайта ---------- */

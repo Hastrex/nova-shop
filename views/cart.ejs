@@ -9,11 +9,13 @@
     <aside class="panel summary">
       <h3><%= t('Kopsavilkums') %></h3>
       <div class="free-bar" id="freeBar" hidden><span id="freeText"></span><div class="track"><div class="fill" id="freeFill"></div></div></div>
+      <%- include('partials/promo-box') %>
       <div class="row"><span><%= t('Preces') %></span><span id="sumSub">—</span></div>
+      <div class="row discount" id="sumDiscRow" hidden><span><%= t('Atlaide') %></span><span id="sumDisc">—</span></div>
       <div class="row"><span><%= t('Piegāde') %></span><span id="sumShip">—</span></div>
       <div class="row total"><span><%= t('Kopā apmaksai') %></span><span id="sumTotal">—</span></div>
       <a href="/checkout" class="btn accent block" style="margin-top:18px"><%= t('Noformēt pasūtījumu') %></a>
-      <div class="secure"><%- include('partials/icon', { name: 'lock', size: 14 }) %> <%= t('🔒 Droša apmaksa ar Stripe').replace('🔒 ', '') %></div>
+      <% if (stripeOn) { %>      <div class="secure"><%- include('partials/icon', { name: 'lock', size: 14 }) %> <%= t('🔒 Droša apmaksa ar Stripe').replace('🔒 ', '') %></div><% } %>
     </aside>
   </div>
 </div>

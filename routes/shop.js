@@ -4,6 +4,7 @@ const { orderNumber } = require('../src/util');
 const { stripe, createCheckout } = require('../src/payments');
 const rateLimit = require('express-rate-limit');
 const { sendMail } = require('../src/mailer');
+const promo = require('../src/promo');
 const { markPaid } = require('../src/dropship');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
 
@@ -68,7 +69,7 @@ router.get('/product/:slug', (req, res, next) => {
 router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
 
 // Пересчёт корзины на сервере (цены берутся только из БД)
-function priceCart(rawItems) {
+function priceCart(rawItems, { code, email } = {}) {
   const s = settings();
   const items = [];
   const getP = db.prepare(`SELECT p.id, p.title, p.title_en, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku
@@ -82,20 +83,31 @@ function priceCart(rawItems) {
     items.push({ ...p, qty, line_cents: p.price_cents * qty });
   }
   const subtotal = items.reduce((a, i) => a + i.line_cents, 0);
+  const pr = code && items.length ? promo.evaluate(code, { subtotal, email }) : { ok: false, discount: 0, freeShipping: false };
+  const discount = pr.ok ? pr.discount : 0;
+  const afterDiscount = subtotal - discount;
   const freeFrom = parseInt(s.free_shipping_from, 10) || 0;
-  const shipping = items.length && !(freeFrom && subtotal >= freeFrom) ? parseInt(s.shipping_price, 10) || 0 : 0;
-  return { items, subtotal, shipping, total: subtotal + shipping, freeFrom };
+  const shipping = items.length && !pr.freeShipping && !(freeFrom && afterDiscount >= freeFrom) ? parseInt(s.shipping_price, 10) || 0 : 0;
+  return { items, subtotal, discount, afterDiscount, shipping, total: afterDiscount + shipping, freeFrom, promo: pr };
 }
 
+const promoMessage = (req, res, pr) => (pr && pr.error ? req.t(pr.error, pr.params && pr.params.sumCents ? { sum: res.locals.fmt(pr.params.sumCents) } : undefined) : null);
+
 router.post('/api/cart', (req, res) => {
-  const c = priceCart(req.body.items);
+  const c = priceCart(req.body.items, { code: req.body.code });
   res.json({
+    promo: req.body.code ? {
+      ok: c.promo.ok, code: c.promo.ok ? c.promo.promo.code : promo.normalize(req.body.code),
+      label: c.promo.ok ? promo.label(c.promo.promo, res.locals.fmt, req.t) : null,
+      discount: c.discount ? `−${res.locals.fmt(c.discount)}` : null,
+      error: promoMessage(req, res, c.promo),
+    } : null,
     items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.total),
-    toFree: c.freeFrom && c.subtotal < c.freeFrom ? res.locals.fmt(c.freeFrom - c.subtotal) : null,
-    freePct: c.freeFrom ? Math.min(100, Math.round((c.subtotal / c.freeFrom) * 100)) : 100,
+    toFree: c.freeFrom && !c.promo.freeShipping && c.afterDiscount < c.freeFrom ? res.locals.fmt(c.freeFrom - c.afterDiscount) : null,
+    freePct: c.freeFrom ? Math.min(100, Math.round((c.afterDiscount / c.freeFrom) * 100)) : 100,
   });
 });
 
@@ -110,7 +122,9 @@ router.post('/checkout', async (req, res, next) => {
     const s = settings();
     let raw = [];
     try { raw = JSON.parse(req.body.cart || '[]'); } catch { raw = []; }
-    const c = priceCart(raw);
+    const email0 = String(req.body.email || '').trim().toLowerCase();
+    const code = promo.normalize(req.body.promo);
+    const c = priceCart(raw, { code, email: email0 });
     const f = {};
     for (const k of ['email', 'name', 'phone', 'address', 'city', 'zip', 'country_code', 'state']) f[k] = String(req.body[k] || '').trim().slice(0, 200);
     f.email = f.email.toLowerCase();
@@ -123,15 +137,16 @@ router.post('/checkout', async (req, res, next) => {
     for (const [k, msg] of [['name', 'Norādiet vārdu.'], ['address', 'Norādiet adresi.'], ['city', 'Norādiet pilsētu.'], ['zip', 'Norādiet pasta indeksu.'], ['country', 'Norādiet valsti.']]) if (!f[k]) errors.push(req.t(msg));
     if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push(req.t('Norādiet štata/provinces kodu (piemēram, CA vai NY).'));
     if (!req.body.agree) errors.push(req.t('Nepieciešama piekrišana pārdošanas noteikumiem.'));
-    if (errors.length) return res.status(400).render('checkout', { title: req.t('Pasūtījuma noformēšana'), form: f, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+    if (code && !c.promo.ok) errors.push(promoMessage(req, res, c.promo) || req.t('Promokods nav atrasts.'));
+    if (errors.length) return res.status(400).render('checkout', { title: req.t('Pasūtījuma noformēšana'), form: { ...f, promo: code }, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 
     const method = stripe ? 'stripe' : 'manual';
     const number = orderNumber();
     const cost = c.items.reduce((a, i) => a + i.cost_cents * i.qty, 0);
     const orderId = db.transaction(() => {
-      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
-        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang).lastInsertRowid;
+      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
+        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount).lastInsertRowid;
       const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
       for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, res.locals.tf(i, 'title'), i.image, i.qty, i.price_cents, i.cost_cents);
       return id;
@@ -226,6 +241,17 @@ router.get('/sitemap.xml', (req, res) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map((p) => ['lv', 'en'].map((l) => `  <url><loc>${url(p, l)}</loc><xhtml:link rel="alternate" hreflang="lv" href="${url(p, 'lv')}"/><xhtml:link rel="alternate" hreflang="en" href="${url(p, 'en')}"/></url>`).join('\n')).join('\n')}\n</urlset>`;
   res.type('application/xml').send(xml);
 });
+
+/* ---------- Отписка от рассылки ---------- */
+const handleUnsub = (req, res) => {
+  const email = String(req.query.e || req.body.e || '').trim().toLowerCase();
+  const ok = require('../src/newsletter').unsubscribe(email, req.query.t || req.body.t);
+  if (req.method === 'POST') return res.status(ok ? 200 : 400).send(ok ? 'ok' : 'invalid');
+  res.status(ok ? 200 : 400).render('error', ok
+    ? { mark: req.t('Paldies.'), title: req.t('Jūs esat atrakstījies'), message: req.t('Jūs vairs nesaņemsiet mūsu jaunumus. Paldies, ka bijāt ar mums!') }
+    : { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, rakstiet mums, un mēs jūs atrakstīsim manuāli.') });
+};
+router.get('/unsubscribe', handleUnsub);
 
 /* ---------- Подписка на новости ---------- */
 const subLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,

@@ -245,6 +245,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .secure { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: 16px; }
 .secure .lux-ico { color: var(--gold); }
 
+/* ---------- Promo code ---------- */
+.promo-box { margin: 0 0 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.promo-form { display: flex; border-bottom: 1px solid var(--line); transition: border-color .3s; }
+.promo-form:focus-within { border-color: var(--gold); }
+.promo-form[hidden] { display: none; }
+.promo-form input { flex: 1; min-width: 0; height: 46px; border: 0; background: transparent; outline: none; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; padding: 0 2px; }
+.promo-form input::placeholder { text-transform: none; letter-spacing: .04em; color: var(--muted); }
+.promo-apply { border: 0; background: none; cursor: pointer; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-deep); padding: 0 2px 0 14px; }
+.promo-apply:hover { color: var(--ink); }
+.promo-applied { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--gold); font-size: 14px; }
+.promo-applied b { letter-spacing: .16em; font-weight: 500; }
+.promo-applied #promoLabel { color: var(--gold-deep); margin-left: 6px; }
+.promo-msg { font-size: 13px; margin-top: 8px; min-height: 0; }
+.promo-msg.err { color: #8e3b22; }
+.row.discount span:last-child { color: var(--gold-deep); }
+
 /* ---------- Forms ---------- */
 .form { display: grid; gap: 20px; }
 .form .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }

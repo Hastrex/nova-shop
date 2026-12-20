@@ -280,6 +280,28 @@ const EN = {
   'Varat atrakstīties jebkurā laikā.': 'You can unsubscribe at any time.',
   'Mēs izmantojam tikai nepieciešamās sīkdatnes — pieslēgšanās kontam, groza darbībai un valodas izvēlei.': 'We only use essential cookies — to keep you signed in, run your cart and remember your language.',
 
+  // Рассылка и отписка
+  'Jūs saņemat šo e-pastu, jo pierakstījāties jaunumiem.': 'You are receiving this email because you subscribed to our news.',
+  'Atrakstīties': 'Unsubscribe',
+  'Paldies.': 'Thank you.',
+  'Jūs esat atrakstījies': 'You have unsubscribed',
+  'Jūs vairs nesaņemsiet mūsu jaunumus. Paldies, ka bijāt ar mums!': 'You will no longer receive our news. Thank you for being with us!',
+  'Saite nav derīga': 'This link is not valid',
+  'Lūdzu, rakstiet mums, un mēs jūs atrakstīsim manuāli.': 'Please write to us and we will unsubscribe you manually.',
+
+  // Промокоды
+  'Promokods': 'Promo code',
+  'Piemērot': 'Apply',
+  'Noņemt': 'Remove',
+  'Atlaide': 'Discount',
+  'Bezmaksas piegāde': 'Free shipping',
+  'Promokods nav atrasts.': 'Promo code not found.',
+  'Promokods vēl nav aktīvs.': 'This promo code is not active yet.',
+  'Promokoda derīguma termiņš ir beidzies.': 'This promo code has expired.',
+  'Promokoda lietošanas limits ir sasniegts.': 'This promo code has reached its usage limit.',
+  'Šim promokodam minimālā pasūtījuma summa ir {sum}.': 'The minimum order for this promo code is {sum}.',
+  'Šo promokodu jūs jau esat izmantojis.': 'You have already used this promo code.',
+
   // Окно согласия с политикой
   'Jūsu privātums': 'Your privacy',
   'Lūdzu, iepazīstieties ar mūsu': 'Please review our',

@@ -14,6 +14,7 @@
           <td><%= i.qty %></td><td><%= fmt(i.price_cents * i.qty) %></td><td class="muted"><%= fmt(i.cost_cents * i.qty) %></td></tr><% }) %></tbody>
       </table></div>
       <div style="display:flex;justify-content:flex-end;gap:28px;margin-top:14px;flex-wrap:wrap">
+        <% if (order.discount_cents) { %><span class="muted">Скидка<%= order.promo_code ? ' ' + order.promo_code : '' %>: <b style="color:var(--ink)">−<%= fmt(order.discount_cents) %></b></span><% } %>
         <span class="muted">Доставка: <b style="color:var(--ink)"><%= order.shipping_cents ? fmt(order.shipping_cents) : '0' %></b></span>
         <span class="muted">Итого: <b style="color:var(--ink)"><%= fmt(order.total_cents) %></b></span>
         <span class="margin">Прибыль: <%= fmt(order.total_cents - order.cost_cents) %></span>

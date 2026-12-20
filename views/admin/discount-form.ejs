@@ -1,0 +1,45 @@
+<%- include('_head') %>
+<% const money = (c) => c ? (c / 100).toFixed(2) : ''; %>
+<div class="top"><div><h1><%= pc.id ? pc.code : 'Новый промокод' %></h1><% if (pc.id) { %><div class="sub">Использован <%= pc.used_count %> раз<%= pc.max_uses != null ? ' из ' + pc.max_uses : '' %></div><% } %></div>
+  <a href="/admin/discounts" class="btn ghost">← Все скидки</a></div>
+<form method="post" action="/admin/discounts/<%= pc.id || 'new' %>/save" class="edit">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="card form">
+    <h3>Промокод</h3>
+    <div class="cols2">
+      <div class="field"><label>Код</label><input name="code" value="<%= pc.code || '' %>" placeholder="Например, WELCOME10" style="text-transform:uppercase;letter-spacing:.06em" maxlength="40"><div class="hint">Латинские буквы, цифры, - и _. Пусто — код создастся сам.</div></div>
+      <div class="field"><label>Тип скидки</label>
+        <select name="type">
+          <option value="percent" <%= pc.type === 'percent' ? 'selected' : '' %>>Процент от суммы товаров</option>
+          <option value="fixed" <%= pc.type === 'fixed' ? 'selected' : '' %>>Фиксированная сумма, <%= s.currency %></option>
+          <option value="free_shipping" <%= pc.type === 'free_shipping' ? 'selected' : '' %>>Бесплатная доставка</option>
+        </select></div>
+    </div>
+    <div class="cols2">
+      <div class="field"><label>Размер скидки</label><input name="value" inputmode="decimal" value="<%= pc.type === 'fixed' ? money(pc.value) : (pc.value || '') %>"><div class="hint">Для процента — число 1–100, для суммы — в <%= s.currency %>. Для бесплатной доставки не нужен.</div></div>
+      <div class="field"><label>Минимальная сумма заказа, <%= s.currency %></label><input name="min_order" inputmode="decimal" value="<%= money(pc.min_order_cents) %>" placeholder="без ограничения"></div>
+    </div>
+    <div class="cols3">
+      <div class="field"><label>Действует с</label><input type="date" name="starts_at" value="<%= pc.starts_at || '' %>"></div>
+      <div class="field"><label>Действует по (включительно)</label><input type="date" name="ends_at" value="<%= pc.ends_at || '' %>"></div>
+      <div class="field"><label>Лимит использований</label><input type="number" min="0" name="max_uses" value="<%= pc.max_uses != null ? pc.max_uses : '' %>" placeholder="без лимита"></div>
+    </div>
+    <div class="field"><label>Заметка (видна только вам)</label><input name="note" value="<%= pc.note || '' %>" placeholder="Например, рассылка декабря"></div>
+    <label class="toggle"><input type="checkbox" name="once_per_customer" value="1" <%= pc.once_per_customer ? 'checked' : '' %>> Один раз на покупателя (по email)</label>
+    <label class="toggle"><input type="checkbox" name="active" value="1" <%= pc.active ? 'checked' : '' %>> Включён</label>
+    <button class="btn accent" style="justify-content:center">Сохранить</button>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card">
+      <h3>Как это работает</h3>
+      <p class="muted" style="margin:0">Покупатель вводит код в корзине или при оформлении. Скидка считается от суммы товаров; порог бесплатной доставки проверяется уже после скидки. Использование засчитывается, когда заказ оплачен.</p>
+    </div>
+    <% if (pc.id) { %>
+      <div class="card"><h3>Ссылка с кодом</h3><pre class="resp" style="max-height:none"><%= baseUrl %>/?promo=<%= pc.code %></pre></div>
+    <% } %>
+  </div>
+</form>
+<% if (pc.id) { %>
+  <form method="post" action="/admin/discounts/<%= pc.id %>/delete" data-confirm="Удалить промокод? В старых заказах он останется." style="margin-top:16px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger">Удалить промокод</button></form>
+<% } %>
+<%- include('_foot') %>

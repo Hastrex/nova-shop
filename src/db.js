@@ -130,6 +130,36 @@ CREATE TABLE IF NOT EXISTS subscribers (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE NOT NULL COLLATE NOCASE,
+  type TEXT NOT NULL DEFAULT 'percent',      -- percent | fixed | free_shipping
+  value INTEGER NOT NULL DEFAULT 0,          -- проценты или центы
+  min_order_cents INTEGER NOT NULL DEFAULT 0,
+  starts_at TEXT,                            -- YYYY-MM-DD
+  ends_at TEXT,                              -- YYYY-MM-DD (включительно)
+  max_uses INTEGER,                          -- NULL = без ограничений
+  used_count INTEGER NOT NULL DEFAULT 0,
+  once_per_customer INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS campaigns (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  audience TEXT NOT NULL DEFAULT 'all',      -- all | lv | en
+  status TEXT NOT NULL DEFAULT 'sending',    -- sending | sent | failed
+  total INTEGER NOT NULL DEFAULT 0,
+  sent INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  finished_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
@@ -156,6 +186,8 @@ addColumn('products', 'title_en', 'TEXT');
 addColumn('products', 'description_en', 'TEXT');
 addColumn('categories', 'name_en', 'TEXT');
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
+addColumn('orders', 'promo_code', 'TEXT');
+addColumn('orders', 'discount_cents', 'INTEGER NOT NULL DEFAULT 0');
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 const DEFAULT_SETTINGS = {

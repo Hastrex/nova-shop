@@ -106,6 +106,8 @@ async function markPaid(orderId, paymentRef) {
   const o = db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId);
   if (!o || o.status !== 'pending') return;
   db.prepare("UPDATE orders SET status = 'paid', payment_ref = ?, updated_at = datetime('now') WHERE id = ?").run(paymentRef || null, orderId);
+  const po = db.prepare('SELECT promo_code FROM orders WHERE id = ?').get(orderId);
+  if (po && po.promo_code) require('./promo').markUsed(po.promo_code);
   // списываем остатки
   const items = db.prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?').all(orderId);
   const dec = db.prepare('UPDATE products SET stock = MAX(stock - ?, 0) WHERE id = ?');

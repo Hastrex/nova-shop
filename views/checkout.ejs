@@ -5,6 +5,7 @@
   <form method="post" action="/checkout" class="two-col" id="checkoutForm">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="cart" id="cartField">
+    <input type="hidden" name="promo" id="promoField" value="<%= form.promo || '' %>">
     <div class="panel form">
       <% if (error) { %><div class="alert err"><%= error %></div><% } %>
       <% if (!user) { %><div class="alert ok" style="background:#efe9df;color:var(--ink-2)"><%= t('Jau iepirkāties pie mums?') %> <a href="/login?next=/checkout" style="text-decoration:underline;font-weight:800"><%= t('Pieslēdzieties') %></a><%= t(', lai pasūtījums parādītos jūsu kontā.') %></div><% } %>
@@ -33,7 +34,9 @@
     <aside class="panel summary">
       <h3><%= t('Jūsu pasūtījums') %></h3>
       <div id="miniLines" style="display:grid;gap:12px;margin-bottom:14px"></div>
+      <%- include('partials/promo-box') %>
       <div class="row"><span><%= t('Preces') %></span><span id="sumSub">—</span></div>
+      <div class="row discount" id="sumDiscRow" hidden><span><%= t('Atlaide') %></span><span id="sumDisc">—</span></div>
       <div class="row"><span><%= t('Piegāde') %></span><span id="sumShip">—</span></div>
       <div class="row total"><span><%= t('Kopā apmaksai') %></span><span id="sumTotal">—</span></div>
       <button class="btn accent block" style="margin-top:18px" id="payBtn"><%= stripeOn ? t('Pāriet uz apmaksu') : t('Apstiprināt pasūtījumu') %></button>

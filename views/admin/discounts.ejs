@@ -1,0 +1,30 @@
+<%- include('_head') %>
+<% const T = { percent: 'Процент', fixed: 'Сумма', free_shipping: 'Бесплатная доставка' };
+   const val = (c) => c.type === 'percent' ? '−' + c.value + '%' : c.type === 'fixed' ? '−' + fmt(c.value) : 'доставка 0 €';
+   const state = (c) => !c.active ? ['', 'Выключен'] : (c.ends_at && today > c.ends_at) ? ['st-cancelled', 'Истёк'] : (c.starts_at && today < c.starts_at) ? ['st-paid', 'Ещё не начался'] : (c.max_uses != null && c.used_count >= c.max_uses) ? ['st-cancelled', 'Лимит исчерпан'] : ['st-delivered', 'Действует']; %>
+<div class="top"><div><h1>Скидки</h1><div class="sub">Промокоды, которые покупатели вводят в корзине. Скидка на отдельный товар — поле «Старая цена» в карточке товара.</div></div>
+  <a href="/admin/discounts/new" class="btn accent">+ Новый промокод</a></div>
+<div class="card" style="padding:6px 10px">
+  <% if (!codes.length) { %><p class="muted" style="padding:16px">Промокодов пока нет. Создайте первый — например, WELCOME10 со скидкой 10% на первый заказ.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Код</th><th>Скидка</th><th>Условия</th><th>Использован</th><th>Выручка по коду</th><th>Статус</th><th></th></tr></thead>
+    <tbody><% codes.forEach(c => { const st = state(c); %>
+      <tr>
+        <td><a href="/admin/discounts/<%= c.id %>"><b style="letter-spacing:.06em"><%= c.code %></b></a><% if (c.note) { %><div class="muted"><%= c.note %></div><% } %></td>
+        <td><b><%= val(c) %></b><div class="muted"><%= T[c.type] %></div></td>
+        <td class="muted" style="font-size:13px">
+          <%= c.min_order_cents ? 'от ' + fmt(c.min_order_cents) : 'любая сумма' %><br>
+          <%= c.starts_at || c.ends_at ? (c.starts_at || '…') + ' — ' + (c.ends_at || '…') : 'бессрочно' %><%= c.once_per_customer ? ' · 1 раз на покупателя' : '' %>
+        </td>
+        <td><%= c.used_count %><%= c.max_uses != null ? ' / ' + c.max_uses : '' %></td>
+        <td><b><%= fmt(c.revenue) %></b><div class="muted">скидок дано: <%= fmt(c.given) %></div></td>
+        <td><span class="status <%= st[0] %>"><%= st[1] %></span></td>
+        <td style="text-align:right"><form method="post" action="/admin/discounts/<%= c.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= c.active ? 'Выключить' : 'Включить' %></button></form></td>
+      </tr><% }) %></tbody>
+  </table></div><% } %>
+</div>
+<div class="card" style="margin-top:16px">
+  <h3>Как поделиться кодом</h3>
+  <p class="muted" style="margin:0">Сообщите код покупателям в рассылке или соцсетях. Можно дать ссылку, по которой код подставится сам: <code><%= baseUrl %>/?promo=КОД</code></p>
+</div>
+<%- include('_foot') %>

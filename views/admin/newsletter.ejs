@@ -1,0 +1,45 @@
+<%- include('_head') %>
+<% const AUD = { all: 'Все подписчики', lv: 'Латышская версия', en: 'Английская версия' };
+   const ST = { sending: ['st-paid', 'Отправляется'], sent: ['st-delivered', 'Отправлена'], failed: ['st-cancelled', 'Ошибка'] }; %>
+<div class="top"><div><h1>Рассылки</h1><div class="sub">Письма подписчикам из подвала сайта · всего подписчиков: <b><%= counts.all %></b> (LV <%= counts.lv %> · EN <%= counts.en %>)</div></div>
+  <a href="/admin/users#subs" class="btn ghost">Подписчики →</a></div>
+<% if (!smtp) { %><div class="flash err">Почта (SMTP) не настроена — письма отправить нельзя. Добавьте в Render → Environment переменные SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS и MAIL_FROM (например, от Brevo или Zoho) и перезапустите сайт.</div><% } %>
+<div class="edit">
+  <form method="post" action="/admin/newsletter" class="card form" id="nlForm">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h3>Новое письмо</h3>
+    <div class="field"><label>Кому</label>
+      <select name="audience">
+        <% Object.entries(AUD).forEach(([k, v]) => { %><option value="<%= k %>" <%= (draft.audience || 'all') === k ? 'selected' : '' %>><%= v %> (<%= counts[k] %>)</option><% }) %>
+      </select>
+      <div class="hint">Пишите на языке выбранной аудитории. Кнопка в письме и строка отписки будут на языке подписчика.</div></div>
+    <div class="field"><label>Тема</label><input name="subject" required maxlength="200" value="<%= draft.subject || '' %>" placeholder="Например: −15% на всё до воскресенья"></div>
+    <div class="field"><label>Текст письма</label><textarea name="body" rows="12" required placeholder="Пустая строка — новый абзац. Ссылки станут кликабельными."><%= draft.body || '' %></textarea></div>
+    <% if (promos.length) { %><div class="hint">Активные промокоды: <% promos.forEach((p, i) => { %><b><%= p.code %></b> (<%= p.type === 'percent' ? '−' + p.value + '%' : p.type === 'fixed' ? '−' + fmt(p.value) : 'доставка 0 €' %>)<%= i < promos.length - 1 ? ', ' : '' %><% }) %>. Ссылка с кодом: <%= baseUrl %>/?promo=КОД</div><% } %>
+    <div class="inline">
+      <button class="btn ghost" name="action" value="test">Отправить тест себе (<%= adminEmail %>)</button>
+      <button class="btn accent" name="action" value="send" data-confirm-send <%= smtp ? '' : 'disabled' %>>Отправить подписчикам</button>
+    </div>
+  </form>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card">
+      <h3>Как это работает</h3>
+      <p class="muted" style="margin:0">Письмо оформляется в стиле магазина: логотип, ваш текст, кнопка «Смотреть каталог». Внизу каждого письма — ссылка «Отписаться», она удаляет подписчика автоматически. Письма уходят по одному с небольшой паузой; прогресс виден в истории ниже — обновите страницу.</p>
+    </div>
+  </div>
+</div>
+<div class="card" style="margin-top:16px">
+  <h3>История рассылок</h3>
+  <% if (!campaigns.length) { %><p class="muted" style="margin:0">Рассылок ещё не было.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Дата</th><th>Тема</th><th>Аудитория</th><th>Отправлено</th><th>Статус</th></tr></thead>
+    <tbody><% campaigns.forEach(c => { const st = ST[c.status] || ['', c.status]; %>
+      <tr><td class="muted"><%= new Date(c.created_at + 'Z').toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) %></td>
+        <td><b><%= c.subject %></b><div class="muted"><%= c.body.length > 90 ? c.body.slice(0, 90) + '…' : c.body %></div></td>
+        <td><%= AUD[c.audience] || c.audience %></td>
+        <td><%= c.sent %> / <%= c.total %><%= c.failed ? ' · ошибок: ' + c.failed : '' %><% if (c.error) { %><div class="muted" style="font-size:12px"><%= c.error %></div><% } %></td>
+        <td><span class="status <%= st[0] %>"><%= st[1] %></span></td></tr>
+    <% }) %></tbody>
+  </table></div><% } %>
+</div>
+<%- include('_foot') %>

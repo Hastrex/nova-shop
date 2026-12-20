@@ -1,0 +1,9 @@
+<div class="promo-box" id="promoBox">
+  <div class="promo-form" id="promoForm">
+    <label class="sr" for="promoInput"><%= t('Promokods') %></label>
+    <input id="promoInput" placeholder="<%= t('Promokods') %>" maxlength="40" autocomplete="off" autocapitalize="characters" value="<%= typeof form !== 'undefined' && form.promo ? form.promo : '' %>">
+    <button type="button" class="promo-apply" id="promoApply"><%= t('Piemērot') %></button>
+  </div>
+  <div class="promo-applied" id="promoApplied" hidden><span><b id="promoCode"></b> <span id="promoLabel"></span></span><button type="button" class="rm" id="promoRemove"><%= t('Noņemt') %></button></div>
+  <div class="promo-msg" id="promoMsg" role="status" aria-live="polite"></div>
+</div>

@@ -54,6 +54,11 @@ app.use(compression());
 // Stripe webhook должен получить «сырое» тело — подключаем до парсеров
 app.use('/stripe', require('./routes/stripe'));
 app.use('/printful', require('./routes/printful'));
+// One-click отписка (RFC 8058): почтовый клиент шлёт POST без cookie и CSRF
+app.post('/unsubscribe', express.urlencoded({ extended: false }), (req, res) => {
+  const ok = require('./src/newsletter').unsubscribe(String(req.query.e || '').toLowerCase(), req.query.t);
+  res.status(ok ? 200 : 400).send(ok ? 'ok' : 'invalid');
+});
 
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));

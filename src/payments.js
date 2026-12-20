@@ -15,7 +15,13 @@ async function createCheckout({ order, items, baseUrl, lang }) {
   if (order.shipping_cents > 0) {
     line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: lang === 'en' ? 'Shipping' : 'Piegāde' } } });
   }
+  let discounts;
+  if (order.discount_cents > 0) {
+    const coupon = await stripe.coupons.create({ amount_off: order.discount_cents, currency, duration: 'once', name: order.promo_code || 'Discount', max_redemptions: 1 });
+    discounts = [{ coupon: coupon.id }];
+  }
   return stripe.checkout.sessions.create({
+    ...(discounts ? { discounts } : {}),
     mode: 'payment',
     locale: lang === 'en' ? 'en' : 'lv',
     customer_email: order.email,

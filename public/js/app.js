@@ -59,11 +59,37 @@
     }
   });
 
+  /* ---------- Промокод ---------- */
+  const PKEY = 'promo_v1';
+  const getPromo = () => { try { return localStorage.getItem(PKEY) || ''; } catch { return ''; } };
+  const setPromo = (c) => { try { c ? localStorage.setItem(PKEY, c) : localStorage.removeItem(PKEY); } catch { /* noop */ } };
+  // код из ссылки вида ?promo=CODE
+  try { const u = new URL(location.href); const pc = u.searchParams.get('promo'); if (pc) setPromo(pc.trim().toUpperCase()); } catch { /* noop */ }
+
   async function quote() {
-    const r = await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ items: load() }) });
+    const r = await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ items: load(), code: getPromo() }) });
     if (!r.ok) throw new Error('quote failed');
     return r.json();
   }
+
+  function renderPromo(d) {
+    const box = $('#promoBox'); if (!box) return;
+    const p = d.promo;
+    const msg = $('#promoMsg');
+    $('#promoApplied').hidden = !(p && p.ok);
+    $('#promoForm').hidden = !!(p && p.ok);
+    if (p && p.ok) { $('#promoCode').textContent = p.code; $('#promoLabel').textContent = p.label || ''; msg.textContent = ''; msg.className = 'promo-msg'; }
+    else if (p && p.error) { msg.textContent = p.error; msg.className = 'promo-msg err'; setPromo(''); }
+    const pf = $('#promoField'); if (pf) pf.value = p && p.ok ? p.code : '';
+    const row = $('#sumDiscRow'); if (row) { row.hidden = !(d.promo && d.promo.discount); if (d.promo && d.promo.discount) $('#sumDisc').textContent = d.promo.discount; }
+  }
+  async function refreshTotals() { if ($('#cartWrap')) await renderCart(); else if ($('#checkoutForm')) { const d = await quote(); fillSummary(d); renderPromo(d); } }
+  $('#promoApply')?.addEventListener('click', async () => {
+    const v = $('#promoInput').value.trim().toUpperCase(); if (!v) return;
+    setPromo(v); await refreshTotals().catch(() => {});
+  });
+  $('#promoInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#promoApply').click(); } });
+  $('#promoRemove')?.addEventListener('click', async () => { setPromo(''); $('#promoInput').value = ''; await refreshTotals().catch(() => {}); });
 
   function fillSummary(d) {
     if ($('#sumSub')) $('#sumSub').textContent = d.subtotal;
@@ -95,6 +121,7 @@
         </div>
       </div>`).join('');
     fillSummary(d);
+    renderPromo(d);
   }
 
   document.addEventListener('click', (e) => {
@@ -116,12 +143,14 @@
     const d = await quote();
     if (!d.items.length) { location.href = '/cart'; return; }
     $('#cartField').value = JSON.stringify(load());
+    if (!getPromo() && $('#promoField')?.value) setPromo($('#promoField').value);
     $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br><span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
     fillSummary(d);
+    renderPromo(d);
     form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = T('wait'); });
   }
 
-  if ($('[data-clear-cart]')) save([]);
+  if ($('[data-clear-cart]')) { save([]); setPromo(''); }
 
   /* ---------- Товар: галерея и количество ---------- */
   $$('.thumbs button').forEach((b) => b.addEventListener('click', () => {
@@ -153,6 +182,10 @@
 
   /* ---------- UI ---------- */
   $$('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form.submit()));
+  $$('[data-confirm-send]').forEach((b) => b.addEventListener('click', (e) => {
+    const sel = b.form.querySelector('select[name=audience]');
+    if (!confirm(`Отправить письмо: ${sel.options[sel.selectedIndex].text}?`)) e.preventDefault();
+  }));
   $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
   const header = $('#header');
   if (header) addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 10), { passive: true });
