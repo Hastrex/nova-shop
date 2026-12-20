@@ -97,6 +97,7 @@ async function notifyCustomer(orderId) {
   if (order.tracking_number) text += `\n${t('Izsekošanas numurs')}: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
   if (order.status === 'pending' && order.payment_method === 'manual') text += `\n\n${t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.')}`;
   if (order.status === 'paid') text += `\n\n${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;
+  if (require('./invoice').hasInvoice(order)) text += `\n\n${t('Rēķins (PDF)')}: ${require('./invoice').invoiceUrl(order.number)}${lang === 'en' ? '&lang=en' : ''}`;
   text += `\n\n${t('Sekot pasūtījumam')}: ${base}/account?lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
     await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text });
@@ -137,7 +138,7 @@ async function notifyShop(orderId) {
 async function markPaid(orderId, paymentRef) {
   const o = db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId);
   if (!o || o.status !== 'pending') return;
-  db.prepare("UPDATE orders SET status = 'paid', payment_ref = ?, updated_at = datetime('now') WHERE id = ?").run(paymentRef || null, orderId);
+  db.prepare("UPDATE orders SET status = 'paid', payment_ref = ?, paid_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(paymentRef || null, orderId);
   const po = db.prepare('SELECT promo_code FROM orders WHERE id = ?').get(orderId);
   if (po && po.promo_code) require('./promo').markUsed(po.promo_code);
   // списываем остатки

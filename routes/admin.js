@@ -224,6 +224,14 @@ router.get('/orders', (req, res) => {
   res.render('admin/orders', { title: 'Заказы', orders, status, q });
 });
 
+router.get('/orders/:id/invoice.pdf', (req, res, next) => {
+  const inv = require('../src/invoice');
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(Number(req.params.id));
+  if (!order) return next();
+  const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+  res.type('application/pdf').set('Content-Disposition', `inline; filename="rekins-${order.number}.pdf"`).set('Cache-Control', 'private, no-store');
+  inv.renderInvoice(order, items, order.lang === 'en' ? 'en' : 'lv', res);
+});
 router.get('/orders/:id', (req, res, next) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
   if (!order) return next();

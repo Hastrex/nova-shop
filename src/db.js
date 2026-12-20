@@ -191,6 +191,7 @@ function addColumn(table, col, def) {
 }
 addColumn('orders', 'country_code', 'TEXT');
 addColumn('orders', 'state', 'TEXT');
+addColumn('orders', 'paid_at', 'TEXT');
 addColumn('orders', 'vat_rate', 'REAL'); // ставка НДС (%), включённого в цену; NULL — без НДС
 addColumn('users', 'country_code', 'TEXT');
 addColumn('supplier_orders', 'external_id', 'TEXT');

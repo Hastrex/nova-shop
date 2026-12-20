@@ -24,7 +24,7 @@
     <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
     <% if (order.vat_rate) { %><div class="row vat"><span><%= t('t.sk. PVN') %> <%= order.vat_rate %>%</span><span><%= fmt(Math.round(order.total_cents * order.vat_rate / (100 + order.vat_rate))) %></span></div><% } %>
     <% if (['paid', 'processing', 'shipped', 'delivered'].includes(order.status)) { %>
-      <p style="margin-top:18px"><a class="btn ghost sm" href="/withdraw?order=<%= encodeURIComponent(order.number) %>"><%= t('Atteikties no līguma šeit') %></a></p>
+      <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn sm" href="/account/orders/<%= encodeURIComponent(order.number) %>/invoice.pdf" target="_blank" rel="noopener"><%= t('Lejupielādēt rēķinu (PDF)') %></a><a class="btn ghost sm" href="/withdraw?order=<%= encodeURIComponent(order.number) %>"><%= t('Atteikties no līguma šeit') %></a></p>
     <% } %>
     <h3 class="form-h" style="margin-top:28px"><%= t('Piegādes adrese') %></h3>
     <p style="color:var(--ink-2)"><%= order.name %><br><%= order.address %><br><%= order.zip %> <%= order.city %><%= order.state ? ', ' + order.state : '' %>, <%= countryName(order.country_code, order.country) %></p>

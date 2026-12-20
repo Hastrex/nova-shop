@@ -11,6 +11,14 @@ router.get('/', (req, res) => {
   res.render('account', { title: req.t('Mans konts'), orders, msg: req.query.welcome ? req.t('Laipni lūdzam! Konts ir izveidots.') : (req.query.saved ? req.t('Izmaiņas saglabātas.') : null), error: req.query.err || null });
 });
 
+router.get('/orders/:number/invoice.pdf', (req, res, next) => {
+  const inv = require('../src/invoice');
+  const order = db.prepare('SELECT * FROM orders WHERE number = ? AND user_id = ?').get(req.params.number, req.user.id);
+  if (!order || !inv.hasInvoice(order)) return next();
+  const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+  res.type('application/pdf').set('Content-Disposition', `inline; filename="rekins-${order.number}.pdf"`).set('Cache-Control', 'private, no-store');
+  inv.renderInvoice(order, items, req.lang, res);
+});
 router.get('/orders/:number', (req, res, next) => {
   const order = db.prepare('SELECT * FROM orders WHERE number = ? AND user_id = ?').get(req.params.number, req.user.id);
   if (!order) return next();
