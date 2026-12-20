@@ -1,5 +1,6 @@
 // Запускается из server.js до открытия базы: если файла базы нет (новый диск), восстанавливает последнюю резервную копию.
 require('dotenv').config();
+require('./secret-files');
 const path = require('path');
 const { restoreLatest } = require('./backup');
 

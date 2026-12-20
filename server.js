@@ -1,4 +1,5 @@
 require('dotenv').config();
+require('./src/secret-files');
 require('./src/instrument');
 const path = require('path');
 const fs = require('fs');
