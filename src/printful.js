@@ -9,7 +9,7 @@
  *                              false (по умолчанию): создаётся черновик, вы подтверждаете его вручную
  */
 const crypto = require('crypto');
-const { db, settings } = require('./db');
+const { db, settings, setSetting } = require('./db');
 const { uniqueSlug } = require('./util');
 
 const API = (process.env.PRINTFUL_API_URL || 'https://api.printful.com').replace(/\/$/, '');
@@ -65,22 +65,29 @@ async function storeInfo() {
   return pf('GET', '/store');
 }
 
-/** Импорт синхронизированных товаров магазина Printful */
-async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
+/** Импорт (синхронизация) товаров магазина Printful.
+ *  Возвращает отчёт по каждому товару; последний отчёт сохраняется в настройках. */
+async function importProducts({ markup, categoryName, onlyNew = false, source = 'manual' } = {}) {
   const supplier = ensureSupplier();
   const s = settings();
-  const k = parseFloat(markup || s.default_markup || '2') || 2;
+  // Запоминаем параметры, чтобы автоматическая синхронизация использовала те же
+  if (markup) setSetting('printful_markup', markup);
+  if (categoryName !== undefined && source === 'manual') setSetting('printful_category', categoryName || '');
+  const k = parseFloat(markup || s.printful_markup || s.default_markup || '2') || 2;
+  const catName = categoryName !== undefined ? categoryName : (s.printful_category || null);
   let catId = null;
-  if (categoryName) {
-    const c = db.prepare('SELECT id FROM categories WHERE name = ?').get(categoryName);
-    catId = c ? c.id : db.prepare('INSERT INTO categories(name, slug) VALUES(?, ?)').run(categoryName, uniqueSlug(db, 'categories', categoryName)).lastInsertRowid;
+  if (catName) {
+    const c = db.prepare('SELECT id FROM categories WHERE name = ?').get(catName);
+    catId = c ? c.id : db.prepare('INSERT INTO categories(name, slug) VALUES(?, ?)').run(catName, uniqueSlug(db, 'categories', catName)).lastInsertRowid;
   }
 
+  // Все товары магазина, в любом статусе (synced, unsynced, out_of_stock…)
   const list = [];
+  const seenIds = new Set();
   for (let offset = 0; offset < 5000; offset += 100) {
-    const page = await pf('GET', `/store/products?offset=${offset}&limit=100`);
+    const page = await pf('GET', `/store/products?status=all&offset=${offset}&limit=100`);
     if (!page || !page.length) break;
-    list.push(...page);
+    for (const it of page) if (!seenIds.has(it.id)) { seenIds.add(it.id); list.push(it); }
     if (page.length < 100) break;
   }
 
@@ -98,7 +105,8 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
   }
 
   const bySku = db.prepare('SELECT id FROM products WHERE supplier_id = ? AND supplier_sku = ?');
-  let added = 0; let updated = 0; let skipped = 0; const errors = [];
+  let added = 0; let updated = 0; let skipped = 0; const errors = []; const report = [];
+  const keepSkus = new Set();
 
   const DESC = 'Izgatavots speciāli jums pēc pasūtījuma. Augstas kvalitātes druka, ražošana 2–5 darba dienas.';
   const DESC_EN = 'Made just for you after you order. High-quality print, produced in 2–5 business days.';
@@ -110,17 +118,32 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
   };
 
   for (const item of list) {
-    if (item.is_ignored) { skipped++; continue; }
+    const entry = { name: item.name, id: item.id, variants: 0, status: 'ok', note: '' };
+    report.push(entry);
+    if (item.is_ignored) { skipped++; entry.status = 'skip'; entry.note = 'товар помечен в Printful как «Ignored»'; continue; }
     let detail;
     try {
       detail = await pf('GET', `/store/products/${item.id}`);
-    } catch (e) { errors.push(`${item.name}: ${e.message}`); continue; }
+    } catch (e) {
+      errors.push(`${item.name}: ${e.message}`); entry.status = 'error'; entry.note = e.message;
+      // Ошибка сети — не скрываем уже загруженный товар
+      const par = bySku.get(supplier.id, `p${item.id}`);
+      keepSkus.add(`p${item.id}`);
+      if (par) db.prepare('SELECT supplier_sku FROM products WHERE parent_id = ?').all(par.id).forEach((r) => keepSkus.add(String(r.supplier_sku)));
+      continue;
+    }
     const sp = detail.sync_product || {};
     const pname = sp.name || item.name;
-    const variants = (detail.sync_variants || []).filter((v) => !v.is_ignored && v.availability_status !== 'discontinued');
-    if (!variants.length) { skipped++; continue; }
+    const all = detail.sync_variants || [];
+    const reasons = { ignored: 0, discontinued: 0, unsynced: 0, noPrice: 0 };
+    const variants = all.filter((v) => {
+      if (v.is_ignored) { reasons.ignored++; return false; }
+      if (v.availability_status === 'discontinued') { reasons.discontinued++; return false; }
+      // Без связи с товаром каталога Printful не сможет выполнить заказ
+      if (!(v.variant_id || v.product?.variant_id) || v.synced === false) { reasons.unsynced++; return false; }
+      return true;
+    });
 
-    // Подготовка вариантов
     const rows = [];
     for (const v of variants) {
       const files = v.files || [];
@@ -129,16 +152,28 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
       const cost = await catalogCost(v.variant_id || v.product?.variant_id);
       let price = Math.round(parseFloat(v.retail_price || '0') * 100);
       if (!price || (v.currency && v.currency !== s.currency)) price = cost ? Math.ceil((cost * k) / 100) * 100 - 10 : price;
-      if (!price) { errors.push(`${v.name}: нет цены`); continue; }
+      if (!price) { reasons.noPrice++; continue; }
       rows.push({
         sku: String(v.id), title: v.name || pname, label: variantLabel(v, pname), image, cost, price,
-        stock: v.availability_status === 'active' || !v.availability_status ? 999 : 0,
+        stock: ['active', 'in_stock'].includes(v.availability_status) || !v.availability_status ? 999 : 0,
       });
     }
-    if (!rows.length) continue;
+    entry.variants = rows.length;
+    const why = [];
+    if (reasons.ignored) why.push(`${reasons.ignored} вар. «Ignored»`);
+    if (reasons.discontinued) why.push(`${reasons.discontinued} вар. сняты с производства`);
+    if (reasons.unsynced) why.push(`${reasons.unsynced} вар. не синхронизированы (нет дизайна/товара каталога)`);
+    if (reasons.noPrice) why.push(`${reasons.noPrice} вар. без цены`);
+    if (!rows.length) {
+      skipped++; entry.status = 'skip';
+      entry.note = `нет вариантов для продажи${why.length ? ': ' + why.join(', ') : ''}`;
+      continue;
+    }
+    if (why.length) entry.note = `пропущено: ${why.join(', ')}`;
 
-    // Карточка товара (родитель): цена «от», общая галерея
     const parentSku = `p${sp.id || item.id}`;
+    keepSkus.add(parentSku);
+    rows.forEach((r) => keepSkus.add(r.sku));
     const minPrice = Math.min(...rows.map((r) => r.price));
     const minCost = Math.min(...rows.map((r) => r.cost || 0));
     const pImage = sp.thumbnail_url || rows[0].image;
@@ -146,22 +181,21 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
     const pStock = rows.some((r) => r.stock > 0) ? 999 : 0;
     let parent = bySku.get(supplier.id, parentSku);
     if (parent && !onlyNew) {
-      db.prepare('UPDATE products SET price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, category_id=COALESCE(?, category_id), title_en=COALESCE(title_en, ?) WHERE id=?')
+      db.prepare('UPDATE products SET price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, active=1, category_id=COALESCE(?, category_id), title_en=COALESCE(title_en, ?) WHERE id=?')
         .run(minPrice, minCost, pImage, pGallery, pStock, catId, pname, parent.id);
-      updated++;
+      updated++; entry.status = entry.note ? 'warn' : 'updated';
     } else if (!parent) {
       const id = db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(pname, pname, uniqueSlug(db, 'products', pname), DESC, DESC_EN, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
       parent = { id };
-      added++;
-    }
+      added++; entry.status = entry.note ? 'warn' : 'added';
+    } else { entry.status = 'kept'; }
 
-    // Варианты (именно их покупают и передают в Printful)
     for (const r of rows) {
       const ex = bySku.get(supplier.id, r.sku);
       if (ex) {
         if (onlyNew) continue;
-        db.prepare('UPDATE products SET variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, category_id=COALESCE(?, category_id), featured=0, title_en=COALESCE(title_en, ?) WHERE id=?')
+        db.prepare('UPDATE products SET variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, active=1, category_id=COALESCE(?, category_id), featured=0, title_en=COALESCE(title_en, ?) WHERE id=?')
           .run(r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, r.title, ex.id);
       } else {
         db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, active, parent_id, variant_label)
@@ -170,7 +204,42 @@ async function importProducts({ markup, categoryName, onlyNew = false } = {}) {
       }
     }
   }
-  return { products: list.length, added, updated, skipped, errors };
+
+  // Товары, которых больше нет в Printful (удалены или все варианты недоступны), скрываем
+  let hidden = 0;
+  if (!onlyNew) {
+    const ours = db.prepare('SELECT id, supplier_sku FROM products WHERE supplier_id = ? AND active = 1').all(supplier.id);
+    const hide = db.prepare('UPDATE products SET active = 0 WHERE id = ?');
+    for (const p of ours) if (!keepSkus.has(String(p.supplier_sku))) { hide.run(p.id); hidden++; }
+  }
+
+  const result = { at: new Date().toISOString(), source, products: list.length, added, updated, skipped, hidden, errors, report };
+  setSetting('printful_last_sync', JSON.stringify(result));
+  return result;
+}
+
+/** Синхронизация в фоне: не чаще одной одновременно, с отложенным запуском для webhook'ов */
+let syncRunning = null;
+let syncTimer = null;
+function syncSoon(source = 'auto', delayMs = 20000) {
+  if (!enabled()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { runSync(source); }, delayMs);
+}
+async function runSync(source = 'auto') {
+  if (!enabled()) return null;
+  if (syncRunning) return syncRunning;
+  syncRunning = importProducts({ source })
+    .then((r) => { console.log(`🔄 Printful (${source}): товаров ${r.products}, новых ${r.added}, обновлено ${r.updated}, скрыто ${r.hidden}, пропущено ${r.skipped}`); return r; })
+    .catch((e) => { console.error('Printful sync:', e.message); return null; })
+    .finally(() => { syncRunning = null; });
+  return syncRunning;
+}
+function startAutoSync() {
+  if (!enabled()) return;
+  const hours = Math.max(1, parseFloat(process.env.PRINTFUL_SYNC_HOURS || '6') || 6);
+  syncSoon('startup', 5000);
+  setInterval(() => runSync('schedule'), hours * 3600 * 1000).unref();
 }
 
 /** Создание заказа в Printful для части заказа, относящейся к Printful */
@@ -211,7 +280,13 @@ async function getOrder(idOrExternal) {
 
 async function registerWebhook(baseUrl) {
   const url = `${baseUrl.replace(/\/$/, '')}/printful/webhook?token=${webhookToken()}`;
-  await pf('POST', '/webhooks', { url, types: ['package_shipped', 'order_failed', 'order_canceled', 'order_put_hold', 'order_updated'] });
+  const orderTypes = ['package_shipped', 'order_failed', 'order_canceled', 'order_put_hold', 'order_updated'];
+  try {
+    await pf('POST', '/webhooks', { url, types: [...orderTypes, 'product_synced', 'product_updated', 'product_deleted'] });
+  } catch (e) {
+    console.warn('Printful не принял события товаров, подключаю только заказы:', e.message);
+    await pf('POST', '/webhooks', { url, types: orderTypes });
+  }
   return url;
 }
 
@@ -219,4 +294,4 @@ async function webhookInfo() {
   try { return await pf('GET', '/webhooks'); } catch { return null; }
 }
 
-module.exports = { enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };
+module.exports = { enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };

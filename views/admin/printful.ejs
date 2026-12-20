@@ -2,11 +2,7 @@
 <div class="top"><div><h1>Printful</h1><div class="sub">Печать по требованию: товары, заказы и трек-номера синхронизируются автоматически</div></div>
   <a href="https://www.printful.com/dashboard" target="_blank" rel="noopener" class="btn ghost">↗ Кабинет Printful</a></div>
 
-<% if (result) { %>
-  <div class="flash <%= result.errors && result.errors.length ? 'err' : '' %>">Импорт завершён: товаров в Printful — <%= result.products %>, добавлено товаров — <%= result.added %>, обновлено — <%= result.updated %><%= result.skipped ? ', пропущено — ' + result.skipped : '' %>.
-    <% if (result.errors && result.errors.length) { %><br><%= result.errors.join('; ') %><% } %></div>
-<% } %>
-
+<% if (justDone) { %><div class="flash">✓ Синхронизация с Printful выполнена — подробности ниже</div><% } %>
 <% if (!on) { %>
   <div class="card">
     <h3>Подключение</h3>
@@ -35,7 +31,7 @@
         <div class="field"><label>Наценка (×), если нужна</label><input name="markup" value="<%= s.default_markup %>"></div>
       </div>
       <label class="toggle"><input type="checkbox" name="only_new" value="1"> Только новые (не менять уже импортированные)</label>
-      <button class="btn accent" style="justify-content:center">Импортировать из Printful</button>
+      <button class="btn accent" style="justify-content:center">Синхронизировать сейчас</button>
       <div class="hint muted" style="font-size:12px">Большой каталог может импортироваться 1–2 минуты (лимит Printful — 120 запросов в минуту).</div>
     </form>
     <div style="display:grid;gap:16px;align-content:start">
@@ -53,6 +49,25 @@
         Чтобы отправлять сразу, задайте в Render <code>PRINTFUL_CONFIRM_ORDERS=true</code>.</p>
       </div>
     </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Последняя синхронизация
+      <span class="muted" style="font-weight:600;font-size:13px">автоматически: при запуске сайта, каждые <%= syncHours %> ч и сразу после изменений в Printful</span></h3>
+    <% if (!result) { %><p class="muted" style="margin:0">Ещё не выполнялась.</p><% } else { %>
+      <p style="margin:0 0 14px"><b><%= new Date(result.at).toLocaleString('ru-RU') %></b>
+        <span class="muted">(<%= { manual: 'вручную', startup: 'при запуске', schedule: 'по расписанию' }[result.source] || result.source %>)</span> ·
+        товаров в Printful: <b><%= result.products %></b> · новых: <b><%= result.added %></b> · обновлено: <b><%= result.updated %></b> · пропущено: <b><%= result.skipped %></b><%= result.hidden ? ' · скрыто удалённых: ' + result.hidden : '' %></p>
+      <% if (result.report && result.report.length) { %>
+      <div class="tw"><table>
+        <thead><tr><th>Товар в Printful</th><th>Вариантов на сайте</th><th>Результат</th></tr></thead>
+        <tbody><% const L = { added: ['st-delivered', 'Добавлен'], updated: ['st-delivered', 'Обновлён'], kept: ['st-delivered', 'Без изменений'], warn: ['st-paid', 'Загружен частично'], skip: ['st-cancelled', 'Не загружен'], error: ['st-failed', 'Ошибка'] };
+          result.report.forEach(r => { const l = L[r.status] || ['', r.status]; %>
+          <tr><td><b><%= r.name %></b><div class="muted">ID <%= r.id %></div></td><td><%= r.variants %></td>
+            <td><span class="status <%= l[0] %>"><%= l[1] %></span><% if (r.note) { %><div class="muted" style="margin-top:4px"><%= r.note %></div><% } %></td></tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    <% } %>
   </div>
 <% } %>
 <%- include('_foot') %>

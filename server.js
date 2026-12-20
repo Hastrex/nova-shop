@@ -11,7 +11,7 @@ const { loadUser, csrf } = require('./src/auth');
 const { money, STATUS_LABELS, STATUS_LV } = require('./src/util');
 
 seed();
-if (require('./src/printful').enabled()) require('./src/printful').ensureSupplier();
+if (require('./src/printful').enabled()) { require('./src/printful').ensureSupplier(); require('./src/printful').startAutoSync(); }
 
 const app = express();
 // Версия статических файлов: меняется при каждом деплое, чтобы браузеры не держали старые CSS/JS

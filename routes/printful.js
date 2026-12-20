@@ -18,6 +18,8 @@ router.post('/webhook', express.json({ limit: '1mb' }), async (req, res) => {
   if (!tokenOk(req.query.token)) return res.status(403).send('forbidden');
   res.json({ ok: true });
   try {
+    const type = String((req.body && req.body.type) || '');
+    if (type.startsWith('product_')) { printful.syncSoon(`webhook ${type}`); return; }
     const o = (req.body && req.body.data && req.body.data.order) || {};
     let so = null;
     if (o.id) so = db.prepare('SELECT id FROM supplier_orders WHERE external_id = ?').get(String(o.id));

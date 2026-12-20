@@ -263,15 +263,15 @@ router.get('/printful', async (req, res) => {
   const cats = db.prepare('SELECT * FROM categories ORDER BY sort, name').all();
   res.render('admin/printful', {
     title: 'Printful', on, store, hooks, hookOk, error, count, cats,
-    confirm: printful.confirmOrders(), result: (() => { try { return req.query.r ? JSON.parse(Buffer.from(String(req.query.r), 'base64url').toString()) : null; } catch { return null; } })(),
+    confirm: printful.confirmOrders(), justDone: !!req.query.done, syncHours: Math.max(1, parseFloat(process.env.PRINTFUL_SYNC_HOURS || '6') || 6),
+    result: (() => { try { return JSON.parse(settings().printful_last_sync || 'null'); } catch { return null; } })(),
   });
 });
 
 router.post('/printful/import', async (req, res) => {
   try {
-    const r = await printful.importProducts({ markup: req.body.markup, categoryName: String(req.body.category || '').trim() || null, onlyNew: !!req.body.only_new });
-    r.errors = r.errors.slice(0, 8);
-    res.redirect(`/admin/printful?r=${Buffer.from(JSON.stringify(r)).toString('base64url')}`);
+    await printful.importProducts({ markup: req.body.markup, categoryName: String(req.body.category || '').trim() || null, onlyNew: !!req.body.only_new, source: 'manual' });
+    res.redirect('/admin/printful?done=1');
   } catch (e) { back(res, '/admin/printful', e.message); }
 });
 
