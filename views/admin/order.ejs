@@ -2,6 +2,7 @@
 <% const SO = { queued: 'В очереди', sent: 'Отправлен поставщику', failed: 'Ошибка', manual: 'Нужно оформить вручную', shipped: 'Отгружен' }; %>
 <div class="top"><div><h1>Заказ <%= order.number %></h1><div class="sub"><%= new Date(order.created_at + 'Z').toLocaleString('ru-RU') %> · <%= order.payment_method === 'stripe' ? 'Оплата картой (Stripe)' : 'Оплата вручную' %><%= order.payment_ref ? ' · ' + order.payment_ref : '' %></div></div>
   <div class="inline"><span class="status st-<%= order.status %>"><%= STATUS[order.status] %></span><a href="/admin/orders" class="btn ghost">← Все заказы</a></div></div>
+<% if (withdrawals.length) { %><div class="flash err">↩ Покупатель отказался от договора: <% withdrawals.forEach(w => { %><a href="/admin/withdrawals">W-<%= w.id %></a> (<%= new Date(w.created_at + 'Z').toLocaleString('ru-RU', { timeZone: 'Europe/Riga', dateStyle: 'short', timeStyle: 'short' }) %>, <%= w.items || 'весь заказ' %>) <% }) %>. Верните деньги не позже 14 дней.</div><% } %>
 <div class="edit">
   <div style="display:grid;gap:16px">
     <div class="card">

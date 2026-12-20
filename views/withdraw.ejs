@@ -1,0 +1,50 @@
+<%- include('partials/head') %>
+<div class="container" style="max-width:760px">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/page/returns"><%= t('Atgriešana un maiņa') %></a>/<span><%= title %></span></div>
+  <h1 class="page-title" style="margin-bottom:12px"><%= title %></h1>
+
+  <% if (step === 'form') { %>
+    <p style="color:var(--ink-2);margin-bottom:24px"><%= t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu. Aizpildiet formu — apstiprinājumu nosūtīsim uz jūsu e-pastu.') %></p>
+    <form method="post" action="/withdraw" class="form panel" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+      <div class="grid2">
+        <div class="field"><label for="w_name"><%= t('Vārds, uzvārds') %></label><input id="w_name" name="name" required maxlength="120" value="<%= form.name %>" autocomplete="name"></div>
+        <div class="field"><label for="w_email"><%= t('E-pasts apstiprinājumam') %></label><input id="w_email" name="email" type="email" required maxlength="200" value="<%= form.email %>" autocomplete="email"></div>
+      </div>
+      <div class="field"><label for="w_order"><%= t('Pasūtījuma numurs') %></label><input id="w_order" name="order_number" required maxlength="40" value="<%= form.order_number %>"></div>
+      <div class="field"><label for="w_items"><%= t('Preces, no kurām atsakāties (atstājiet tukšu, ja no visa pasūtījuma)') %></label><textarea id="w_items" name="items" maxlength="2000" rows="3"><%= form.items %></textarea></div>
+      <div class="hp" aria-hidden="true"><label for="w_web">Website</label><input id="w_web" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn accent"><%= t('Turpināt') %></button>
+    </form>
+
+  <% } else if (step === 'review') { %>
+    <p style="color:var(--ink-2);margin-bottom:24px"><%= t('Pārbaudiet datus un apstipriniet atteikumu.') %></p>
+    <div class="panel">
+      <div class="row"><span><%= t('Vārds, uzvārds') %></span><b><%= form.name %></b></div>
+      <div class="row"><span><%= t('E-pasts') %></span><b><%= form.email %></b></div>
+      <div class="row"><span><%= t('Pasūtījuma numurs') %></span><b><%= form.order_number %></b></div>
+      <div class="row"><span><%= t('Preces') %></span><b><%= form.items || t('Viss pasūtījums') %></b></div>
+      <form method="post" action="/withdraw/confirm" style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% ['name', 'email', 'order_number', 'items'].forEach(k => { %><input type="hidden" name="<%= k %>" value="<%= form[k] %>"><% }) %>
+        <button class="btn accent"><%= t('Apstiprināt atteikumu') %></button>
+        <a class="btn ghost" href="/withdraw?order=<%= encodeURIComponent(form.order_number) %>"><%= t('Labot') %></a>
+      </form>
+    </div>
+
+  <% } else { %>
+    <div class="alert ok" role="status" style="margin-bottom:20px"><b><%= t('Jūsu atteikums ir saņemts.') %></b>
+      <% if (mailed) { %><%= t('Apstiprinājumu nosūtījām uz') %> <%= form.email %>.<% } else { %><%= t('Lūdzu, saglabājiet vai izdrukājiet šo lapu kā apstiprinājumu.') %><% } %></div>
+    <div class="panel">
+      <div class="row"><span><%= t('Paziņojuma Nr.') %></span><b>W-<%= w.id %></b></div>
+      <div class="row"><span><%= t('Saņemts') %></span><b><%= when %> (<%= t('Rīgas laiks') %>)</b></div>
+      <div class="row"><span><%= t('Pasūtījuma numurs') %></span><b><%= form.order_number %></b></div>
+      <div class="row"><span><%= t('Vārds, uzvārds') %></span><b><%= form.name %></b></div>
+      <div class="row"><span><%= t('E-pasts') %></span><b><%= form.email %></b></div>
+      <div class="row"><span><%= t('Preces') %></span><b><%= form.items || t('Viss pasūtījums') %></b></div>
+      <p style="color:var(--ink-2);margin-top:18px"><%= t('Mēs atsūtīsim norādījumus preces atgriešanai. Naudu atmaksāsim ne vēlāk kā 14 dienu laikā, izmantojot to pašu maksājuma veidu.') %></p>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

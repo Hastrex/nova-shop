@@ -451,3 +451,4 @@ html.policy-open { overflow: hidden; }
   .lang-switch a { padding: 5px 4px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+.withdraw-link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

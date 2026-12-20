@@ -90,6 +90,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/', require('./routes/auth'));
+app.use('/', require('./routes/withdraw'));
 app.use('/account', require('./routes/account'));
 app.use('/admin', require('./routes/admin'));
 app.use('/', require('./routes/shop'));

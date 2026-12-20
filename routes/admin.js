@@ -13,6 +13,7 @@ router.use((req, res, next) => {
   res.locals.flash = req.query.ok ? 'Сохранено' : req.query.test ? 'Тестовое письмо отправлено — проверьте почту' : req.query.started ? `Рассылка запущена: ${parseInt(req.query.started, 10) || 0} писем. Обновите страницу, чтобы увидеть прогресс.` : (req.query.err || null);
   res.locals.flashErr = !!req.query.err;
   res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
+  res.locals.newWithdrawals = db.prepare("SELECT COUNT(*) c FROM withdrawals WHERE status = 'new'").get().c;
   next();
 });
 const back = (res, url, err) => res.redirect(err ? `${url}${url.includes('?') ? '&' : '?'}err=${encodeURIComponent(err)}` : `${url}${url.includes('?') ? '&' : '?'}ok=1`);
@@ -206,7 +207,8 @@ router.get('/orders/:id', (req, res, next) => {
   if (!order) return next();
   const items = db.prepare('SELECT oi.*, s.name sup_name FROM order_items oi LEFT JOIN suppliers s ON s.id = oi.supplier_id WHERE order_id = ?').all(order.id);
   const sos = db.prepare('SELECT so.*, s.name sup_name, s.method FROM supplier_orders so LEFT JOIN suppliers s ON s.id = so.supplier_id WHERE order_id = ? ORDER BY so.id').all(order.id);
-  res.render('admin/order', { title: `Заказ ${order.number}`, order, items, sos });
+  const withdrawals = db.prepare('SELECT * FROM withdrawals WHERE order_id = ? ORDER BY id').all(order.id);
+  res.render('admin/order', { title: `Заказ ${order.number}`, order, items, sos, withdrawals });
 });
 
 router.post('/orders/:id/update', async (req, res, next) => {
@@ -399,6 +401,16 @@ router.post('/messages/:id/unread', (req, res) => {
 router.post('/messages/:id/delete', (req, res) => {
   db.prepare('DELETE FROM contact_messages WHERE id = ?').run(req.params.id);
   back(res, '/admin/messages');
+});
+
+/* ---------- Отказы от договора ---------- */
+router.get('/withdrawals', (req, res) => {
+  const list = db.prepare('SELECT w.*, o.id AS oid, o.status AS ostatus FROM withdrawals w LEFT JOIN orders o ON o.id = w.order_id ORDER BY w.id DESC LIMIT 500').all();
+  res.render('admin/withdrawals', { title: 'Отказы', list });
+});
+router.post('/withdrawals/:id/toggle', (req, res) => {
+  db.prepare("UPDATE withdrawals SET status = CASE status WHEN 'done' THEN 'new' ELSE 'done' END WHERE id = ?").run(req.params.id);
+  back(res, '/admin/withdrawals');
 });
 
 /* ---------- Поставщики ---------- */

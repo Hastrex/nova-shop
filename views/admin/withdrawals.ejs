@@ -1,0 +1,18 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Отказы от договора</h1><div class="sub">Заявления с кнопки «Atteikties no līguma šeit». Деньги нужно вернуть не позже 14 дней после заявления (можно удержать, пока товар не вернётся).</div></div></div>
+<div class="card" style="padding:6px 10px">
+  <% if (!list.length) { %><p class="muted" style="padding:16px">Заявлений пока нет.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>№</th><th>Покупатель</th><th>Заказ</th><th>Товары</th><th>Дата</th><th>Статус</th></tr></thead>
+    <tbody><% list.forEach(w => { %>
+      <tr class="msg-row <%= w.status === 'new' ? 'unread' : '' %>">
+        <td>W-<%= w.id %></td>
+        <td><b><%= w.name %></b><div class="muted"><%= w.email %></div></td>
+        <td><% if (w.oid) { %><a href="/admin/orders/<%= w.oid %>"><%= w.order_number %></a><div class="muted"><%= STATUS[w.ostatus] || w.ostatus %></div><% } else { %><%= w.order_number %><div class="muted">заказ не найден — проверьте вручную</div><% } %></td>
+        <td class="muted" style="max-width:300px"><%= w.items || 'весь заказ' %></td>
+        <td class="muted"><%= new Date(w.created_at + 'Z').toLocaleString('ru-RU', { timeZone: 'Europe/Riga', dateStyle: 'short', timeStyle: 'short' }) %></td>
+        <td><form method="post" action="/admin/withdrawals/<%= w.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm <%= w.status === 'done' ? 'ghost' : '' %>"><%= w.status === 'done' ? '✓ Обработан' : 'Отметить обработанным' %></button></form></td>
+      </tr><% }) %></tbody>
+  </table></div><% } %>
+</div>
+<%- include('_foot') %>

@@ -160,6 +160,20 @@ CREATE TABLE IF NOT EXISTS campaigns (
   finished_at TEXT
 );
 
+-- Заявления об отказе от договора (Директива ЕС 2023/2673, «кнопка отказа»)
+CREATE TABLE IF NOT EXISTS withdrawals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_number TEXT NOT NULL,
+  order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  items TEXT,                                -- какие товары (пусто = весь заказ)
+  lang TEXT,
+  user_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'new',        -- new | done
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
