@@ -229,6 +229,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .summary h3 { font-family: var(--display); font-size: 30px; font-weight: 400; margin: 0 0 22px; }
 .row { display: flex; justify-content: space-between; padding: 10px 0; color: var(--ink-2); font-size: 15px; }
 .row.total { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 20px; color: var(--ink); font-family: var(--display); font-size: 26px; font-weight: 500; }
+.row.vat { font-size: 13px; color: var(--muted); padding-top: 4px; }
 .free-bar { border: 1px solid var(--line); padding: 16px; font-size: 13px; margin-bottom: 22px; color: var(--ink-2); }
 .free-bar b { color: var(--gold-deep); font-weight: 500; }
 .free-bar .track { height: 2px; background: var(--line); overflow: hidden; margin-top: 12px; }

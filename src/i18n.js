@@ -168,6 +168,7 @@ const EN = {
   'Apstiprinājums nosūtīts uz': 'A confirmation has been sent to',
   'Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.': 'We will contact you to confirm your order and arrange payment.',
   'Kopā': 'Total',
+  't.sk. PVN': 'incl. VAT',
   'Izveidot kontu un sekot': 'Create an account to track it',
   'Turpināt iepirkties': 'Continue shopping',
 

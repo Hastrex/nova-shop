@@ -15,6 +15,7 @@
       <% if (order.discount_cents) { %><div class="row discount"><span><%= t('Atlaide') %><%= order.promo_code ? ' (' + order.promo_code + ')' : '' %></span><span>−<%= fmt(order.discount_cents) %></span></div><% } %>
       <div class="row"><span><%= t('Piegāde') %></span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : t('Bez maksas') %></span></div>
       <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
+      <% if (order.vat_rate) { %><div class="row vat"><span><%= t('t.sk. PVN') %> <%= order.vat_rate %>%</span><span><%= fmt(Math.round(order.total_cents * order.vat_rate / (100 + order.vat_rate))) %></span></div><% } %>
     </div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap">
       <% if (user) { %><a href="/account" class="btn"><%= t('Mani pasūtījumi') %></a><% } else { %><a href="/register" class="btn"><%= t('Izveidot kontu un sekot') %></a><% } %>

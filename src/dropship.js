@@ -93,6 +93,7 @@ async function notifyCustomer(orderId) {
   const t = i18n.translator(lang);
   const st = i18n.STATUS[lang][order.status] || order.status;
   let text = `${t('Labdien')}, ${order.name}!\n\n${t('Pasūtījuma statuss')} ${order.number}: ${st}.\n${t('Summa')}: ${money(order.total_cents, order.currency, lang === 'en' ? 'en-IE' : s.locale)}`;
+  if (order.vat_rate) text += ` (${t('t.sk. PVN')} ${order.vat_rate}%: ${money(Math.round((order.total_cents * order.vat_rate) / (100 + order.vat_rate)), order.currency, lang === 'en' ? 'en-IE' : s.locale)})`;
   if (order.tracking_number) text += `\n${t('Izsekošanas numurs')}: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
   if (order.status === 'pending' && order.payment_method === 'manual') text += `\n\n${t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.')}`;
   if (order.status === 'paid') text += `\n\n${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;

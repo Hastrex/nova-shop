@@ -59,6 +59,10 @@
         <div class="field"><label>Обработка заказа, раб. дней</label><input name="processing_days" value="<%= s.processing_days %>"><div class="hint">Например 1–3</div></div>
         <div class="field"><label>Доставка, раб. дней</label><input name="delivery_days" value="<%= s.delivery_days %>"><div class="hint">Например 5–12. Если у товара свой срок — берётся он</div></div>
       </div>
+      <div class="cols2">
+        <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="vat_enabled" value="1" <%= s.vat_enabled === '1' ? 'checked' : '' %>> Показывать НДС в корзине</label><div class="hint">Строка «в т.ч. PVN» под итогом. Цены уже включают НДС, итог не меняется. Снимите, если компания не плательщик НДС.</div></div>
+        <div class="field"><label>Ставка НДС, %</label><input name="vat_rate" value="<%= s.vat_rate %>"><div class="hint">Латвия — 21</div></div>
+      </div>
       <div class="field"><label>Наценка по умолчанию (×)</label><input name="default_markup" value="<%= s.default_markup %>"></div>
       <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
     </div>
