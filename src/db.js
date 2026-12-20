@@ -191,6 +191,7 @@ function addColumn(table, col, def) {
 }
 addColumn('orders', 'country_code', 'TEXT');
 addColumn('orders', 'state', 'TEXT');
+addColumn('orders', 'vat_rate', 'REAL'); // ставка НДС (%), включённого в цену; NULL — без НДС
 addColumn('users', 'country_code', 'TEXT');
 addColumn('supplier_orders', 'external_id', 'TEXT');
 addColumn('supplier_orders', 'tracking_url', 'TEXT');
@@ -250,6 +251,8 @@ const DEFAULT_SETTINGS = {
   notify_email: '',
   processing_days: '1–3',
   delivery_days: '5–12',
+  vat_enabled: '1',
+  vat_rate: '21',
   shop_paused: '0',
   pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',
   pause_message_en: 'The shop is closed for a short while. We will be taking orders again soon.',

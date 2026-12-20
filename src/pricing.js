@@ -15,6 +15,13 @@ const lowestBefore = db.prepare(`SELECT MIN(price_cents) AS m FROM (
   SELECT price_cents FROM (SELECT price_cents FROM price_history WHERE product_id = @id AND changed_at < datetime(@t, '-30 days') ORDER BY changed_at DESC, id DESC LIMIT 1)
 )`);
 
+// НДС, уже включённый в цену (в ЕС цена для потребителя всегда с НДС): total × r / (100 + r)
+function vatIncluded(totalCents, rate) {
+  const r = Number(rate) || 0;
+  return r > 0 ? Math.round((totalCents * r) / (100 + r)) : 0;
+}
+const vatRateOf = (s) => (s.vat_enabled === '1' && Number(s.vat_rate) > 0 ? Number(s.vat_rate) : null);
+
 function prior30(productId, priceCents) {
   const last = lastChange.get(productId);
   if (!last || last.price_cents !== priceCents) return null;
@@ -32,4 +39,4 @@ function applyPriorPrice(rows) {
   return Array.isArray(rows) ? rows.map(one) : one(rows);
 }
 
-module.exports = { prior30, applyPriorPrice };
+module.exports = { prior30, applyPriorPrice, vatIncluded, vatRateOf };

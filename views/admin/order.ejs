@@ -18,7 +18,9 @@
         <% if (order.discount_cents) { %><span class="muted">Скидка<%= order.promo_code ? ' ' + order.promo_code : '' %>: <b style="color:var(--ink)">−<%= fmt(order.discount_cents) %></b></span><% } %>
         <span class="muted">Доставка: <b style="color:var(--ink)"><%= order.shipping_cents ? fmt(order.shipping_cents) : '0' %></b></span>
         <span class="muted">Итого: <b style="color:var(--ink)"><%= fmt(order.total_cents) %></b></span>
-        <span class="margin">Прибыль: <%= fmt(order.total_cents - order.cost_cents) %></span>
+        <% const vat = order.vat_rate ? Math.round(order.total_cents * order.vat_rate / (100 + order.vat_rate)) : 0; %>
+        <% if (vat) { %><span class="muted">в т.ч. НДС <%= order.vat_rate %>%: <b style="color:var(--ink)"><%= fmt(vat) %></b></span><% } %>
+        <span class="margin">Прибыль<%= vat ? ' без НДС' : '' %>: <%= fmt(order.total_cents - vat - order.cost_cents) %></span>
       </div>
     </div>
     <div class="card">
