@@ -41,7 +41,7 @@
       <div class="facts">
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'truck' }) %></span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : s.delivery_days + t(' dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'return' }) %></span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
-        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= stripeOn ? t('Droša apmaksa') : t('Apmaksa') %></b><span><%= stripeOn ? t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') : t('Pēc pasūtījuma sazināsimies ar jums par apmaksu.') %></span></div></div>
       </div>
     </div>
   </div>

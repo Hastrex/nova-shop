@@ -145,7 +145,7 @@ async function markPaid(orderId, paymentRef) {
   const dec = db.prepare('UPDATE products SET stock = MAX(stock - ?, 0) WHERE id = ?');
   for (const i of items) if (i.product_id) dec.run(i.qty, i.product_id);
   await notifyCustomer(orderId);
-  await notifyShop(orderId);
+  if (paymentRef !== 'manual') await notifyShop(orderId); // ручную отметку делает сам админ — письмо ему не нужно
   if (String(process.env.AUTO_FORWARD ?? 'true') !== 'false') await forwardOrder(orderId);
 }
 

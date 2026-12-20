@@ -1,6 +1,6 @@
 <%- include('_head') %>
-<div class="top"><div><h1>Настройки</h1><div class="sub">Магазин, доставка и реквизиты</div></div></div>
-<form method="post" action="/admin/settings" class="edit">
+<div class="top"><div><h1>Настройки</h1><div class="sub">Магазин, доставка и реквизиты</div></div><button class="btn accent" form="settingsForm">Сохранить</button></div>
+<form method="post" action="/admin/settings" class="edit" id="settingsForm">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <div style="display:grid;gap:16px">
     <div class="card form">
@@ -75,5 +75,6 @@
       <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
     </div>
   </div>
+  <div class="save-bar"><span class="muted">Не забудьте сохранить изменения</span><button class="btn accent">Сохранить настройки</button></div>
 </form>
 <%- include('_foot') %>

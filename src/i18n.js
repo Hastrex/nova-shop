@@ -119,6 +119,8 @@ const EN = {
   'Izsekošanas numurs — jūsu kontā.': 'Tracking number in your account.',
   'Neder — atmaksāsim naudu.': 'Not right? We’ll refund you.',
   'Kartes datus apstrādā Stripe — mēs tos neglabājam.': 'Card details are processed by Stripe — we never store them.',
+  'Apmaksa': 'Payment',
+  'Pēc pasūtījuma sazināsimies ar jums par apmaksu.': 'After you order, we will contact you about payment.',
   'Jums varētu patikt arī': 'You may also like',
 
   // Корзина
