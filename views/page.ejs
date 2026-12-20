@@ -13,12 +13,25 @@
       <p>We accept Visa and Mastercard, Apple Pay and Google Pay. Payments are processed by Stripe — card details are never sent to or stored on our server.</p>
     <% } else if (slug === 'returns') { %>
       <h2>Right of withdrawal</h2>
-      <p>You may withdraw from your purchase within 14 days of receiving the goods, without giving any reason. To do so, email us at <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a> with your order number.</p>
+      <p>You may withdraw from your purchase within 14 days of the day you (or a person you name) receive the goods, without giving any reason. If an order arrives in several parcels, the 14 days run from receipt of the last one.</p>
+      <p><a class="btn accent" href="/withdraw">Withdraw from contract here</a></p>
+      <p>You can also send us a clear statement by email to <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>, for example using the model form below. It is enough to send it before the 14 days end.</p>
+      <h2>Refunds</h2>
+      <p>We refund all payments received from you, including the standard delivery cost, without undue delay and no later than 14 days from the day we receive your withdrawal. We use the same payment method you used. We may withhold the refund until we have received the goods back or you have shown that you have sent them.</p>
       <h2>How to return an item</h2>
-      <p>We’ll send you the return address. Items must be in their original condition. We refund you using the original payment method within 14 days of receiving the returned item.</p>
+      <p>We’ll send you the return address. Please send the goods back no later than 14 days after you told us about the withdrawal. You bear the direct cost of returning the goods. You are only liable for any loss in value of the goods resulting from handling beyond what is needed to establish their nature, characteristics and functioning.</p>
       <p>The right of withdrawal does not apply to goods made to the consumer’s specifications or clearly personalised.</p>
+      <h2>Model withdrawal form</h2>
+      <div class="panel" style="font-size:.95em">
+        <p>(Complete and return this form only if you wish to withdraw from the contract.)</p>
+        <p>— To: <%= s.company_info %>, <%= s.support_email %></p>
+        <p>— I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*):</p>
+        <p>— Ordered on (*) / received on (*):<br>— Order number:<br>— Name of consumer(s):<br>— Address of consumer(s):<br>— Signature of consumer(s) (only if this form is notified on paper):<br>— Date:</p>
+        <p>(*) Delete as appropriate.</p>
+      </div>
       <h2>Damaged or faulty items</h2>
       <p>If an item arrives damaged or doesn’t match its description, send us a photo — we’ll replace it or refund you, including shipping.</p>
+      <p>You have a statutory right to goods that conform to the contract. You may claim a lack of conformity that becomes apparent within two years of delivery.</p>
     <% } else if (slug === 'terms') { %>
       <h2>1. Seller</h2>
       <p><%= s.company_info %>. Email: <%= s.support_email %>.</p>
@@ -31,12 +44,14 @@
       <h2>5. Withdrawal and warranty</h2>
       <p>Return conditions are described on the <a href="/page/returns">Returns &amp; exchanges</a> page. Consumers have the statutory right to goods that conform to the contract.</p>
       <h2>6. Disputes</h2>
-      <p>We aim to resolve disputes through negotiation. Consumers may contact the Consumer Rights Protection Centre of Latvia (www.ptac.gov.lv) or use the EU Online Dispute Resolution platform: ec.europa.eu/consumers/odr.</p>
+      <p>We aim to resolve disputes through negotiation. If we cannot agree, consumers may contact the Consumer Rights Protection Centre of Latvia (PTAC, www.ptac.gov.lv), which also runs the Consumer Dispute Resolution Commission, or, for cross-border disputes, the European Consumer Centre Latvia (www.ecclatvia.lv). Consumers may also go to court.</p>
     <% } else if (slug === 'privacy') { %>
       <h2>What data we collect</h2>
       <p>Your name, email, phone number and delivery address — to fulfil your order; your email and a password hash — for your account. Card details are processed by Stripe; we never receive them.</p>
       <h2>Who we share data with</h2>
-      <p>Suppliers and couriers — only the data needed for shipping (name, address, phone). Our payment provider Stripe — for payment.</p>
+      <p>Suppliers and couriers — only the data needed for shipping (name, address, phone). Our payment provider Stripe — for payment. Our print-on-demand partner Printful — to make and ship your order. Our hosting provider Render (servers in Frankfurt, Germany) and our email delivery provider — to run the website and send order emails. Where a provider is outside the EU/EEA, data is transferred under the European Commission’s standard contractual clauses or the EU–US Data Privacy Framework. We do not sell your data.</p>
+      <h2>Fonts and third-party content</h2>
+      <p>Fonts are served from our own server, so your browser does not contact Google or other font services when you visit the site.</p>
       <h2>Cookies</h2>
       <p>We only use strictly necessary cookies: to keep you signed in, protect forms, run the cart and remember your language. We don’t use advertising or analytics cookies.</p>
       <h2>Your rights</h2>
@@ -58,12 +73,25 @@
       <p>Pieņemam Visa un Mastercard kartes, Apple Pay un Google Pay. Maksājumus apstrādā Stripe — kartes dati netiek nodoti un glabāti mūsu serverī.</p>
     <% } else if (slug === 'returns') { %>
       <h2>Atteikuma tiesības</h2>
-      <p>Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu. Lai to izdarītu, rakstiet mums uz <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a> un norādiet pasūtījuma numuru.</p>
+      <p>Jums ir tiesības atteikties no pirkuma 14 dienu laikā no dienas, kad jūs (vai jūsu norādīta persona) saņemat preci, nenorādot iemeslu. Ja pasūtījums pienāk vairākos sūtījumos, 14 dienas skaita no pēdējā sūtījuma saņemšanas.</p>
+      <p><a class="btn accent" href="/withdraw">Atteikties no līguma šeit</a></p>
+      <p>Varat arī nosūtīt mums nepārprotamu paziņojumu uz <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>, piemēram, izmantojot zemāk esošo veidlapu. Pietiek to nosūtīt pirms 14 dienu termiņa beigām.</p>
+      <h2>Naudas atmaksa</h2>
+      <p>Mēs atmaksājam visus no jums saņemtos maksājumus, ieskaitot standarta piegādes izmaksas, bez nepamatotas kavēšanās un ne vēlāk kā 14 dienu laikā no dienas, kad saņemam jūsu atteikumu. Atmaksu veicam ar to pašu maksājuma veidu, ko izmantojāt jūs. Mēs varam aizturēt atmaksu, līdz esam saņēmuši preci atpakaļ vai jūs esat pierādījis, ka to nosūtījāt.</p>
       <h2>Kā atgriezt preci</h2>
-      <p>Mēs nosūtīsim atgriešanas adresi. Precei jābūt sākotnējā stāvoklī. Naudu atmaksājam ar to pašu maksājuma veidu 14 dienu laikā pēc atgrieztās preces saņemšanas.</p>
+      <p>Mēs nosūtīsim atgriešanas adresi. Lūdzu, nosūtiet preci atpakaļ ne vēlāk kā 14 dienu laikā pēc tam, kad paziņojāt par atteikumu. Tiešās preces atpakaļ nosūtīšanas izmaksas sedz pircējs. Jūs atbildat tikai par preces vērtības samazināšanos, kas radusies, ar preci rīkojoties vairāk, nekā nepieciešams, lai noskaidrotu tās īpašības un darbību.</p>
       <p>Atteikuma tiesības neattiecas uz precēm, kas izgatavotas pēc patērētāja individuālām norādēm vai personalizētas.</p>
+      <h2>Atteikuma veidlapas paraugs</h2>
+      <div class="panel" style="font-size:.95em">
+        <p>(Aizpildiet un nosūtiet šo veidlapu tikai tad, ja vēlaties atteikties no līguma.)</p>
+        <p>— Kam: <%= s.company_info %>, <%= s.support_email %></p>
+        <p>— Es/mēs (*) ar šo paziņoju/paziņojam (*), ka atsakos/atsakāmies (*) no līguma par šādu preču pirkumu (*):</p>
+        <p>— Pasūtīšanas datums (*) / saņemšanas datums (*):<br>— Pasūtījuma numurs:<br>— Patērētāja(-u) vārds, uzvārds:<br>— Patērētāja(-u) adrese:<br>— Patērētāja(-u) paraksts (tikai tad, ja veidlapu iesniedz papīra formā):<br>— Datums:</p>
+        <p>(*) Nevajadzīgo svītrot.</p>
+      </div>
       <h2>Bojāta vai neatbilstoša prece</h2>
       <p>Ja prece pienākusi bojāta vai neatbilst aprakstam, atsūtiet fotoattēlu — mēs nomainīsim preci vai atmaksāsim naudu, ieskaitot piegādi.</p>
+      <p>Jums ir likumā noteiktās tiesības uz preci, kas atbilst līgumam. Prasījumu par neatbilstību varat celt, ja tā atklājas divu gadu laikā no preces piegādes.</p>
     <% } else if (slug === 'terms') { %>
       <h2>1. Pārdevējs</h2>
       <p><%= s.company_info %>. E-pasts: <%= s.support_email %>.</p>
@@ -76,12 +104,14 @@
       <h2>5. Atteikuma tiesības un garantija</h2>
       <p>Atgriešanas noteikumi aprakstīti lapā <a href="/page/returns">«Atgriešana un maiņa»</a>. Patērētājam ir likumā noteiktās tiesības uz preces atbilstību līgumam.</p>
       <h2>6. Strīdi</h2>
-      <p>Strīdus risinām sarunu ceļā. Patērētājs var vērsties Patērētāju tiesību aizsardzības centrā (www.ptac.gov.lv) vai izmantot ES strīdu izšķiršanas tiešsaistes platformu: ec.europa.eu/consumers/odr.</p>
+      <p>Strīdus risinām sarunu ceļā. Ja vienoties neizdodas, patērētājs var vērsties Patērētāju tiesību aizsardzības centrā (PTAC, www.ptac.gov.lv), kurā darbojas arī Patērētāju strīdu risināšanas komisija, bet pārrobežu strīdos — Eiropas Patērētāju informēšanas centrā (www.ecclatvia.lv). Patērētājs var vērsties arī tiesā.</p>
     <% } else if (slug === 'privacy') { %>
       <h2>Kādus datus mēs vācam</h2>
       <p>Vārdu, e-pastu, tālruni un piegādes adresi — pasūtījuma izpildei; e-pastu un paroles jaucējvērtību — kontam. Kartes datus apstrādā Stripe, mēs tos nesaņemam.</p>
       <h2>Kam mēs nododam datus</h2>
-      <p>Piegādātājiem un kurjerdienestiem — tikai nosūtīšanai nepieciešamos datus (vārds, adrese, tālrunis). Maksājumu pakalpojumu sniedzējam Stripe — apmaksai.</p>
+      <p>Piegādātājiem un kurjerdienestiem — tikai nosūtīšanai nepieciešamos datus (vārds, adrese, tālrunis). Maksājumu pakalpojumu sniedzējam Stripe — apmaksai. Drukas pēc pieprasījuma partnerim Printful — pasūtījuma izgatavošanai un nosūtīšanai. Mitināšanas pakalpojumu sniedzējam Render (serveri Frankfurtē, Vācijā) un e-pasta piegādes pakalpojumu sniedzējam — vietnes darbībai un pasūtījumu e-pastu nosūtīšanai. Ja pakalpojumu sniedzējs atrodas ārpus ES/EEZ, dati tiek nodoti, pamatojoties uz Eiropas Komisijas standarta līguma klauzulām vai ES–ASV Datu privātuma regulējumu. Mēs jūsu datus nepārdodam.</p>
+      <h2>Fonti un trešo pušu saturs</h2>
+      <p>Fonti tiek ielādēti no mūsu servera, tāpēc, apmeklējot vietni, jūsu pārlūks nesazinās ar Google vai citiem fontu pakalpojumiem.</p>
       <h2>Sīkdatnes</h2>
       <p>Mēs izmantojam tikai tehniski nepieciešamās sīkdatnes: pieslēgšanās kontam, veidlapu aizsardzībai, groza darbībai un valodas izvēles saglabāšanai. Reklāmas un analītikas sīkdatnes netiek izmantotas.</p>
       <h2>Jūsu tiesības</h2>

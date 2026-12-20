@@ -40,8 +40,8 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       imgSrc: ["'self'", 'data:', 'https:'],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'"],
       scriptSrc: ["'self'"],
       formAction: ["'self'", 'https://checkout.stripe.com'],
       connectSrc: ["'self'"],
@@ -90,6 +90,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/', require('./routes/auth'));
+app.use('/', require('./routes/withdraw'));
 app.use('/account', require('./routes/account'));
 app.use('/admin', require('./routes/admin'));
 app.use('/', require('./routes/shop'));

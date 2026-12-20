@@ -94,6 +94,7 @@ async function notifyCustomer(orderId) {
   const st = i18n.STATUS[lang][order.status] || order.status;
   let text = `${t('Labdien')}, ${order.name}!\n\n${t('Pasūtījuma statuss')} ${order.number}: ${st}.\n${t('Summa')}: ${money(order.total_cents, order.currency, lang === 'en' ? 'en-IE' : s.locale)}`;
   if (order.tracking_number) text += `\n${t('Izsekošanas numurs')}: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
+  if (order.status === 'paid') text += `\n\n${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;
   text += `\n\n${t('Sekot pasūtījumam')}: ${base}/account?lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
     await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text });

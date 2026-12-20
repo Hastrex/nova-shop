@@ -7,9 +7,7 @@
   <meta name="csrf" content="<%= csrf %>">
   <title><%= title %> — Админ · <%= s.store_name %></title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='%2315120f'/></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/fonts/admin.css?v=<%= v %>">
   <link rel="stylesheet" href="/css/admin.css?v=<%= v %>">
 </head>
 <body>
@@ -17,12 +15,12 @@
 <div class="layout">
   <aside class="side" id="side">
     <a href="/admin" class="logo"><i></i><%= s.store_name %> <small>ADMIN</small></a>
-    <% const nav = [['/admin', '◎', 'Обзор'], ['/admin/orders', '▤', 'Заказы'], ['/admin/messages', '✉', 'Сообщения'], ['/admin/discounts', '%', 'Скидки'], ['/admin/newsletter', '✦', 'Рассылки'], ['/admin/products', '◫', 'Товары'], ['/admin/import', '⇪', 'Импорт CSV'], ['/admin/categories', '▦', 'Категории'], ['/admin/suppliers', '⛟', 'Поставщики'], ['/admin/printful', '✎', 'Printful'], ['/admin/users', '☺', 'Покупатели'], ['/admin/settings', '⚙', 'Настройки']]; %>
+    <% const nav = [['/admin', '◎', 'Обзор'], ['/admin/orders', '▤', 'Заказы'], ['/admin/messages', '✉', 'Сообщения'], ['/admin/withdrawals', '↩', 'Отказы'], ['/admin/discounts', '%', 'Скидки'], ['/admin/newsletter', '✦', 'Рассылки'], ['/admin/products', '◫', 'Товары'], ['/admin/import', '⇪', 'Импорт CSV'], ['/admin/categories', '▦', 'Категории'], ['/admin/suppliers', '⛟', 'Поставщики'], ['/admin/printful', '✎', 'Printful'], ['/admin/users', '☺', 'Покупатели'], ['/admin/settings', '⚙', 'Настройки']]; %>
     <nav>
       <% nav.forEach(([href, i, label], k) => { const on = href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href); %>
-        <% if (k === 6) { %><div class="sep">Каталог</div><% } %>
-        <% if (k === 8) { %><div class="sep">Дропшипинг</div><% } %><% if (k === 10) { %><div class="sep">Магазин</div><% } %>
-        <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span class="i"><%= i %></span><%= label %><% if (href === '/admin/messages' && typeof unreadMessages !== 'undefined' && unreadMessages) { %><span class="nbadge"><%= unreadMessages %></span><% } %></a>
+        <% if (k === 7) { %><div class="sep">Каталог</div><% } %>
+        <% if (k === 9) { %><div class="sep">Дропшипинг</div><% } %><% if (k === 11) { %><div class="sep">Магазин</div><% } %>
+        <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span class="i"><%= i %></span><%= label %><% if (href === '/admin/messages' && typeof unreadMessages !== 'undefined' && unreadMessages) { %><span class="nbadge"><%= unreadMessages %></span><% } %><% if (href === '/admin/withdrawals' && typeof newWithdrawals !== 'undefined' && newWithdrawals) { %><span class="nbadge"><%= newWithdrawals %></span><% } %></a>
       <% }) %>
     </nav>
     <div class="bottom">
