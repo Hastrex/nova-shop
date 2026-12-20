@@ -36,6 +36,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .header .container { display: flex; align-items: center; gap: 36px; height: 84px; }
 .logo { font-family: var(--display); font-weight: 500; font-size: 30px; letter-spacing: .32em; text-transform: uppercase; display: flex; align-items: center; gap: 12px; padding-left: .32em; }
 .logo i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--gold); display: inline-block; }
+.logo-mark { height: 34px; width: auto; flex: none; }
+@media (max-width: 700px) { .logo-mark { height: 26px; } }
 .nav { display: flex; gap: 30px; font-weight: 400; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
 .nav a { color: var(--ink-2); padding: 6px 0; position: relative; transition: color .3s; }
 .nav a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: 0; height: 1px; background: var(--gold); transition: right .4s var(--ease); }
