@@ -93,6 +93,7 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 app.use((req, res, next) => {
   const s = settings();
   res.locals.s = s;
+  res.locals.siteUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.locals.v = ASSET_V;
   res.locals.fmt = (c) => money(c, s.currency, s.locale);
   res.locals.STATUS = STATUS_LABELS;
