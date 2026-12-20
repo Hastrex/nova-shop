@@ -414,6 +414,17 @@ const EN = {
   'Sekot pasūtījumam': 'Track your order',
   'Ar cieņu': 'Kind regards',
   'pasūtījums': 'order',
+  // Состав и безопасность (GPSR)
+  'Sastāvs un drošības informācija': 'Composition and safety information',
+  'Sastāvs': 'Composition',
+  'Drošības informācija un brīdinājumi': 'Safety information and warnings',
+  'Ražotājs': 'Manufacturer',
+  'Izgatavots': 'Made by',
+  'Atbildīgā persona ES (produktu drošība)': 'EU responsible person (product safety)',
+  'Ja precei ir drošības problēma, rakstiet mums:': 'If a product has a safety issue, write to us:',
+  // Условия в PDF
+  'Pielikumā: pārdošanas noteikumi, informācija par atteikuma tiesībām un atteikuma veidlapa (PDF).': 'Attached: terms of sale, information on the right of withdrawal and the withdrawal form (PDF).',
+  'Lejupielādēt PDF': 'Download PDF',
 };
 
 // Статусы заказа для покупателя

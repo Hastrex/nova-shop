@@ -471,3 +471,11 @@ html.policy-open { overflow: hidden; }
 .rate-input label { font-size: 28px; color: #ccc; cursor: pointer; text-transform: none; letter-spacing: 0; margin: 0; }
 .rate-input input:checked ~ label, .rate-input label:hover, .rate-input label:hover ~ label { color: #c9a227; }
 .rate-input input:focus-visible + label { outline: 2px solid var(--ink); }
+
+/* Состав и безопасность товара (GPSR) */
+.product-safety { margin-top: 18px; font-size: 14px; }
+.product-safety summary { cursor: pointer; font-weight: 600; }
+.product-safety dl { margin: 12px 0 0; display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 16px; }
+.product-safety dt { color: var(--muted, #6b6b6b); }
+.product-safety dd { margin: 0; }
+@media (max-width: 560px) { .product-safety dl { grid-template-columns: 1fr; } .product-safety dd { margin-bottom: 6px; } }

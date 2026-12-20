@@ -98,9 +98,21 @@ async function notifyCustomer(orderId) {
   if (order.status === 'pending' && order.payment_method === 'manual') text += `\n\n${t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.')}`;
   if (order.status === 'paid') text += `\n\n${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;
   if (require('./invoice').hasInvoice(order)) text += `\n\n${t('Rēķins (PDF)')}: ${require('./invoice').invoiceUrl(order.number)}${lang === 'en' ? '&lang=en' : ''}`;
+  // Условия + информация об отказе + форма — PDF к подтверждению заказа и к письму об оплате (CRD 8(7))
+  let attachments;
+  if (order.status === 'paid' || (order.status === 'pending' && order.payment_method === 'manual')) {
+    try {
+      const items = db.prepare('SELECT title, qty, price_cents FROM order_items WHERE order_id = ?').all(orderId);
+      const content = await require('./legal-pdf').legalPdfBuffer({ lang, order, items });
+      attachments = [{ filename: `${lang === 'en' ? 'terms' : 'noteikumi'}-${order.number}.pdf`, content, contentType: 'application/pdf' }];
+      text += `\n\n${t('Pielikumā: pārdošanas noteikumi, informācija par atteikuma tiesībām un atteikuma veidlapa (PDF).')}`;
+    } catch (e) {
+      console.error('PDF условий не создан:', e.message);
+    }
+  }
   text += `\n\n${t('Sekot pasūtījumam')}: ${base}/track?order=${encodeURIComponent(order.number)}&lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
-    await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text });
+    await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text, attachments });
   } catch (e) {
     console.error('Ошибка отправки письма:', e.message);
   }

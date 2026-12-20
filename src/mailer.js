@@ -10,12 +10,12 @@ if (process.env.SMTP_HOST) {
   });
 }
 
-async function sendMail({ to, subject, text, html, replyTo, headers }) {
+async function sendMail({ to, subject, text, html, replyTo, headers, attachments }) {
   if (!transport) {
     console.log(`📧 [SMTP не настроен] Письмо для ${to}: ${subject}`);
     return { skipped: true };
   }
-  return transport.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
+  return transport.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}), ...(attachments ? { attachments } : {}) });
 }
 
 // Куда слать уведомления магазину (заказы, сообщения, отказы)

@@ -56,6 +56,7 @@ function ensureSupplier() {
   let s = db.prepare("SELECT * FROM suppliers WHERE method = 'printful'").get();
   if (!s) {
     const id = db.prepare("INSERT INTO suppliers(name, method, shipping_days, notes) VALUES('Printful', 'printful', '5–10', 'Печать по требованию. Заказы передаются через API Printful.')").run().lastInsertRowid;
+    require('./db').fillPrintfulGpsr();
     s = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id);
   }
   return s;

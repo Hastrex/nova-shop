@@ -47,6 +47,10 @@ router.get('/', (req, res) => {
 });
 
 // Готовность к запуску: что ещё не настроено (показывается на «Обзоре»)
+// Активные карточки (не варианты) без поставщика или без состава ткани — GPSR / Regula 1007/2011
+function gpsrMissing() {
+  return db.prepare("SELECT COUNT(*) n FROM products WHERE active = 1 AND parent_id IS NULL AND (supplier_id IS NULL OR COALESCE(composition, '') = '')").get().n;
+}
 function launchChecks(req) {
   const s = settings();
   const placeholder = (v) => !v || /example\.com|Jūsu uzņēmums|40000000000/.test(v);
@@ -65,6 +69,7 @@ function launchChecks(req) {
     [!!process.env.SENTRY_DSN, 'Сбор ошибок (Sentry)', 'SENTRY_DSN'],
     [!!process.env.JWT_SECRET, 'Секретный ключ', 'JWT_SECRET'],
     [/^https:\/\//.test(base) && !/onrender\.com/.test(base), 'Свой домен', 'BASE_URL, например https://topbaltic.eu'],
+    [!gpsrMissing(), 'Данные о безопасности товаров (GPSR)', gpsrMissing() ? `${gpsrMissing()} товар(ов) без поставщика или без состава ткани` : 'производитель, контакт в ЕС, состав', '/admin/products'],
   ].map(([ok, title, hint, href]) => ({ ok: !!ok, title, hint, href }));
 }
 
@@ -123,16 +128,17 @@ router.post('/products/:id/save', (req, res) => {
     parseInt(b.stock, 10) || 0, b.featured ? 1 : 0, b.active ? 1 : 0,
     (Number(b.parent_id) && Number(b.parent_id) !== id) ? Number(b.parent_id) : null, String(b.variant_label || '').trim() || null,
     String(b.title_en || '').trim() || null, String(b.description_en || '').trim() || null,
+    ...['composition', 'composition_en', 'safety_info', 'safety_info_en'].map((k) => String(b[k] || '').trim().slice(0, 2000) || null),
   ];
   const oldParent = id ? (db.prepare('SELECT parent_id FROM products WHERE id = ?').get(id) || {}).parent_id : null;
   if (id) {
     const slug = uniqueSlug(db, 'products', b.slug || title, id);
-    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, composition=?, composition_en=?, safety_info=?, safety_info_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
     refreshParent(vals[14]); if (oldParent !== vals[14]) refreshParent(oldParent);
     return back(res, `/admin/products/${id}`);
   }
   const slug = uniqueSlug(db, 'products', title);
-  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, composition, composition_en, safety_info, safety_info_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
   refreshParent(vals[14]);
   back(res, `/admin/products/${nid}`);
 });
@@ -532,12 +538,13 @@ router.post('/suppliers/:id/save', (req, res) => {
   const method = ['manual', 'email', 'webhook', 'printful'].includes(b.method) ? b.method : 'manual';
   const url = String(b.webhook_url || '').trim();
   if (url && !/^https?:\/\//.test(url)) return back(res, `/admin/suppliers/${req.params.id}`, 'Webhook должен начинаться с https://');
-  const vals = [name, method, String(b.email || '').trim(), url, String(b.api_key || '').trim(), String(b.shipping_days || '').trim(), String(b.notes || '')];
+  const g = (k) => String(b[k] || '').trim().slice(0, 500) || null;
+  const vals = [name, method, String(b.email || '').trim(), url, String(b.api_key || '').trim(), String(b.shipping_days || '').trim(), String(b.notes || ''), g('gpsr_manufacturer'), g('gpsr_producer'), g('gpsr_eu_contact')];
   if (isNew) {
-    const id = db.prepare('INSERT INTO suppliers(name, method, email, webhook_url, api_key, shipping_days, notes) VALUES(?,?,?,?,?,?,?)').run(...vals).lastInsertRowid;
+    const id = db.prepare('INSERT INTO suppliers(name, method, email, webhook_url, api_key, shipping_days, notes, gpsr_manufacturer, gpsr_producer, gpsr_eu_contact) VALUES(?,?,?,?,?,?,?,?,?,?)').run(...vals).lastInsertRowid;
     return back(res, `/admin/suppliers/${id}`);
   }
-  db.prepare('UPDATE suppliers SET name=?, method=?, email=?, webhook_url=?, api_key=?, shipping_days=?, notes=? WHERE id=?').run(...vals, req.params.id);
+  db.prepare('UPDATE suppliers SET name=?, method=?, email=?, webhook_url=?, api_key=?, shipping_days=?, notes=?, gpsr_manufacturer=?, gpsr_producer=?, gpsr_eu_contact=? WHERE id=?').run(...vals, req.params.id);
   back(res, `/admin/suppliers/${req.params.id}`);
 });
 router.post('/suppliers/:id/delete', (req, res) => {
