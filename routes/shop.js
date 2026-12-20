@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const { sendMail } = require('../src/mailer');
 const promo = require('../src/promo');
 const { markPaid } = require('../src/dropship');
+const { applyPriorPrice } = require('../src/pricing');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
 
 const router = express.Router();
@@ -23,6 +24,7 @@ router.get('/', (req, res) => {
   const featured = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.featured = 1 AND p.parent_id IS NULL ORDER BY p.id DESC LIMIT 8').all();
   const fresh = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL ORDER BY p.created_at DESC, p.id DESC LIMIT 8').all();
   // Если хитов ещё нет — показываем новинки, чтобы главная не была пустой
+  applyPriorPrice(featured); applyPriorPrice(fresh);
   const highlight = featured.length ? featured : fresh;
   res.render('index', { title: '', featured: highlight, fresh, hasFeatured: featured.length > 0 });
 });
@@ -44,6 +46,7 @@ router.get('/catalog', (req, res) => {
   const total = db.prepare(`SELECT COUNT(*) c FROM products p WHERE ${where.join(' AND ')}`).get(...params).c;
   const products = db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .all(...params, PER_PAGE, (page - 1) * PER_PAGE);
+  applyPriorPrice(products);
   res.render('catalog', {
     title: category ? res.locals.tf(category, 'name') : (q ? `${req.t('Meklēšana')}: ${q}` : req.t('Katalogs')),
     products, q, cat, sort, page, pages: Math.max(1, Math.ceil(total / PER_PAGE)), total, category,
@@ -53,14 +56,16 @@ router.get('/catalog', (req, res) => {
 router.get('/product/:slug', (req, res, next) => {
   const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
+  applyPriorPrice(p);
   if (p.parent_id) {
     const parent = db.prepare('SELECT slug FROM products WHERE id = ? AND active = 1').get(p.parent_id);
     if (parent) return res.redirect(301, `/product/${parent.slug}?v=${p.id}`);
   }
   const variants = db.prepare('SELECT id, title, title_en, variant_label, price_cents, compare_at_cents, image, stock FROM products WHERE parent_id = ? AND active = 1 ORDER BY id').all(p.id)
-    
+    .map((v) => applyPriorPrice({ ...v }))
     .map((v) => ({ ...v, title: res.locals.tf(v, 'title'), image: v.image || p.image, label: v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title }));
   const related = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL AND p.id != ? AND (p.category_id IS ? OR p.featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
+  applyPriorPrice(related);
   const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
   res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected });

@@ -204,6 +204,26 @@ addColumn('orders', 'promo_code', 'TEXT');
 addColumn('orders', 'discount_cents', 'INTEGER NOT NULL DEFAULT 0');
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
+// История цен для правила 30 дней (ст. 6a Директивы 98/6/ЕС, «Omnibus»).
+// Триггеры записывают каждое изменение цены, откуда бы оно ни пришло (админка, импорт, Printful).
+db.exec(`
+CREATE TABLE IF NOT EXISTS price_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  price_cents INTEGER NOT NULL,
+  changed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_price_hist ON price_history(product_id, changed_at);
+CREATE TRIGGER IF NOT EXISTS trg_price_ins AFTER INSERT ON products BEGIN
+  INSERT INTO price_history(product_id, price_cents) VALUES (NEW.id, NEW.price_cents);
+END;
+CREATE TRIGGER IF NOT EXISTS trg_price_upd AFTER UPDATE OF price_cents ON products WHEN NEW.price_cents != OLD.price_cents BEGIN
+  INSERT INTO price_history(product_id, price_cents) VALUES (NEW.id, NEW.price_cents);
+END;
+`);
+// Товары, у которых ещё нет истории: текущая цена считается действующей с этого момента
+db.exec('INSERT INTO price_history(product_id, price_cents) SELECT id, price_cents FROM products p WHERE NOT EXISTS (SELECT 1 FROM price_history h WHERE h.product_id = p.id)');
+
 const DEFAULT_SETTINGS = {
   store_name: 'Topbaltic',
   store_tagline: 'Lietas, kas padara dzīvi vieglāku',
