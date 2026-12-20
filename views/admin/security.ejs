@@ -34,6 +34,18 @@
     <form method="post" action="/admin/security/logout-all"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Выйти везде</button></form>
   </div>
   <div class="card">
+    <h3>Резервные копии базы</h3>
+    <% if (backupOn) { %>
+      <p>✓ Включены: копия раз в сутки в облачное хранилище, хранятся 30 дней. Если диск окажется пустым, при запуске база восстановится из последней копии.</p>
+      <p class="muted">Последняя удачная: <%= backupOk || 'ещё не было' %></p>
+      <% if (backupErr) { %><p style="color:#a3260a">Последняя ошибка: <%= backupErr %></p><% } %>
+      <form method="post" action="/admin/security/backup"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Сделать копию сейчас</button></form>
+    <% } else { %>
+      <p style="color:#a3260a">Не настроены. Задайте в Render → Environment: BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY (Cloudflare R2 или Backblaze B2, бесплатно до 10 ГБ).</p>
+    <% } %>
+    <p class="muted">Сбор ошибок (Sentry): <%= sentryOn ? '✓ включён' : 'не настроен (переменная SENTRY_DSN)' %></p>
+  </div>
+  <div class="card">
     <h3>Администраторы</h3>
     <div class="tw"><table><thead><tr><th>Имя</th><th>Email</th><th>2FA</th></tr></thead><tbody>
       <% admins.forEach(a => { %><tr><td><%= a.name %></td><td><%= a.email %></td><td><%= a.totp_enabled ? '✓ включена' : '— нет' %></td></tr><% }) %>

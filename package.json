@@ -12,6 +12,8 @@
     "dev": "node --watch server.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@sentry/node": "^11.28.0",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.7.0",
     "compression": "^1.7.5",

@@ -141,3 +141,12 @@ routes/              — витрина, вход, кабинет, админк�
 views/               — шаблоны страниц (EJS), views/admin — админка
 public/              — стили, скрипты, картинки
 ```
+
+## Надёжная работа (продакшен)
+
+1. **Хостинг.** Render → сервис → **Settings → Instance Type → Starter**, затем **Disks → Add Disk**: путь `/data`, 1 ГБ. В Environment `DATA_DIR=/data`. На бесплатном тарифе сайт засыпает, а база стирается при каждом перезапуске.
+2. **Резервные копии.** Cloudflare → **R2** → Create bucket (например `nova-backups`) → **Manage R2 API Tokens** → Create token (Object Read & Write на этот bucket). В Render → Environment: `BACKUP_S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`. Копия делается раз в сутки, хранится 30 дней; статус и кнопка «Сделать копию сейчас» в админке → «Безопасность». Если диск окажется пустым, при запуске база восстановится из последней копии.
+3. **Мониторинг.** UptimeRobot (бесплатно) → New monitor → HTTP(s) → `https://ваш-домен/healthz`, интервал 5 минут, оповещение на email. `/healthz` проверяет и сервер, и базу.
+4. **Ошибки.** sentry.io → проект Node.js → скопируйте DSN в `SENTRY_DSN`. Данные покупателей (IP, cookies, формы) не отправляются.
+5. **Почта.** Brevo (или Mailgun) → SMTP → `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. В DNS домена добавьте записи SPF, DKIM и DMARC, которые покажет сервис, иначе письма попадут в спам.
+6. **2FA.** После первого входа включите код из приложения: админка → «Безопасность».
