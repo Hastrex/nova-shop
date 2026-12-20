@@ -12,6 +12,7 @@ router.use(requireAdmin);
 router.use((req, res, next) => {
   res.locals.flash = req.query.ok ? 'Сохранено' : (req.query.err || null);
   res.locals.flashErr = !!req.query.err;
+  res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
   next();
 });
 const back = (res, url, err) => res.redirect(err ? `${url}${url.includes('?') ? '&' : '?'}err=${encodeURIComponent(err)}` : `${url}${url.includes('?') ? '&' : '?'}ok=1`);
@@ -295,6 +296,29 @@ router.post('/supplier-orders/:id/printful-confirm', async (req, res) => {
     await syncPrintful(so.id);
     back(res, `/admin/orders/${so.order_id}`);
   } catch (e) { back(res, `/admin/orders/${so.order_id}`, e.message); }
+});
+
+/* ---------- Сообщения с сайта ---------- */
+router.get('/messages', (req, res) => {
+  const filter = req.query.f === 'unread' ? 'WHERE is_read = 0' : '';
+  const msgs = db.prepare(`SELECT * FROM contact_messages ${filter} ORDER BY id DESC LIMIT 500`).all();
+  res.render('admin/messages', { title: 'Сообщения', msgs, f: req.query.f || '' });
+});
+router.get('/messages/:id', (req, res, next) => {
+  const m = db.prepare('SELECT * FROM contact_messages WHERE id = ?').get(req.params.id);
+  if (!m) return next();
+  if (!m.is_read) { db.prepare('UPDATE contact_messages SET is_read = 1 WHERE id = ?').run(m.id); res.locals.unreadMessages = Math.max(0, res.locals.unreadMessages - 1); }
+  const order = m.order_number ? db.prepare('SELECT id, number FROM orders WHERE number = ?').get(m.order_number.trim()) : null;
+  const orders = db.prepare('SELECT id, number, status, total_cents, created_at FROM orders WHERE email = ? ORDER BY id DESC LIMIT 5').all(m.email);
+  res.render('admin/message', { title: `Сообщение от ${m.name}`, m, order, orders });
+});
+router.post('/messages/:id/unread', (req, res) => {
+  db.prepare('UPDATE contact_messages SET is_read = 0 WHERE id = ?').run(req.params.id);
+  back(res, '/admin/messages');
+});
+router.post('/messages/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM contact_messages WHERE id = ?').run(req.params.id);
+  back(res, '/admin/messages');
 });
 
 /* ---------- Поставщики ---------- */

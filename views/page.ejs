@@ -46,6 +46,7 @@
       <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>We reply within one business day.</p>
       <h2>Company details</h2>
       <p><%= s.company_info %></p>
+      <%- include('partials/contact-form') %>
     <% } %>
     <% } else { %>
     <% if (slug === 'shipping') { %>
@@ -90,6 +91,7 @@
       <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br>Atbildam vienas darba dienas laikā.</p>
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
+      <%- include('partials/contact-form') %>
     <% } %>
     <% } %>
   </div>

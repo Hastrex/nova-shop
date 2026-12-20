@@ -1,0 +1,30 @@
+<section class="contact-box" id="contact">
+  <h2><%= t('Rakstiet mums') %></h2>
+  <p class="contact-sub"><%= t('Atbildēsim vienas darba dienas laikā.') %></p>
+  <% if (sent) { %>
+    <div class="contact-sent" role="status">
+      <%- include('icon', { name: 'check', size: 44 }) %>
+      <div><b><%= t('Paldies! Jūsu ziņojums ir nosūtīts.') %></b><span><%= t('Mēs drīzumā atbildēsim uz jūsu e-pastu.') %></span></div>
+    </div>
+  <% } else { %>
+    <form method="post" action="/contact#contact" class="form" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+      <div class="grid2">
+        <div class="field"><label for="c_name"><%= t('Vārds') %></label><input id="c_name" name="name" required maxlength="120" value="<%= form.name || '' %>" autocomplete="name"></div>
+        <div class="field"><label for="c_email"><%= t('E-pasts') %></label><input id="c_email" name="email" type="email" required maxlength="200" value="<%= form.email || '' %>" autocomplete="email"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="c_subject"><%= t('Tēma') %></label>
+          <select id="c_subject" name="subject">
+            <% ['Jautājums par preci', 'Pasūtījums un piegāde', 'Atgriešana', 'Sadarbība', 'Cits'].forEach(o => { %><option value="<%= t(o) %>" <%= form.subject === t(o) ? 'selected' : '' %>><%= t(o) %></option><% }) %>
+          </select></div>
+        <div class="field"><label for="c_order"><%= t('Pasūtījuma numurs (ja ir)') %></label><input id="c_order" name="order_number" maxlength="40" value="<%= form.order_number || '' %>"></div>
+      </div>
+      <div class="field"><label for="c_msg"><%= t('Ziņojums') %></label><textarea id="c_msg" name="message" required minlength="10" maxlength="5000" rows="6"><%= form.message || '' %></textarea></div>
+      <div class="hp" aria-hidden="true"><label for="c_web">Website</label><input id="c_web" name="website" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('Piekrītu') %> <a href="/page/privacy" target="_blank"><%= t('privātuma politikai') %></a></span></label>
+      <button class="btn accent"><%= t('Nosūtīt ziņojumu') %></button>
+    </form>
+  <% } %>
+</section>

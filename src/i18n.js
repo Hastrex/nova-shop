@@ -265,6 +265,24 @@ const EN = {
   'Atcelts': 'Cancelled',
   'Atmaksāts': 'Refunded',
 
+  // Форма «Связаться с нами»
+  'Rakstiet mums': 'Write to us',
+  'Atbildēsim vienas darba dienas laikā.': 'We reply within one business day.',
+  'Paldies! Jūsu ziņojums ir nosūtīts.': 'Thank you! Your message has been sent.',
+  'Mēs drīzumā atbildēsim uz jūsu e-pastu.': 'We’ll get back to you by email shortly.',
+  'Tēma': 'Subject',
+  'Jautājums par preci': 'Question about a product',
+  'Pasūtījums un piegāde': 'Order and delivery',
+  'Atgriešana': 'Returns',
+  'Sadarbība': 'Partnership',
+  'Cits': 'Other',
+  'Pasūtījuma numurs (ja ir)': 'Order number (if any)',
+  'Ziņojums': 'Message',
+  'Nosūtīt ziņojumu': 'Send message',
+  'Ziņojumam jābūt vismaz 10 rakstzīmes garam.': 'The message must be at least 10 characters long.',
+  'Pārāk daudz ziņojumu. Lūdzu, mēģiniet vēlreiz pēc stundas.': 'Too many messages. Please try again in an hour.',
+  'Sazināties ar mums': 'Contact us',
+
   // Письма
   'Labdien': 'Hello',
   'Pasūtījuma statuss': 'Order status',

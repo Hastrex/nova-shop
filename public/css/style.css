@@ -250,7 +250,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field label { display: block; font-size: 10px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; margin-bottom: 8px; color: var(--ink-2); }
 .input, .field input, .field select, .field textarea { width: 100%; height: 50px; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 0 2px; outline: none; font-size: 15px; transition: border-color .3s; border-radius: 0; }
 .field select { cursor: pointer; }
-.field textarea { height: auto; min-height: 110px; padding: 12px 2px; resize: vertical; }
+.field textarea { height: auto; min-height: 110px; padding: 14px; resize: vertical; border: 1px solid var(--line); }
 .input:focus, .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--gold); }
 .check { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--ink-2); }
 .check input { width: 16px; height: 16px; margin-top: 4px; accent-color: var(--ink); flex: none; }
@@ -300,6 +300,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .prose h2 { font-family: var(--display); color: var(--ink); font-size: 30px; font-weight: 400; margin: 40px 0 12px; }
 .prose a { border-bottom: 1px solid var(--gold); }
 .prose .note { border-left: 2px solid var(--gold); padding: 14px 18px; font-size: 14px; background: var(--paper); }
+
+/* ---------- Contact form ---------- */
+.contact-box { margin-top: 56px; padding: 44px; background: var(--paper); border: 1px solid var(--line); position: relative; }
+.contact-box::before { content: ''; position: absolute; left: 44px; top: -1px; width: 64px; height: 1px; background: var(--gold); }
+.contact-box h2 { margin-top: 0 !important; }
+.contact-sub { margin: 0 0 30px; color: var(--muted); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
+.contact-box .btn { justify-self: start; }
+.contact-sent { display: flex; gap: 20px; align-items: center; padding: 22px 0; color: var(--gold); }
+.contact-sent b { display: block; font-family: var(--display); font-weight: 500; font-size: 26px; color: var(--ink); }
+.contact-sent span { color: var(--muted); }
+.hp { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* ---------- Footer ---------- */
 .footer { background: var(--ink); color: #a39a8c; margin-top: 60px; padding: 90px 0 34px; }
@@ -397,6 +408,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .hero-stats { gap: 20px; }
   .hero-stats b { font-size: 26px; white-space: nowrap; }
   .panel { padding: 24px; }
+  .contact-box { padding: 28px 20px; }
+  .contact-box::before { left: 20px; }
   .btn { padding: 0 24px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }

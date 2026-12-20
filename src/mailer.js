@@ -10,12 +10,12 @@ if (process.env.SMTP_HOST) {
   });
 }
 
-async function sendMail({ to, subject, text, html }) {
+async function sendMail({ to, subject, text, html, replyTo }) {
   if (!transport) {
     console.log(`📧 [SMTP не настроен] Письмо для ${to}: ${subject}`);
     return { skipped: true };
   }
-  return transport.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html });
+  return transport.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html, ...(replyTo ? { replyTo } : {}) });
 }
 
 module.exports = { sendMail, mailEnabled: () => !!transport };

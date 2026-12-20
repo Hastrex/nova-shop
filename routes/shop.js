@@ -2,6 +2,8 @@ const express = require('express');
 const { db, settings } = require('../src/db');
 const { orderNumber } = require('../src/util');
 const { stripe, createCheckout } = require('../src/payments');
+const rateLimit = require('express-rate-limit');
+const { sendMail } = require('../src/mailer');
 const { markPaid } = require('../src/dropship');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
 
@@ -168,7 +170,43 @@ const PAGES = {
 };
 router.get('/page/:slug', (req, res, next) => {
   if (!PAGES[req.params.slug]) return next();
-  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug });
+  const form = req.params.slug === 'contacts' && req.user ? { name: req.user.name, email: req.user.email } : {};
+  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, form, error: null, sent: !!req.query.sent });
+});
+
+/* ---------- Форма «Связаться с нами» ---------- */
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => res.status(429).render('page', { title: req.t('Kontakti'), slug: 'contacts', form: req.body || {}, sent: false,
+    error: req.t('Pārāk daudz ziņojumu. Lūdzu, mēģiniet vēlreiz pēc stundas.') }),
+});
+
+router.post('/contact', contactLimiter, async (req, res, next) => {
+  try {
+    const f = {};
+    for (const [k, max] of [['name', 120], ['email', 200], ['subject', 200], ['order_number', 40], ['message', 5000]]) f[k] = String(req.body[k] || '').trim().slice(0, max);
+    f.email = f.email.toLowerCase();
+    // Ловушка для ботов: скрытое поле должно остаться пустым
+    if (req.body.website) return res.redirect(303, '/page/contacts?sent=1#contact');
+    let error = null;
+    if (!f.name) error = req.t('Norādiet vārdu.');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = req.t('Norādiet derīgu e-pasta adresi.');
+    else if (f.message.length < 10) error = req.t('Ziņojumam jābūt vismaz 10 rakstzīmes garam.');
+    else if (!req.body.agree) error = req.t('Nepieciešama piekrišana privātuma politikai.');
+    if (error) return res.status(400).render('page', { title: req.t('Kontakti'), slug: 'contacts', form: f, error, sent: false });
+
+    db.prepare('INSERT INTO contact_messages(name, email, subject, order_number, message, lang, user_id) VALUES(?,?,?,?,?,?,?)')
+      .run(f.name, f.email, f.subject || null, f.order_number || null, f.message, req.lang, req.user ? req.user.id : null);
+
+    const s = settings();
+    const to = process.env.CONTACT_EMAIL || s.support_email || process.env.ADMIN_EMAIL;
+    if (to) {
+      const text = `Новое сообщение с сайта ${s.store_name}\n\nИмя: ${f.name}\nEmail: ${f.email}\nТема: ${f.subject || '—'}\nЗаказ: ${f.order_number || '—'}\nЯзык: ${req.lang}\n\n${f.message}\n\nОтветьте на это письмо — ответ уйдёт покупателю.`;
+      sendMail({ to, replyTo: f.email, subject: `${s.store_name}: ${f.subject || 'сообщение с сайта'} — ${f.name}`, text })
+        .catch((e) => console.error('Ошибка отправки сообщения:', e.message));
+    }
+    res.redirect(303, '/page/contacts?sent=1#contact');
+  } catch (e) { next(e); }
 });
 
 router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\n'));

@@ -96,3 +96,8 @@ pre.resp { background: #f7f5f2; border-radius: 10px; padding: 10px; font-size: 1
   .main { padding: 20px 16px 50px; }
   .cols2, .cols3 { grid-template-columns: 1fr; }
 }
+
+.nbadge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.msg-row.unread td { background: #fffaf0; }
+.msg-row.unread b { font-weight: 800; }
+.msg-body { white-space: pre-wrap; font-size: 15px; line-height: 1.7; background: #faf9f7; border-radius: 12px; padding: 18px; margin: 0; }

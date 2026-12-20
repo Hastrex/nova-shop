@@ -1,0 +1,27 @@
+<%- include('_head') %>
+<div class="top"><div><h1><%= m.subject || 'Сообщение' %></h1><div class="sub">от <b><%= m.name %></b> · <%= new Date(m.created_at + 'Z').toLocaleString('ru-RU') %> · язык <%= (m.lang || 'lv').toUpperCase() %></div></div>
+  <a href="/admin/messages" class="btn ghost">← Все сообщения</a></div>
+<div class="edit">
+  <div class="card">
+    <h3>Текст сообщения</h3>
+    <pre class="msg-body"><%= m.message %></pre>
+    <div class="inline" style="margin-top:18px">
+      <a class="btn accent" href="mailto:<%= m.email %>?subject=<%= encodeURIComponent('Re: ' + (m.subject || s.store_name)) %>">✉ Ответить по email</a>
+      <form method="post" action="/admin/messages/<%= m.id %>/unread"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Отметить непрочитанным</button></form>
+      <form method="post" action="/admin/messages/<%= m.id %>/delete" data-confirm="Удалить сообщение?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger">Удалить</button></form>
+    </div>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card">
+      <h3>Покупатель</h3>
+      <p style="margin:0"><b><%= m.name %></b><br><a href="mailto:<%= m.email %>"><%= m.email %></a></p>
+      <% if (m.order_number) { %><p class="muted" style="margin:12px 0 0">Указан заказ: <% if (order) { %><a href="/admin/orders/<%= order.id %>" style="text-decoration:underline"><%= order.number %></a><% } else { %><%= m.order_number %> (не найден)<% } %></p><% } %>
+    </div>
+    <div class="card">
+      <h3>Заказы с этого email</h3>
+      <% if (!orders.length) { %><p class="muted" style="margin:0">Заказов нет.</p><% } %>
+      <% orders.forEach(o => { %><div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0"><a href="/admin/orders/<%= o.id %>"><%= o.number %></a><span class="status st-<%= o.status %>"><%= STATUS[o.status] %></span></div><% }) %>
+    </div>
+  </div>
+</div>
+<%- include('_foot') %>
