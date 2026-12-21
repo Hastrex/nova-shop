@@ -1,0 +1,34 @@
+<%# Общий текст для страницы и PDF к письму о заказе. Простая разметка: h2, p, div.panel, br, a, b. %>
+<% if (lang === 'en') { %>
+      <h2>1. Seller</h2>
+      <p><%= s.company_info %>. Email: <%= s.support_email %>.</p>
+      <h2>2. How the contract is concluded</h2>
+      <p>The contract can be concluded in Latvian or English — in the language you choose on the website.</p>
+      <p>1) Choose a product, variant and quantity and add it to the cart. 2) In the cart, check the items and quantities, enter a discount code if you have one; you can change quantities or remove items. 3) On the checkout page, enter your contact details and delivery address. Before ordering you see a summary with the items, prices, delivery cost, VAT included and the total. You can correct any input errors at any time before ordering by editing the fields or going back to the cart. 4) Tick the box to accept these terms and press the <%= stripeOn ? '“Order and pay”' : '“Order with obligation to pay”' %> button — this is your binding order. 5) We confirm receipt of the order by email straight away.</p>
+      <p>The sales contract is concluded once payment is confirmed<%= stripeOn ? ' (card payment — immediately after a successful payment)' : ' (we contact you to agree on payment; the contract is concluded when the payment is received)' %>. We may cancel an order in case of an obvious pricing error or if the item is unavailable — in that case you receive a full refund.</p>
+      <p>We store your order (items, prices, delivery details). Your order is available in <a href="/account">My account</a> and via <a href="/track">Order tracking</a>. Together with the order confirmation email we send you these terms, the information on the right of withdrawal and the model withdrawal form as a PDF, so you can save and print them. We do not subscribe to any codes of conduct.</p>
+      <h2>3. Prices</h2>
+      <p>Prices are shown in <%= s.currency %> and include applicable taxes. Shipping costs are shown before payment.</p>
+      <h2>4. Delivery</h2>
+      <p>Products are shipped by partner warehouses and production facilities. The risk of accidental loss passes to the buyer upon receipt of the parcel.</p>
+      <h2>5. Withdrawal and warranty</h2>
+      <p>Return conditions are described on the <a href="/page/returns">Returns &amp; exchanges</a> page. Consumers have the statutory right to goods that conform to the contract.</p>
+      <h2>6. Disputes</h2>
+      <p>We aim to resolve disputes through negotiation. If we cannot agree, consumers may contact the Consumer Rights Protection Centre of Latvia (PTAC, www.ptac.gov.lv), which also runs the Consumer Dispute Resolution Commission, or, for cross-border disputes, the European Consumer Centre Latvia (www.ecclatvia.lv). Consumers may also go to court.</p>
+<% } else { %>
+      <h2>1. Pārdevējs</h2>
+      <p><%= s.company_info %>. E-pasts: <%= s.support_email %>.</p>
+      <h2>2. Kā tiek noslēgts līgums</h2>
+      <p>Līgumu var noslēgt latviešu vai angļu valodā — tajā, kuru izvēlaties vietnē.</p>
+      <p>1) Izvēlieties preci, variantu un daudzumu un pievienojiet to grozam. 2) Grozā pārbaudiet preces un daudzumu, ievadiet atlaides kodu, ja tāds ir; daudzumu var mainīt, preci — izņemt. 3) Noformēšanas lapā ievadiet kontaktinformāciju un piegādes adresi. Pirms pasūtīšanas redzat kopsavilkumu ar precēm, cenām, piegādes izmaksām, iekļauto PVN un kopējo summu. Ievades kļūdas varat labot jebkurā brīdī pirms pasūtīšanas, mainot laukus vai atgriežoties grozā. 4) Atzīmējiet piekrišanu šiem noteikumiem un nospiediet pogu <%= stripeOn ? '«Pasūtīt un apmaksāt»' : '«Pasūtīt ar pienākumu maksāt»' %> — tas ir jūsu saistošs pasūtījums. 5) Pasūtījuma saņemšanu mēs uzreiz apstiprinām pa e-pastu.</p>
+      <p>Pirkuma līgums tiek noslēgts pēc apmaksas apstiprināšanas<%= stripeOn ? ' (maksājot ar karti — uzreiz pēc veiksmīga maksājuma)' : ' (mēs sazināmies ar jums par apmaksu; līgums ir noslēgts, kad maksājums saņemts)' %>. Mēs varam atcelt pasūtījumu, ja cenā ir acīmredzama kļūda vai prece nav pieejama, — šādā gadījumā nauda tiek atmaksāta pilnā apmērā.</p>
+      <p>Mēs glabājam jūsu pasūtījumu (preces, cenas, piegādes datus). Pasūtījums ir pieejams sadaļā <a href="/account">«Mans konts»</a> un lapā <a href="/track">«Sekot pasūtījumam»</a>. Kopā ar pasūtījuma apstiprinājuma e-pastu mēs nosūtām šos noteikumus, informāciju par atteikuma tiesībām un atteikuma veidlapu PDF formātā, lai jūs tos varētu saglabāt un izdrukāt. Mēs neesam pievienojušies rīcības kodeksiem.</p>
+      <h2>3. Cenas</h2>
+      <p>Cenas norādītas <%= s.currency %> un ietver piemērojamos nodokļus. Piegādes izmaksas tiek parādītas pirms apmaksas.</p>
+      <h2>4. Piegāde</h2>
+      <p>Preces nosūta partneru noliktavas un ražotnes. Nejaušas bojāejas risks pāriet uz pircēju pēc sūtījuma saņemšanas.</p>
+      <h2>5. Atteikuma tiesības un garantija</h2>
+      <p>Atgriešanas noteikumi aprakstīti lapā <a href="/page/returns">«Atgriešana un maiņa»</a>. Patērētājam ir likumā noteiktās tiesības uz preces atbilstību līgumam.</p>
+      <h2>6. Strīdi</h2>
+      <p>Strīdus risinām sarunu ceļā. Ja vienoties neizdodas, patērētājs var vērsties Patērētāju tiesību aizsardzības centrā (PTAC, www.ptac.gov.lv), kurā darbojas arī Patērētāju strīdu risināšanas komisija, bet pārrobežu strīdos — Eiropas Patērētāju informēšanas centrā (www.ecclatvia.lv). Patērētājs var vērsties arī tiesā.</p>
+<% } %>

@@ -30,11 +30,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Topbar & header ---------- */
 .announce { background: var(--ink); color: var(--gold-2); font-size: 11px; font-weight: 400; letter-spacing: .28em; text-transform: uppercase; text-align: center; padding: 11px 16px; }
+.announce-pause { background: #7a4800; color: #fff; letter-spacing: .12em; }
 .header { position: sticky; top: 0; z-index: 50; background: rgba(247, 243, 236, .9); backdrop-filter: saturate(1.2) blur(14px); border-bottom: 1px solid transparent; transition: border-color .4s; }
 .header.scrolled { border-color: var(--line); }
 .header .container { display: flex; align-items: center; gap: 36px; height: 84px; }
 .logo { font-family: var(--display); font-weight: 500; font-size: 30px; letter-spacing: .32em; text-transform: uppercase; display: flex; align-items: center; gap: 12px; padding-left: .32em; }
 .logo i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--gold); display: inline-block; }
+.logo-mark { height: 34px; width: auto; flex: none; }
+@media (max-width: 700px) { .logo-mark { height: 26px; } }
 .nav { display: flex; gap: 30px; font-weight: 400; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
 .nav a { color: var(--ink-2); padding: 6px 0; position: relative; transition: color .3s; }
 .nav a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: 0; height: 1px; background: var(--gold); transition: right .4s var(--ease); }
@@ -228,6 +231,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .summary h3 { font-family: var(--display); font-size: 30px; font-weight: 400; margin: 0 0 22px; }
 .row { display: flex; justify-content: space-between; padding: 10px 0; color: var(--ink-2); font-size: 15px; }
 .row.total { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 20px; color: var(--ink); font-family: var(--display); font-size: 26px; font-weight: 500; }
+.row.vat { font-size: 13px; color: var(--muted); padding-top: 4px; }
 .free-bar { border: 1px solid var(--line); padding: 16px; font-size: 13px; margin-bottom: 22px; color: var(--ink-2); }
 .free-bar b { color: var(--gold-deep); font-weight: 500; }
 .free-bar .track { height: 2px; background: var(--line); overflow: hidden; margin-top: 12px; }
@@ -452,3 +456,26 @@ html.policy-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 .withdraw-link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Отслеживание и отзывы */
+.track-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 16px 0 8px; flex-wrap: wrap; }
+.track-steps li { flex: 1 1 90px; font-size: 12px; padding: 8px 6px; text-align: center; background: var(--line, #e8e4dd); color: var(--muted); border-radius: 6px; }
+.track-steps li.done { background: var(--ink); color: #fff; }
+.stars { color: #c9a227; letter-spacing: 1px; }
+.review-list { display: grid; gap: 12px; margin-top: 12px; }
+.review-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.badge-verified { font-size: 11px; color: #1f7a45; background: #e6f4ea; padding: 2px 8px; border-radius: 20px; }
+.review-reply { margin: 10px 0 0; padding: 10px 12px; background: rgba(0,0,0,.03); border-left: 2px solid var(--gold-2, #c9a227); font-size: 14px; }
+.rate-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.rate-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rate-input label { font-size: 28px; color: #ccc; cursor: pointer; text-transform: none; letter-spacing: 0; margin: 0; }
+.rate-input input:checked ~ label, .rate-input label:hover, .rate-input label:hover ~ label { color: #c9a227; }
+.rate-input input:focus-visible + label { outline: 2px solid var(--ink); }
+
+/* Состав и безопасность товара (GPSR) */
+.product-safety { margin-top: 18px; font-size: 14px; }
+.product-safety summary { cursor: pointer; font-weight: 600; }
+.product-safety dl { margin: 12px 0 0; display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 16px; }
+.product-safety dt { color: var(--muted, #6b6b6b); }
+.product-safety dd { margin: 0; }
+@media (max-width: 560px) { .product-safety dl { grid-template-columns: 1fr; } .product-safety dd { margin-bottom: 6px; } }

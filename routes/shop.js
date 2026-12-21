@@ -3,10 +3,10 @@ const { db, settings } = require('../src/db');
 const { orderNumber } = require('../src/util');
 const { stripe, createCheckout } = require('../src/payments');
 const rateLimit = require('express-rate-limit');
-const { sendMail } = require('../src/mailer');
+const { sendMail, shopInbox } = require('../src/mailer');
 const promo = require('../src/promo');
-const { markPaid } = require('../src/dropship');
-const { applyPriorPrice } = require('../src/pricing');
+const { markPaid, notifyCustomer, notifyShop } = require('../src/dropship');
+const { applyPriorPrice, vatIncluded, vatRateOf } = require('../src/pricing');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
 
 const router = express.Router();
@@ -54,7 +54,7 @@ router.get('/catalog', (req, res) => {
 });
 
 router.get('/product/:slug', (req, res, next) => {
-  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
+  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
   applyPriorPrice(p);
   if (p.parent_id) {
@@ -68,7 +68,9 @@ router.get('/product/:slug', (req, res, next) => {
   applyPriorPrice(related);
   const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected });
+  const reviews = db.prepare("SELECT name, rating, body, reply, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
+  const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || '') });
 });
 
 router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
@@ -111,6 +113,7 @@ router.post('/api/cart', (req, res) => {
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.total),
+    vat: vatRateOf(settings()) ? res.locals.fmt(vatIncluded(c.total, vatRateOf(settings()))) : null,
     toFree: c.freeFrom && !c.promo.freeShipping && c.afterDiscount < c.freeFrom ? res.locals.fmt(c.freeFrom - c.afterDiscount) : null,
     freePct: c.freeFrom ? Math.min(100, Math.round((c.afterDiscount / c.freeFrom) * 100)) : 100,
   });
@@ -119,7 +122,8 @@ router.post('/api/cart', (req, res) => {
 router.get('/checkout', (req, res) => {
   const form = { ...(req.user || {}) };
   if (!form.country_code && form.country) form.country_code = (COUNTRIES.find(([, n]) => n.toLowerCase() === String(form.country).toLowerCase()) || [])[0];
-  res.render('checkout', { title: req.t('Pasūtījuma noformēšana'), form, error: null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
+  const paused = settings().shop_paused === '1';
+  res.render('checkout', { title: req.t('Pasūtījuma noformēšana'), form, error: paused ? res.locals.ts('pause_message') : null, stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 });
 
 router.post('/checkout', async (req, res, next) => {
@@ -137,6 +141,7 @@ router.post('/checkout', async (req, res, next) => {
     f.country = COUNTRY_NAME[f.country_code] || '';
     f.state = f.state.toUpperCase();
     const errors = [];
+    if (s.shop_paused === '1') errors.push(res.locals.ts('pause_message'));
     if (!c.items.length) errors.push(req.t('Grozs ir tukšs.'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push(req.t('Norādiet derīgu e-pasta adresi.'));
     for (const [k, msg] of [['name', 'Norādiet vārdu.'], ['address', 'Norādiet adresi.'], ['city', 'Norādiet pilsētu.'], ['zip', 'Norādiet pasta indeksu.'], ['country', 'Norādiet valsti.']]) if (!f[k]) errors.push(req.t(msg));
@@ -149,9 +154,9 @@ router.post('/checkout', async (req, res, next) => {
     const number = orderNumber();
     const cost = c.items.reduce((a, i) => a + i.cost_cents * i.qty, 0);
     const orderId = db.transaction(() => {
-      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
-        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount).lastInsertRowid;
+      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents, vat_rate)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
+        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount, vatRateOf(s)).lastInsertRowid;
       const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
       for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, res.locals.tf(i, 'title'), i.image, i.qty, i.price_cents, i.cost_cents);
       return id;
@@ -164,6 +169,8 @@ router.post('/checkout', async (req, res, next) => {
       const session = await createCheckout({ order, items: c.items.map((i) => ({ ...i, title: res.locals.tf(i, 'title') })), baseUrl, lang: req.lang });
       return res.redirect(303, session.url);
     }
+    // Ручной заказ: письмо покупателю и магазину (в фоне, чтобы не задерживать ответ)
+    notifyCustomer(orderId).then(() => notifyShop(orderId)).catch((e) => console.error('Письма о заказе:', e.message));
     return res.redirect(303, `/checkout/success?order=${number}`);
   } catch (e) { next(e); }
 });
@@ -182,7 +189,69 @@ router.get('/checkout/success', async (req, res, next) => {
     }
     const fresh = db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-    res.render('success', { title: req.t('Paldies par pasūtījumu!'), order: fresh, items });
+    const inv = require('../src/invoice');
+    const invoiceLink = inv.hasInvoice(fresh) ? inv.invoiceUrl(fresh.number).replace(/^https?:\/\/[^/]+/, '') : null;
+    res.render('success', { title: req.t('Paldies par pasūtījumu!'), order: fresh, items, invoiceLink });
+  } catch (e) { next(e); }
+});
+
+// Счёт PDF по ссылке из письма или со страницы «Спасибо» (подписанный токен)
+router.get('/invoice/:number.pdf', (req, res, next) => {
+  const inv = require('../src/invoice');
+  const order = db.prepare('SELECT * FROM orders WHERE number = ?').get(String(req.params.number));
+  if (!order || !inv.hasInvoice(order) || !inv.checkInvoiceToken(order.number, req.query.t)) return next();
+  const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+  res.type('application/pdf').set('Content-Disposition', `inline; filename="rekins-${order.number}.pdf"`).set('Cache-Control', 'private, no-store');
+  inv.renderInvoice(order, items, req.lang, res);
+});
+
+/* ---------- Отслеживание заказа без аккаунта ---------- */
+const trackLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const findOrder = (number, email) => db.prepare('SELECT * FROM orders WHERE number = ? AND lower(email) = ?')
+  .get(String(number || '').trim().toUpperCase(), String(email || '').trim().toLowerCase());
+router.get('/track', (req, res) => {
+  res.render('track', { title: req.t('Pasūtījuma izsekošana'), form: { number: String(req.query.order || '').slice(0, 40) }, order: null, items: [], error: null });
+});
+router.post('/track', trackLimiter, (req, res) => {
+  const form = { number: String(req.body.number || '').trim().slice(0, 40), email: String(req.body.email || '').trim().slice(0, 200) };
+  const order = findOrder(form.number, form.email);
+  if (!order) return res.status(404).render('track', { title: req.t('Pasūtījuma izsekošana'), form, order: null, items: [], error: req.t('Pasūtījums ar šādu numuru un e-pastu nav atrasts.') });
+  const items = db.prepare('SELECT title, qty, image FROM order_items WHERE order_id = ?').all(order.id);
+  const inv = require('../src/invoice');
+  res.render('track', { title: req.t('Pasūtījuma izsekošana'), form, order, items, error: null,
+    invoiceLink: inv.hasInvoice(order) ? inv.invoiceUrl(order.number).replace(/^https?:\/\/[^/]+/, '') : null });
+});
+
+/* ---------- Отзывы: только покупатели, после проверки в админке ---------- */
+const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+router.post('/product/:slug/review', reviewLimiter, async (req, res, next) => {
+  try {
+    const p = db.prepare('SELECT id, slug FROM products WHERE slug = ? AND active = 1').get(req.params.slug);
+    if (!p) return next();
+    const back = (key) => res.redirect(303, `/product/${p.slug}?review=${key}#reviews`);
+    if (req.body.website) return back('sent');
+    const rating = Math.round(Number(req.body.rating));
+    const body = String(req.body.body || '').trim().slice(0, 2000);
+    const name = String(req.body.name || '').trim().slice(0, 60);
+    if (!(rating >= 1 && rating <= 5) || body.length < 10 || !name) return back('invalid');
+    const order = findOrder(req.body.order_number, req.body.email);
+    const bought = order && ['paid', 'processing', 'shipped', 'delivered'].includes(order.status)
+      && db.prepare('SELECT 1 FROM order_items oi LEFT JOIN products v ON v.id = oi.product_id WHERE oi.order_id = ? AND (oi.product_id = ? OR v.parent_id = ?)').get(order.id, p.id, p.id);
+    if (!bought) return back('notbought');
+    try {
+      db.prepare('INSERT INTO reviews(product_id, order_id, name, email, rating, body, lang) VALUES(?,?,?,?,?,?,?)').run(p.id, order.id, name, order.email, rating, body, req.lang);
+    } catch (e) { if (/UNIQUE/.test(e.message)) return back('dupe'); throw e; }
+    const to = shopInbox(settings());
+    if (to) sendMail({ to, subject: `${settings().store_name}: новый отзыв (${rating}★) — проверьте`, text: `${name}: ${body}\n\nОдобрить: ${process.env.BASE_URL || ''}/admin/reviews` }).catch(() => {});
+    back('sent');
+  } catch (e) { next(e); }
+});
+
+// Условия и информация об отказе в PDF (то же, что прикладывается к письму о заказе)
+router.get('/page/:slug(terms|returns).pdf', async (req, res, next) => {
+  try {
+    res.type('application/pdf').set('Content-Disposition', `inline; filename="${req.params.slug}.pdf"`);
+    await require('../src/legal-pdf').renderLegalPdf({ lang: res.locals.lang }, res);
   } catch (e) { next(e); }
 });
 
@@ -220,7 +289,7 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
       .run(f.name, f.email, f.subject || null, f.order_number || null, f.message, req.lang, req.user ? req.user.id : null);
 
     const s = settings();
-    const to = process.env.CONTACT_EMAIL || s.support_email || process.env.ADMIN_EMAIL;
+    const to = shopInbox(s);
     if (to) {
       const text = `Новое сообщение с сайта ${s.store_name}\n\nИмя: ${f.name}\nEmail: ${f.email}\nТема: ${f.subject || '—'}\nЗаказ: ${f.order_number || '—'}\nЯзык: ${req.lang}\n\n${f.message}\n\nОтветьте на это письмо — ответ уйдёт покупателю.`;
       sendMail({ to, replyTo: f.email, subject: `${s.store_name}: ${f.subject || 'сообщение с сайта'} — ${f.name}`, text })
@@ -256,6 +325,41 @@ const handleUnsub = (req, res) => {
     ? { mark: req.t('Paldies.'), title: req.t('Jūs esat atrakstījies'), message: req.t('Jūs vairs nesaņemsiet mūsu jaunumus. Paldies, ka bijāt ar mums!') }
     : { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, rakstiet mums, un mēs jūs atrakstīsim manuāli.') });
 };
+// Фид товаров для Google Merchant Center (Google Shopping)
+router.get('/feed/google.xml', (req, res) => {
+  const s = settings();
+  const base = baseUrlOf(req);
+  const en = req.query.lang === 'en';
+  const x = (v) => String(v ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+  const strip = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4900);
+  const rows = db.prepare(`SELECT p.*, par.slug AS pslug, par.title AS ptitle, par.title_en AS ptitle_en, par.description AS pdesc, par.description_en AS pdesc_en, COALESCE(NULLIF(p.image, ''), par.image) AS img, c.name AS cat
+    FROM products p LEFT JOIN products par ON par.id = p.parent_id LEFT JOIN categories c ON c.id = COALESCE(p.category_id, par.category_id)
+    WHERE p.active = 1 AND (p.parent_id IS NULL OR par.active = 1) AND NOT EXISTS (SELECT 1 FROM products v WHERE v.parent_id = p.id AND v.active = 1)`).all();
+  const price = (c) => `${(c / 100).toFixed(2)} ${s.currency}`;
+  const items = rows.map((p) => {
+    const title = (en && (p.title_en || p.ptitle_en)) || p.title;
+    const desc = strip((en && (p.description_en || p.pdesc_en)) || p.description || p.pdesc || title);
+    const link = `${base}/product/${p.pslug || p.slug}${p.parent_id ? `?v=${p.id}` : ''}${en ? `${p.parent_id ? '&' : '?'}lang=en` : ''}`;
+    applyPriorPrice(p);
+    return `<item>
+<g:id>${p.id}</g:id>${p.parent_id ? `<g:item_group_id>${p.parent_id}</g:item_group_id>` : ''}
+<g:title>${x(title.slice(0, 150))}</g:title>
+<g:description>${x(desc)}</g:description>
+<g:link>${x(link)}</g:link>
+${p.img && /^https?:/.test(p.img) ? `<g:image_link>${x(p.img)}</g:image_link>` : p.img ? `<g:image_link>${x(base + p.img)}</g:image_link>` : ''}
+<g:availability>${p.stock > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
+${p.compare_at_cents ? `<g:price>${price(p.compare_at_cents)}</g:price><g:sale_price>${price(p.price_cents)}</g:sale_price>` : `<g:price>${price(p.price_cents)}</g:price>`}
+<g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:brand>${x(s.store_name)}</g:brand>
+${p.cat ? `<g:product_type>${x(p.cat)}</g:product_type>` : ''}
+</item>`;
+  });
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>
+<title>${x(s.store_name)}</title><link>${x(base)}</link><description>${x(s.store_tagline || s.store_name)}</description>
+${items.join('\n')}
+</channel></rss>`);
+});
+
 router.get('/unsubscribe', handleUnsub);
 
 /* ---------- Подписка на новости ---------- */

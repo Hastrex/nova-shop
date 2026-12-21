@@ -6,21 +6,27 @@
   <title><%= title ? title + ' — ' + s.store_name : s.store_name + ' — ' + ts('store_tagline') %></title>
   <meta name="description" content="<%= typeof metaDesc !== 'undefined' ? metaDesc : ts('store_tagline') %>">
   <meta name="csrf" content="<%= csrf %>">
+  <% if (s.google_verification) { %><meta name="google-site-verification" content="<%= s.google_verification %>"><% } %>
   <meta property="og:title" content="<%= title || s.store_name %>">
   <meta property="og:site_name" content="<%= s.store_name %>">
   <meta property="og:locale" content="<%= lang === 'en' ? 'en_GB' : 'lv_LV' %>">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='%23ff4f1f'/></svg>">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/img/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#0d0c0a">
+  <meta property="og:image" content="<%= siteUrl %>/img/brand/og-image.png">
   <link rel="stylesheet" href="/fonts/shop.css?v=<%= v %>">
   <link rel="alternate" hreflang="lv" href="<%= baseUrl + langUrl('lv') %>">
   <link rel="alternate" hreflang="en" href="<%= baseUrl + langUrl('en') %>">
   <link rel="stylesheet" href="/css/style.css?v=<%= v %>">
 </head>
 <body>
-<% if (ts('announcement')) { %><div class="announce"><%= ts('announcement') %></div><% } %>
+<% if (s.shop_paused === '1') { %><div class="announce announce-pause"><%= ts('pause_message') %></div><% } else if (ts('announcement')) { %><div class="announce"><%= ts('announcement') %></div><% } %>
 <header class="header" id="header">
   <div class="container">
     <button class="hicon burger" id="burger" aria-label="<%= t('Izvēlne') %>"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
-    <a href="/" class="logo"><i></i><%= s.store_name %></a>
+    <a href="/" class="logo"><img class="logo-mark" src="/img/brand/mark.svg" alt="" width="30" height="34"><%= s.store_name %></a>
     <nav class="nav" id="nav">
       <a href="/catalog" class="<%= path === '/catalog' ? 'on' : '' %>"><%= t('Katalogs') %></a>
       <% (typeof categories !== 'undefined' ? categories : []).slice(0, 4).forEach(c => { %>

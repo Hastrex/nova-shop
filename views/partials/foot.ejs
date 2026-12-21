@@ -3,7 +3,7 @@
   <div class="container">
     <div class="footer-top">
       <div>
-        <div class="logo"><i></i><%= s.store_name %></div>
+        <div class="logo"><img class="logo-mark" src="/img/brand/mark-light.svg" alt="" width="30" height="34"><%= s.store_name %></div>
         <p style="max-width:340px;margin:0"><%= ts('store_tagline') %>. <%= t('Rūpīgi atlasām preces un piegādājam tās tieši no partneru noliktavām.') %></p>
         <form class="sub-form" id="subForm" action="/subscribe" method="post">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -26,6 +26,7 @@
           <li><a href="/page/shipping"><%= t('Piegāde un apmaksa') %></a></li>
           <li><a href="/page/returns"><%= t('Atgriešana un maiņa') %></a></li>
           <li><a href="/withdraw" class="withdraw-link"><%= t('Atteikties no līguma šeit') %></a></li>
+          <li><a href="/track"><%= t('Pasūtījuma izsekošana') %></a></li>
           <li><a href="/account"><%= t('Mani pasūtījumi') %></a></li>
           <li><a href="/page/contacts"><%= t('Kontakti') %></a></li>
         </ul>

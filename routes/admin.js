@@ -14,6 +14,7 @@ router.use((req, res, next) => {
   res.locals.flashErr = !!req.query.err;
   res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
   res.locals.newWithdrawals = db.prepare("SELECT COUNT(*) c FROM withdrawals WHERE status = 'new'").get().c;
+  res.locals.pendingReviews = db.prepare("SELECT COUNT(*) c FROM reviews WHERE status = 'pending'").get().c;
   next();
 });
 const back = (res, url, err) => res.redirect(err ? `${url}${url.includes('?') ? '&' : '?'}err=${encodeURIComponent(err)}` : `${url}${url.includes('?') ? '&' : '?'}ok=1`);
@@ -23,7 +24,7 @@ router.get('/', (req, res) => {
   const paidStatuses = "('paid','processing','shipped','delivered')";
   const stats = db.prepare(`SELECT
       COALESCE(SUM(total_cents),0) AS revenue,
-      COALESCE(SUM(total_cents - cost_cents),0) AS profit,
+      COALESCE(SUM(total_cents - cost_cents - CASE WHEN vat_rate > 0 THEN ROUND(total_cents * vat_rate / (100 + vat_rate)) ELSE 0 END),0) AS profit,
       COUNT(*) AS orders
     FROM orders WHERE status IN ${paidStatuses}`).get();
   const month = db.prepare(`SELECT COALESCE(SUM(total_cents),0) AS revenue, COUNT(*) AS orders FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-30 days')`).get();
@@ -41,9 +42,36 @@ router.get('/', (req, res) => {
   const lowStock = db.prepare('SELECT id, title, stock FROM products WHERE active = 1 AND stock < 10 ORDER BY stock LIMIT 5').all();
   res.render('admin/dashboard', {
     title: 'Обзор', stats, month, users, products, toForward, days, recent, top, lowStock,
-    checks: { printful: printful.enabled(), stripe: !!stripe, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, smtp: mailEnabled(), secret: !!process.env.JWT_SECRET, baseUrl: !!process.env.BASE_URL },
+    checks: launchChecks(req),
   });
 });
+
+// Готовность к запуску: что ещё не настроено (показывается на «Обзоре»)
+// Активные карточки (не варианты) без поставщика или без состава ткани — GPSR / Regula 1007/2011
+function gpsrMissing() {
+  return db.prepare("SELECT COUNT(*) n FROM products WHERE active = 1 AND parent_id IS NULL AND (supplier_id IS NULL OR COALESCE(composition, '') = '')").get().n;
+}
+function launchChecks(req) {
+  const s = settings();
+  const placeholder = (v) => !v || /example\.com|Jūsu uzņēmums|40000000000/.test(v);
+  const me = db.prepare('SELECT totp_enabled FROM users WHERE id = ?').get(req.user.id) || {};
+  const base = process.env.BASE_URL || '';
+  return [
+    [!placeholder(s.company_info) && !!s.company_name, 'Реквизиты компании', 'Название, рег. номер и адрес — в Настройках', '/admin/settings'],
+    [!placeholder(s.support_email), 'Email поддержки', 'Сейчас заглушка — укажите настоящий в Настройках', '/admin/settings'],
+    [!!s.return_address, 'Адрес для возврата', 'Покупатели увидят его на странице возврата', '/admin/settings'],
+    [mailEnabled(), 'Почта (SMTP)', 'письма клиентам, поставщикам и вам'],
+    [!!stripe, 'Оплата Stripe', 'STRIPE_SECRET_KEY — без него заказы оплачиваются вручную'],
+    [!stripe || !!process.env.STRIPE_WEBHOOK_SECRET, 'Stripe webhook', 'STRIPE_WEBHOOK_SECRET — подтверждение оплаты'],
+    [printful.enabled(), 'Printful', 'PRINTFUL_API_KEY — товары и заказы Printful'],
+    [!!me.totp_enabled, 'Вход с кодом (2FA)', 'Включите в разделе Безопасность', '/admin/security'],
+    [require('../src/backup').enabled(), 'Резервные копии', 'BACKUP_S3_* — копии базы раз в сутки', '/admin/security'],
+    [!!process.env.SENTRY_DSN, 'Сбор ошибок (Sentry)', 'SENTRY_DSN'],
+    [!!process.env.JWT_SECRET, 'Секретный ключ', 'JWT_SECRET'],
+    [/^https:\/\//.test(base) && !/onrender\.com/.test(base), 'Свой домен', 'BASE_URL, например https://topbaltic.eu'],
+    [!gpsrMissing(), 'Данные о безопасности товаров (GPSR)', gpsrMissing() ? `${gpsrMissing()} товар(ов) без поставщика или без состава ткани` : 'производитель, контакт в ЕС, состав', '/admin/products'],
+  ].map(([ok, title, hint, href]) => ({ ok: !!ok, title, hint, href }));
+}
 
 /* ---------- Товары ---------- */
 router.get('/products', (req, res) => {
@@ -100,16 +128,17 @@ router.post('/products/:id/save', (req, res) => {
     parseInt(b.stock, 10) || 0, b.featured ? 1 : 0, b.active ? 1 : 0,
     (Number(b.parent_id) && Number(b.parent_id) !== id) ? Number(b.parent_id) : null, String(b.variant_label || '').trim() || null,
     String(b.title_en || '').trim() || null, String(b.description_en || '').trim() || null,
+    ...['composition', 'composition_en', 'safety_info', 'safety_info_en'].map((k) => String(b[k] || '').trim().slice(0, 2000) || null),
   ];
   const oldParent = id ? (db.prepare('SELECT parent_id FROM products WHERE id = ?').get(id) || {}).parent_id : null;
   if (id) {
     const slug = uniqueSlug(db, 'products', b.slug || title, id);
-    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, composition=?, composition_en=?, safety_info=?, safety_info_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
     refreshParent(vals[14]); if (oldParent !== vals[14]) refreshParent(oldParent);
     return back(res, `/admin/products/${id}`);
   }
   const slug = uniqueSlug(db, 'products', title);
-  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, composition, composition_en, safety_info, safety_info_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
   refreshParent(vals[14]);
   back(res, `/admin/products/${nid}`);
 });
@@ -202,6 +231,14 @@ router.get('/orders', (req, res) => {
   res.render('admin/orders', { title: 'Заказы', orders, status, q });
 });
 
+router.get('/orders/:id/invoice.pdf', (req, res, next) => {
+  const inv = require('../src/invoice');
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(Number(req.params.id));
+  if (!order) return next();
+  const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+  res.type('application/pdf').set('Content-Disposition', `inline; filename="rekins-${order.number}.pdf"`).set('Cache-Control', 'private, no-store');
+  inv.renderInvoice(order, items, order.lang === 'en' ? 'en' : 'lv', res);
+});
 router.get('/orders/:id', (req, res, next) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
   if (!order) return next();
@@ -417,7 +454,10 @@ router.get('/security', async (req, res, next) => {
       qr = await QRCode.toString(totp.otpauthUrl(secret, req.user.email, settings().store_name || 'Shop'), { type: 'svg', margin: 1, width: 200 });
     }
     const admins = db.prepare("SELECT id, email, name, totp_enabled FROM users WHERE role = 'admin' ORDER BY id").all();
-    res.render('admin/security', { title: 'Безопасность', enabled: !!u.totp_enabled, qr, secret, admins });
+    const backup = require('../src/backup');
+    const st = settings();
+    res.render('admin/security', { title: 'Безопасность', enabled: !!u.totp_enabled, qr, secret, admins,
+      backupOn: backup.enabled(), backupOk: st.backup_last_ok || '', backupErr: st.backup_last_error || '', sentryOn: !!process.env.SENTRY_DSN });
   } catch (e) { next(e); }
 });
 router.post('/security/start', (req, res) => {
@@ -438,6 +478,11 @@ router.post('/security/disable', (req, res) => {
   db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE id = ?').run(req.user.id);
   back(res, '/admin/security');
 });
+router.post('/security/backup', async (req, res) => {
+  const backup = require('../src/backup');
+  if (!backup.enabled()) return back(res, '/admin/security', 'Резервные копии не настроены (переменные BACKUP_S3_* в Render)');
+  try { await backup.backupNow(); back(res, '/admin/security'); } catch (e) { back(res, '/admin/security', `Копия не сделана: ${e.message}`); }
+});
 router.post('/security/logout-all', (req, res) => {
   revokeSessions(req.user.id);
   signIn(res, { id: req.user.id });
@@ -445,6 +490,27 @@ router.post('/security/logout-all', (req, res) => {
 });
 
 /* ---------- Отказы от договора ---------- */
+/* ---------- Отзывы ---------- */
+router.get('/reviews', (req, res) => {
+  const f = ['pending', 'approved', 'rejected'].includes(req.query.f) ? req.query.f : null;
+  const list = db.prepare(`SELECT r.*, p.title AS ptitle, p.slug AS pslug, o.number AS onumber FROM reviews r JOIN products p ON p.id = r.product_id LEFT JOIN orders o ON o.id = r.order_id ${f ? 'WHERE r.status = ?' : ''} ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT 500`).all(...(f ? [f] : []));
+  res.render('admin/reviews', { title: 'Отзывы', list, f });
+});
+router.post('/reviews/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const a = String(req.body.action || '');
+  if (a === 'delete') db.prepare('DELETE FROM reviews WHERE id = ?').run(id);
+  else if (['approved', 'rejected', 'pending'].includes(a)) db.prepare('UPDATE reviews SET status = ? WHERE id = ?').run(a, id);
+  else if (a === 'reply') db.prepare('UPDATE reviews SET reply = ? WHERE id = ?').run(String(req.body.reply || '').trim().slice(0, 1000) || null, id);
+  back(res, `/admin/reviews${req.query.f ? `?f=${encodeURIComponent(req.query.f)}` : ''}`);
+});
+
+/* ---------- Статистика ---------- */
+router.get('/stats', (req, res) => {
+  const days = [7, 30, 90].includes(Number(req.query.d)) ? Number(req.query.d) : 30;
+  res.render('admin/stats', { title: 'Статистика', r: require('../src/stats').report(days), days });
+});
+
 router.get('/withdrawals', (req, res) => {
   const list = db.prepare('SELECT w.*, o.id AS oid, o.status AS ostatus FROM withdrawals w LEFT JOIN orders o ON o.id = w.order_id ORDER BY w.id DESC LIMIT 500').all();
   res.render('admin/withdrawals', { title: 'Отказы', list });
@@ -472,12 +538,13 @@ router.post('/suppliers/:id/save', (req, res) => {
   const method = ['manual', 'email', 'webhook', 'printful'].includes(b.method) ? b.method : 'manual';
   const url = String(b.webhook_url || '').trim();
   if (url && !/^https?:\/\//.test(url)) return back(res, `/admin/suppliers/${req.params.id}`, 'Webhook должен начинаться с https://');
-  const vals = [name, method, String(b.email || '').trim(), url, String(b.api_key || '').trim(), String(b.shipping_days || '').trim(), String(b.notes || '')];
+  const g = (k) => String(b[k] || '').trim().slice(0, 500) || null;
+  const vals = [name, method, String(b.email || '').trim(), url, String(b.api_key || '').trim(), String(b.shipping_days || '').trim(), String(b.notes || ''), g('gpsr_manufacturer'), g('gpsr_producer'), g('gpsr_eu_contact')];
   if (isNew) {
-    const id = db.prepare('INSERT INTO suppliers(name, method, email, webhook_url, api_key, shipping_days, notes) VALUES(?,?,?,?,?,?,?)').run(...vals).lastInsertRowid;
+    const id = db.prepare('INSERT INTO suppliers(name, method, email, webhook_url, api_key, shipping_days, notes, gpsr_manufacturer, gpsr_producer, gpsr_eu_contact) VALUES(?,?,?,?,?,?,?,?,?,?)').run(...vals).lastInsertRowid;
     return back(res, `/admin/suppliers/${id}`);
   }
-  db.prepare('UPDATE suppliers SET name=?, method=?, email=?, webhook_url=?, api_key=?, shipping_days=?, notes=? WHERE id=?').run(...vals, req.params.id);
+  db.prepare('UPDATE suppliers SET name=?, method=?, email=?, webhook_url=?, api_key=?, shipping_days=?, notes=?, gpsr_manufacturer=?, gpsr_producer=?, gpsr_eu_contact=? WHERE id=?').run(...vals, req.params.id);
   back(res, `/admin/suppliers/${req.params.id}`);
 });
 router.post('/suppliers/:id/delete', (req, res) => {
@@ -510,13 +577,21 @@ router.post('/subscribers/:id/delete', (req, res) => {
 });
 
 /* ---------- Настройки ---------- */
-const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup'];
-router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки' }));
+const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
+  'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification'];
+router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки', baseUrl: (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '') }));
 router.post('/settings', (req, res) => {
+  for (const k of ['support_email', 'notify_email']) {
+    const v = String(req.body[k] || '').trim();
+    if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return back(res, '/admin/settings', `Неверный email: ${v}`);
+  }
   for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, 500));
   setSetting('currency', /^[A-Z]{3}$/.test(String(req.body.currency || '').toUpperCase()) ? String(req.body.currency).toUpperCase() : 'EUR');
   setSetting('free_shipping_from', toCents(req.body.free_shipping_from));
   setSetting('shipping_price', toCents(req.body.shipping_price));
+  setSetting('shop_paused', req.body.shop_paused ? '1' : '0');
+  setSetting('vat_enabled', req.body.vat_enabled ? '1' : '0');
+  { const r = parseFloat(String(req.body.vat_rate ?? '').replace(',', '.')); if (r >= 0 && r < 100) setSetting('vat_rate', String(r)); }
   back(res, '/admin/settings');
 });
 

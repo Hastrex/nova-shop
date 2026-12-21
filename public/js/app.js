@@ -95,6 +95,7 @@
     if ($('#sumSub')) $('#sumSub').textContent = d.subtotal;
     if ($('#sumShip')) $('#sumShip').textContent = d.shipping;
     if ($('#sumTotal')) $('#sumTotal').textContent = d.total;
+    if ($('#sumVatRow')) { $('#sumVatRow').hidden = !d.vat; if (d.vat) $('#sumVat').textContent = d.vat; }
     const fb = $('#freeBar');
     if (fb) {
       fb.hidden = !d.toFree;

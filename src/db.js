@@ -174,6 +174,33 @@ CREATE TABLE IF NOT EXISTS withdrawals (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body TEXT NOT NULL,
+  lang TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  reply TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_once ON reviews(product_id, order_id);
+-- Статистика без cookies: только суммы по дням, без IP и идентификаторов
+CREATE TABLE IF NOT EXISTS stats_views (
+  day TEXT NOT NULL, path TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, path)
+);
+CREATE TABLE IF NOT EXISTS stats_refs (
+  day TEXT NOT NULL, source TEXT NOT NULL, visits INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, source)
+);
+CREATE TABLE IF NOT EXISTS stats_days (
+  day TEXT PRIMARY KEY, visitors INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
@@ -191,6 +218,8 @@ function addColumn(table, col, def) {
 }
 addColumn('orders', 'country_code', 'TEXT');
 addColumn('orders', 'state', 'TEXT');
+addColumn('orders', 'paid_at', 'TEXT');
+addColumn('orders', 'vat_rate', 'REAL'); // ставка НДС (%), включённого в цену; NULL — без НДС
 addColumn('users', 'country_code', 'TEXT');
 addColumn('supplier_orders', 'external_id', 'TEXT');
 addColumn('supplier_orders', 'tracking_url', 'TEXT');
@@ -198,6 +227,24 @@ addColumn('products', 'parent_id', 'INTEGER');
 addColumn('products', 'variant_label', 'TEXT');
 addColumn('products', 'title_en', 'TEXT');
 addColumn('products', 'description_en', 'TEXT');
+// GPSR (Regula 2023/988) и состав ткани (Regula 1007/2011)
+addColumn('products', 'composition', 'TEXT');
+addColumn('products', 'composition_en', 'TEXT');
+addColumn('products', 'safety_info', 'TEXT');
+addColumn('products', 'safety_info_en', 'TEXT');
+addColumn('suppliers', 'gpsr_manufacturer', 'TEXT'); // пусто = производитель — наша компания (товар под нашей маркой)
+addColumn('suppliers', 'gpsr_producer', 'TEXT');     // где фактически изготовлено
+addColumn('suppliers', 'gpsr_eu_contact', 'TEXT');   // контакт по безопасности в ЕС
+const PRINTFUL_GPSR = {
+  producer: 'Printful Latvia AS, Ojāra Vācieša iela 6B, Rīga, LV-1004, Latvija',
+  eu_contact: 'SINDEN VENTURES LIMITED (Printful), Markou Evgenikou 11, Mesa Geitonia, 4002 Limassol, Cyprus, gpsr@sindenventures.com',
+};
+function fillPrintfulGpsr() {
+  db.prepare(`UPDATE suppliers SET gpsr_producer = ?, gpsr_eu_contact = ?
+    WHERE (method = 'printful' OR lower(name) LIKE '%printful%') AND gpsr_producer IS NULL AND gpsr_eu_contact IS NULL`)
+    .run(PRINTFUL_GPSR.producer, PRINTFUL_GPSR.eu_contact);
+}
+fillPrintfulGpsr();
 addColumn('categories', 'name_en', 'TEXT');
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 addColumn('orders', 'promo_code', 'TEXT');
@@ -244,6 +291,18 @@ const DEFAULT_SETTINGS = {
   store_tagline_en: 'Things that make life easier',
   policy_version: '2026-12-20',
   announcement_en: 'Free shipping over €49 · 14-day returns',
+  // Реквизиты по полям (если заполнено название — строка company_info собирается из них)
+  company_name: '', company_reg_no: '', company_vat: '', company_address: '', company_phone: '',
+  return_address: '',
+  notify_email: '',
+  processing_days: '1–3',
+  delivery_days: '5–12',
+  google_verification: '',
+  vat_enabled: '1',
+  vat_rate: '21',
+  shop_paused: '0',
+  pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',
+  pause_message_en: 'The shop is closed for a short while. We will be taking orders again soon.',
 };
 
 const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');
@@ -269,6 +328,15 @@ function settings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const s = { ...DEFAULT_SETTINGS };
   for (const r of rows) s[r.key] = r.value;
+  if (s.company_name) {
+    s.company_info = [
+      s.company_name,
+      s.company_reg_no && `reģ. Nr. ${s.company_reg_no}`,
+      s.company_vat && `PVN Nr. ${s.company_vat}`,
+      s.company_address,
+      s.company_phone && `tālr. ${s.company_phone}`,
+    ].filter(Boolean).join(', ');
+  }
   return s;
 }
 
@@ -276,4 +344,4 @@ function setSetting(k, v) {
   setSettingStmt.run(k, String(v ?? ''));
 }
 
-module.exports = { db, settings, setSetting };
+module.exports = { fillPrintfulGpsr, db, settings, setSetting };

@@ -12,6 +12,8 @@
     "dev": "node --watch server.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@sentry/node": "^11.28.0",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.7.0",
     "compression": "^1.7.5",
@@ -23,6 +25,7 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^10.6.8",
+    "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
     "stripe": "^17.5.0"
   }

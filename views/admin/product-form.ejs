@@ -17,6 +17,20 @@
       <div class="field"><label>Описание (EN)</label><textarea name="description_en" rows="5" placeholder="Если пусто — показывается основное описание"><%= p.description_en || '' %></textarea></div>
     </div>
     <div class="card form">
+      <h3>Состав и безопасность <span class="muted" style="font-weight:600;font-size:13px">обязательно по законам ЕС</span></h3>
+      <% if (p.parent_id) { %><p class="muted" style="margin:0">Это вариант — состав и предупреждения берутся из основной карточки товара.</p><% } else { %>
+      <div class="cols2">
+        <div class="field"><label>Состав / материал (LV)</label><input name="composition" value="<%= p.composition || '' %>" placeholder="100% kokvilna"><div class="hint">Для одежды обязательно, в процентах (Регламент 1007/2011). Для другого — материал: «Keramika», «Papīrs».</div></div>
+        <div class="field"><label>Состав (EN)</label><input name="composition_en" value="<%= p.composition_en || '' %>" placeholder="100% cotton"></div>
+      </div>
+      <div class="cols2">
+        <div class="field"><label>Предупреждения и безопасность (LV)</label><textarea name="safety_info" rows="3" placeholder="Mazgāt 30 °C, negludināt apdruku. Nedot bērniem līdz 3 g. — sīkas daļas."><%= p.safety_info || '' %></textarea><div class="hint">Уход, предупреждения, ограничения по возрасту — если есть.</div></div>
+        <div class="field"><label>Предупреждения (EN)</label><textarea name="safety_info_en" rows="3" placeholder="Wash at 30 °C, do not iron the print."><%= p.safety_info_en || '' %></textarea></div>
+      </div>
+      <div class="hint">Производитель и контакт в ЕС берутся из карточки поставщика<% if (p.supplier_id) { %> — <a href="/admin/suppliers/<%= p.supplier_id %>" style="text-decoration:underline">открыть</a><% } %>.</div>
+      <% } %>
+    </div>
+    <div class="card form">
       <h3>Варианты (размер, цвет)</h3>
       <% if (variants.length) { %>
         <p class="muted" style="margin:0">Это карточка товара. Покупатель выбирает один из вариантов; цена «от» и наличие считаются по ним.</p>
@@ -40,7 +54,7 @@
         <div class="field"><label>Показывать скидку (любое число выше цены)</label><input name="compare_at" inputmode="decimal" value="<%= money(p.compare_at_cents) %>"><small class="muted">По закону ЕС зачёркнутой показывается самая низкая цена за 30 дней до снижения — сайт считает её сам. Сначала снизьте цену, потом скидка появится.</small></div>
         <div class="field"><label>Закупочная цена</label><input name="cost" inputmode="decimal" value="<%= money(p.cost_cents) %>"><div class="hint">Пустая цена продажи = закупка × <%= s.default_markup %></div></div>
       </div>
-      <% if (p.price_cents && p.cost_cents) { %><div class="margin">Прибыль с единицы: <%= fmt(p.price_cents - p.cost_cents) %> (<%= Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) %>%)</div><% } %>
+      <% if (p.price_cents && p.cost_cents) { const vatK = s.vat_enabled === '1' && Number(s.vat_rate) > 0 ? 1 + Number(s.vat_rate) / 100 : 1; const net = Math.round(p.price_cents / vatK); %><div class="margin">Прибыль с единицы: <%= fmt(net - p.cost_cents) %> (<%= Math.round((net - p.cost_cents) / net * 100) %>%)<% if (vatK > 1) { %> · без НДС <%= s.vat_rate %>%<% } %>, без доставки и комиссии Stripe</div><% } %>
     </div>
     <div class="card form">
       <h3>Дропшипинг</h3>

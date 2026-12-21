@@ -1,5 +1,17 @@
 require('dotenv').config();
+require('./src/secret-files');
+require('./src/instrument');
 const path = require('path');
+const fs = require('fs');
+
+// Новый пустой диск + настроены резервные копии → сначала восстанавливаем последнюю копию базы
+{
+  const backup = require('./src/backup');
+  const dbFile = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'store.db');
+  if (backup.enabled() && !fs.existsSync(dbFile) && process.env.BACKUP_RESTORE_ON_EMPTY !== 'false') {
+    require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'src', 'restore-cli.js')], { stdio: 'inherit' });
+  }
+}
 const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
@@ -11,6 +23,7 @@ const { loadUser, csrf } = require('./src/auth');
 const { money, STATUS_LABELS, STATUS_LV } = require('./src/util');
 
 seed();
+require('./src/backup').schedule();
 // Аварийный сброс 2FA, если телефон потерян: задайте RESET_2FA_EMAIL в Render → Environment, перезапустите, затем удалите переменную
 if (process.env.RESET_2FA_EMAIL) {
   const r = require('./src/db').db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE email = ?').run(String(process.env.RESET_2FA_EMAIL).trim().toLowerCase());
@@ -26,8 +39,15 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-// Проверка работоспособности для Render (без переадресаций)
-app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
+// Проверка работоспособности для Render и мониторинга (без переадресаций): сервер отвечает и база читается
+app.get('/healthz', (req, res) => {
+  try {
+    require('./src/db').db.prepare('SELECT 1').get();
+    res.type('text/plain').send('ok');
+  } catch (e) {
+    res.status(503).type('text/plain').send('db error');
+  }
+});
 
 // Основной домен: с *.onrender.com и других адресов делаем 301 на BASE_URL (кроме webhook'ов)
 const CANON = (() => { try { return process.env.BASE_URL ? new URL(process.env.BASE_URL) : null; } catch { return null; } })();
@@ -73,6 +93,7 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 app.use((req, res, next) => {
   const s = settings();
   res.locals.s = s;
+  res.locals.siteUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.locals.v = ASSET_V;
   res.locals.fmt = (c) => money(c, s.currency, s.locale);
   res.locals.STATUS = STATUS_LABELS;
@@ -87,6 +108,7 @@ app.use((req, res, next) => {
 app.use(require('./src/i18n').middleware);
 app.use(loadUser);
 app.use(csrf);
+app.use(require('./src/stats').middleware);
 
 app.use((req, res, next) => {
   if (!req.path.startsWith('/admin')) {
@@ -101,6 +123,7 @@ app.use('/admin', require('./routes/admin'));
 app.use('/', require('./routes/shop'));
 
 app.use((req, res) => res.status(404).render('error', { title: req.t('Lapa nav atrasta'), message: req.t('Iespējams, tā ir pārvietota vai dzēsta.') }));
+if (process.env.SENTRY_DSN) require('@sentry/node').setupExpressErrorHandler(app);
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);

@@ -39,12 +39,61 @@
         <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>><%= t('Pievienot grozam') %></button>
       </div>
       <div class="facts">
-        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'truck' }) %></span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : t('5–12 dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'truck' }) %></span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : s.delivery_days + t(' dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'return' }) %></span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
-        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= t('Droša apmaksa') %></b><span><%= t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= stripeOn ? t('Droša apmaksa') : t('Apmaksa') %></b><span><%= stripeOn ? t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') : t('Pēc pasūtījuma sazināsimies ar jums par apmaksu.') %></span></div></div>
       </div>
+      <% const comp = tf(p, 'composition'), safety = tf(p, 'safety_info'); %>
+      <% if (comp || safety || p.sup_id) { %>
+      <details class="panel product-safety"<%= comp ? ' open' : '' %>>
+        <summary><%= t('Sastāvs un drošības informācija') %></summary>
+        <dl>
+          <% if (comp) { %><dt><%= t('Sastāvs') %></dt><dd><%= comp %></dd><% } %>
+          <% if (safety) { %><dt><%= t('Drošības informācija un brīdinājumi') %></dt><dd style="white-space:pre-line"><%= safety %></dd><% } %>
+          <% if (p.sup_id) { %>
+            <dt><%= t('Ražotājs') %></dt><dd><%= p.gpsr_manufacturer || (s.company_info + (s.support_email ? ', ' + s.support_email : '')) %></dd>
+            <% if (p.gpsr_producer) { %><dt><%= t('Izgatavots') %></dt><dd><%= p.gpsr_producer %></dd><% } %>
+            <% if (p.gpsr_eu_contact) { %><dt><%= t('Atbildīgā persona ES (produktu drošība)') %></dt><dd><%= p.gpsr_eu_contact %></dd><% } %>
+          <% } %>
+        </dl>
+        <p class="muted" style="font-size:13px;margin:8px 0 0"><%= t('Ja precei ir drošības problēma, rakstiet mums:') %> <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a></p>
+      </details>
+      <% } %>
     </div>
   </div>
+
+  <section class="section reviews" id="reviews" style="padding-top:20px">
+    <div class="sec-head"><h2><%= t('Atsauksmes') %><% if (avg) { %> <span class="stars" aria-label="<%= avg %> / 5"><%= '★'.repeat(Math.round(avg)) %><%= '☆'.repeat(5 - Math.round(avg)) %></span> <small class="muted"><%= avg %> · <%= reviews.length %></small><% } %></h2></div>
+    <p class="muted" style="font-size:13px"><%= t('Atsauksmes var atstāt tikai pircēji: pārbaudām pasūtījuma numuru un e-pastu. Publicējam gan pozitīvas, gan negatīvas atsauksmes, nepublicējam tikai aizskarošas vai tādas, kas nav par preci.') %></p>
+    <% if (reviewMsg) { %><div class="alert <%= reviewMsg === 'sent' ? 'ok' : 'err' %>" role="status"><%= reviewMsg === 'sent' ? t('Paldies! Atsauksme tiks publicēta pēc pārbaudes.') : reviewMsg === 'notbought' ? t('Neatradām apmaksātu pasūtījumu ar šo preci, numuru un e-pastu.') : reviewMsg === 'dupe' ? t('Jūs jau esat atstājis atsauksmi par šo preci.') : t('Aizpildiet visus laukus (atsauksme vismaz 10 rakstzīmes).') %></div><% } %>
+    <% if (!reviews.length) { %><p><%= t('Atsauksmju vēl nav. Esiet pirmais!') %></p><% } %>
+    <div class="review-list">
+      <% reviews.forEach(r => { %>
+        <div class="review panel">
+          <div class="review-head"><b><%= r.name %></b> <span class="stars"><%= '★'.repeat(r.rating) %><%= '☆'.repeat(5 - r.rating) %></span> <span class="badge-verified">✓ <%= t('Pārbaudīts pirkums') %></span> <small class="muted"><%= new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'lv-LV') %></small></div>
+          <p style="margin:8px 0 0;white-space:pre-line"><%= r.body %></p>
+          <% if (r.reply) { %><p class="review-reply"><b><%= s.store_name %>:</b> <%= r.reply %></p><% } %>
+        </div>
+      <% }) %>
+    </div>
+    <details class="panel" style="margin-top:16px"<%= ['invalid', 'notbought'].includes(reviewMsg) ? ' open' : '' %>>
+      <summary style="cursor:pointer;font-weight:600"><%= t('Uzrakstīt atsauksmi') %></summary>
+      <form method="post" action="/product/<%= p.slug %>/review" class="form" style="margin-top:14px" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label><%= t('Vērtējums') %></label>
+          <div class="rate-input"><% [5,4,3,2,1].forEach(n => { %><input type="radio" id="r<%= n %>" name="rating" value="<%= n %>" required><label for="r<%= n %>" title="<%= n %>">★</label><% }) %></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="rv_name"><%= t('Vārds (tiks publicēts)') %></label><input id="rv_name" name="name" required maxlength="60"></div>
+          <div class="field"><label for="rv_order"><%= t('Pasūtījuma numurs') %></label><input id="rv_order" name="order_number" required maxlength="40"></div>
+        </div>
+        <div class="field"><label for="rv_email"><%= t('E-pasts, ar kuru pasūtījāt (netiks publicēts)') %></label><input id="rv_email" name="email" type="email" required maxlength="200"></div>
+        <div class="field"><label for="rv_body"><%= t('Atsauksme') %></label><textarea id="rv_body" name="body" required minlength="10" maxlength="2000" rows="4"></textarea></div>
+        <div class="hp" aria-hidden="true"><label for="rv_web">Website</label><input id="rv_web" name="website" tabindex="-1" autocomplete="off"></div>
+        <button class="btn accent"><%= t('Nosūtīt atsauksmi') %></button>
+      </form>
+    </details>
+  </section>
 
   <% if (related.length) { %>
   <section class="section" style="padding-top:20px">

@@ -1,0 +1,33 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Статистика</h1><div class="sub">Без cookies и без персональных данных: в базе только суммы по дням. Ваши визиты в роли админа и роботы не считаются.</div></div>
+  <div class="inline"><% [7, 30, 90].forEach(d => { %><a class="btn <%= d === days ? '' : 'ghost' %> sm" href="/admin/stats?d=<%= d %>"><%= d %> дней</a><% }) %></div></div>
+<div class="kpis">
+  <div class="kpi dark"><span>Посетители</span><b><%= r.visitors %></b></div>
+  <div class="kpi"><span>Просмотры</span><b><%= r.views %></b></div>
+  <div class="kpi"><span>Заказы</span><b><%= r.orders.c %></b></div>
+  <div class="kpi"><span>Конверсия</span><b><%= r.visitors ? (r.orders.c / r.visitors * 100).toFixed(1) + '%' : '—' %></b></div>
+</div>
+<div class="card" style="margin:16px 0">
+  <h3>Посетители по дням</h3>
+  <% const max = Math.max(...r.series.map(x => x.visitors), 1); %>
+  <div class="chart">
+    <% r.series.forEach(x => { %><div class="bar"><div style="height:<%= Math.max(2, x.visitors / max * 100) %>%" data-v="<%= x.visitors %> пос. · <%= x.views %> просм."></div><span><%= x.d.slice(8) %></span></div><% }) %>
+  </div>
+</div>
+<div class="g2">
+  <div class="card"><h3>Популярные страницы</h3>
+    <% if (!r.pages.length) { %><p class="muted">Данных пока нет.</p><% } %>
+    <% r.pages.forEach(x => { %><div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><a href="<%= x.path %>" target="_blank" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><%= x.path %></a><b><%= x.v %></b></div><% }) %>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+    <div class="card"><h3>Откуда приходят</h3>
+      <% if (!r.sources.length) { %><p class="muted">Пока только прямые заходы. Для рекламы добавляйте к ссылке <code>?utm_source=facebook</code>.</p><% } %>
+      <% r.sources.forEach(x => { %><div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><%= x.source %></span><b><%= x.v %></b></div><% }) %>
+    </div>
+    <div class="card"><h3>Товары</h3>
+      <% if (!r.products.length) { %><p class="muted">Данных пока нет.</p><% } %>
+      <% r.products.forEach(x => { %><div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><a href="<%= x.path %>" target="_blank"><%= x.path.replace('/product/', '') %></a><b><%= x.v %></b></div><% }) %>
+    </div>
+  </div>
+</div>
+<%- include('_foot') %>

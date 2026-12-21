@@ -2,16 +2,24 @@ services:
   - type: web
     name: nova-shop
     runtime: node
-    plan: free
+    # starter — не засыпает, есть постоянный диск (около $7/мес + диск). На free база стирается при каждом перезапуске.
+    plan: starter
     region: frankfurt
     buildCommand: npm install --omit=dev
     startCommand: node server.js
     healthCheckPath: /healthz
+    # Постоянный диск для базы заказов (SQLite). Путь совпадает с DATA_DIR ниже.
+    disk:
+      name: nova-data
+      mountPath: /data
+      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
         value: "22"
+      - key: DATA_DIR
+        value: /data
       - key: JWT_SECRET
         generateValue: true
       - key: BASE_URL
@@ -29,4 +37,24 @@ services:
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      # Резервные копии базы в S3-совместимое хранилище (Cloudflare R2, Backblaze B2, AWS S3)
+      - key: BACKUP_S3_ENDPOINT
+        sync: false
+      - key: BACKUP_S3_BUCKET
+        sync: false
+      - key: BACKUP_S3_ACCESS_KEY
+        sync: false
+      - key: BACKUP_S3_SECRET_KEY
+        sync: false
+      # Сбор ошибок (необязательно): https://sentry.io → Project → Client Keys (DSN)
+      - key: SENTRY_DSN
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
         sync: false

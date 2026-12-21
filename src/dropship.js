@@ -1,5 +1,5 @@
 const { db, settings } = require('./db');
-const { sendMail } = require('./mailer');
+const { sendMail, shopInbox } = require('./mailer');
 const { money, STATUS_LABELS } = require('./util');
 const i18n = require('./i18n');
 const printful = require('./printful');
@@ -93,20 +93,64 @@ async function notifyCustomer(orderId) {
   const t = i18n.translator(lang);
   const st = i18n.STATUS[lang][order.status] || order.status;
   let text = `${t('Labdien')}, ${order.name}!\n\n${t('Pasūtījuma statuss')} ${order.number}: ${st}.\n${t('Summa')}: ${money(order.total_cents, order.currency, lang === 'en' ? 'en-IE' : s.locale)}`;
+  if (order.vat_rate) text += ` (${t('t.sk. PVN')} ${order.vat_rate}%: ${money(Math.round((order.total_cents * order.vat_rate) / (100 + order.vat_rate)), order.currency, lang === 'en' ? 'en-IE' : s.locale)})`;
   if (order.tracking_number) text += `\n${t('Izsekošanas numurs')}: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
+  if (order.status === 'pending' && order.payment_method === 'manual') text += `\n\n${t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.')}`;
   if (order.status === 'paid') text += `\n\n${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;
-  text += `\n\n${t('Sekot pasūtījumam')}: ${base}/account?lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
+  if (require('./invoice').hasInvoice(order)) text += `\n\n${t('Rēķins (PDF)')}: ${require('./invoice').invoiceUrl(order.number)}${lang === 'en' ? '&lang=en' : ''}`;
+  // Условия + информация об отказе + форма — PDF к подтверждению заказа и к письму об оплате (CRD 8(7))
+  let attachments;
+  if (order.status === 'paid' || (order.status === 'pending' && order.payment_method === 'manual')) {
+    try {
+      const items = db.prepare('SELECT title, qty, price_cents FROM order_items WHERE order_id = ?').all(orderId);
+      const content = await require('./legal-pdf').legalPdfBuffer({ lang, order, items });
+      attachments = [{ filename: `${lang === 'en' ? 'terms' : 'noteikumi'}-${order.number}.pdf`, content, contentType: 'application/pdf' }];
+      text += `\n\n${t('Pielikumā: pārdošanas noteikumi, informācija par atteikuma tiesībām un atteikuma veidlapa (PDF).')}`;
+    } catch (e) {
+      console.error('PDF условий не создан:', e.message);
+    }
+  }
+  text += `\n\n${t('Sekot pasūtījumam')}: ${base}/track?order=${encodeURIComponent(order.number)}&lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
-    await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text });
+    await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text, attachments });
   } catch (e) {
     console.error('Ошибка отправки письма:', e.message);
+  }
+}
+
+// Письмо магазину о новом заказе (ручном — сразу, Stripe — после оплаты)
+async function notifyShop(orderId) {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+  if (!order) return;
+  const s = settings();
+  const to = shopInbox(s);
+  if (!to) return;
+  const items = db.prepare('SELECT title, qty, price_cents FROM order_items WHERE order_id = ?').all(orderId);
+  const m = (c) => money(c, order.currency, s.locale);
+  const head = order.status === 'paid' ? 'ОПЛАЧЕН' : 'новый, оплата вручную — свяжитесь с покупателем';
+  const text = [
+    `Заказ ${order.number}: ${head}`,
+    '',
+    ...items.map((i) => `• ${i.title} × ${i.qty} — ${m(i.price_cents * i.qty)}`),
+    `Доставка: ${m(order.shipping_cents)}${order.discount_cents ? `, скидка −${m(order.discount_cents)}` : ''}`,
+    `Итого: ${m(order.total_cents)}`,
+    '',
+    `Покупатель: ${order.name}, ${order.email}${order.phone ? `, ${order.phone}` : ''}`,
+    `Адрес: ${order.address}, ${order.zip} ${order.city}${order.state ? `, ${order.state}` : ''}, ${order.country}`,
+    '',
+    `Открыть в админке: ${process.env.BASE_URL || ''}/admin/orders/${order.id}`,
+  ].join('\n');
+  try {
+    await sendMail({ to, replyTo: order.email, subject: `${s.store_name}: заказ ${order.number} — ${m(order.total_cents)}`, text });
+  } catch (e) {
+    console.error('Ошибка письма магазину о заказе:', e.message);
   }
 }
 
 async function markPaid(orderId, paymentRef) {
   const o = db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId);
   if (!o || o.status !== 'pending') return;
-  db.prepare("UPDATE orders SET status = 'paid', payment_ref = ?, updated_at = datetime('now') WHERE id = ?").run(paymentRef || null, orderId);
+  db.prepare("UPDATE orders SET status = 'paid', payment_ref = ?, paid_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(paymentRef || null, orderId);
   const po = db.prepare('SELECT promo_code FROM orders WHERE id = ?').get(orderId);
   if (po && po.promo_code) require('./promo').markUsed(po.promo_code);
   // списываем остатки
@@ -114,6 +158,7 @@ async function markPaid(orderId, paymentRef) {
   const dec = db.prepare('UPDATE products SET stock = MAX(stock - ?, 0) WHERE id = ?');
   for (const i of items) if (i.product_id) dec.run(i.qty, i.product_id);
   await notifyCustomer(orderId);
+  if (paymentRef !== 'manual') await notifyShop(orderId); // ручную отметку делает сам админ — письмо ему не нужно
   if (String(process.env.AUTO_FORWARD ?? 'true') !== 'false') await forwardOrder(orderId);
 }
 
@@ -146,4 +191,4 @@ async function syncPrintful(soId) {
   return po;
 }
 
-module.exports = { forwardOrder, notifyCustomer, markPaid, syncPrintful };
+module.exports = { forwardOrder, notifyCustomer, notifyShop, markPaid, syncPrintful };

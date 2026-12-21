@@ -2,7 +2,7 @@
 <div class="top"><div><h1>Обзор</h1><div class="sub">Сводка по магазину</div></div><a href="/admin/products/new" class="btn accent">+ Добавить товар</a></div>
 <div class="kpis">
   <div class="kpi dark"><span>Выручка (всего)</span><b><%= fmt(stats.revenue) %></b><small>За 30 дней: <%= fmt(month.revenue) %></small></div>
-  <div class="kpi"><span>Валовая прибыль</span><b><%= fmt(stats.profit) %></b><small>маржа <%= stats.revenue ? Math.round(stats.profit / stats.revenue * 100) : 0 %>%</small></div>
+  <div class="kpi"><span>Валовая прибыль (без НДС)</span><b><%= fmt(stats.profit) %></b><small>маржа <%= stats.revenue ? Math.round(stats.profit / stats.revenue * 100) : 0 %>%</small></div>
   <div class="kpi"><span>Оплаченные заказы</span><b><%= stats.orders %></b><small>за 30 дней: <%= month.orders %></small></div>
   <div class="kpi"><span>Покупатели · Товары</span><b><%= users %> · <%= products %></b><small style="color:<%= toForward ? '#9a5b00' : '' %>"><%= toForward ? toForward + ' заказ(ов) ждут поставщика' : 'все заказы переданы' %></small></div>
 </div>
@@ -17,10 +17,9 @@
   <div class="card">
     <h3>Готовность к запуску</h3>
     <div class="checks">
-      <% [[checks.printful, 'Printful', 'PRINTFUL_API_KEY — товары и заказы Printful'], [checks.stripe, 'Оплата Stripe', 'STRIPE_SECRET_KEY в .env'], [checks.webhook, 'Stripe webhook', 'STRIPE_WEBHOOK_SECRET — подтверждение оплаты'], [checks.smtp, 'Почта (SMTP)', 'письма клиентам и поставщикам'], [checks.secret, 'Секретный ключ', 'JWT_SECRET в .env'], [checks.baseUrl, 'Адрес сайта', 'BASE_URL, например https://shop.lv']].forEach(([ok, t, h]) => { %>
-        <div class="check-item"><span class="d <%= ok ? 'y' : 'n' %>"><%= ok ? '✓' : '!' %></span><div><b><%= t %></b><div class="muted"><%= ok ? 'настроено' : h %></div></div></div>
+      <% checks.forEach((c) => { %>
+        <div class="check-item"><span class="d <%= c.ok ? 'y' : 'n' %>"><%= c.ok ? '✓' : '!' %></span><div><b><%= c.title %></b><div class="muted"><% if (c.ok) { %>настроено<% } else if (c.href) { %><a href="<%= c.href %>" style="text-decoration:underline"><%= c.hint %></a><% } else { %><%= c.hint %><% } %></div></div></div>
       <% }) %>
-      <div class="check-item"><span class="d n">!</span><div><b>Реквизиты и документы</b><div class="muted"><a href="/admin/settings" style="text-decoration:underline">Заполните в настройках</a> и проверьте страницы условий</div></div></div>
     </div>
   </div>
 </div>

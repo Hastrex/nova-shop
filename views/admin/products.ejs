@@ -1,3 +1,4 @@
+<% const vatK = s.vat_enabled === '1' && Number(s.vat_rate) > 0 ? 1 + Number(s.vat_rate) / 100 : 1; const netOf = (c) => Math.round(c / vatK); %>
 <%- include('_head') %>
 <div class="top"><div><h1>Товары</h1><div class="sub"><%= products.length %> шт.</div></div>
   <div class="inline"><a href="/admin/import" class="btn ghost">⇪ Импорт CSV</a><a href="/admin/products/new" class="btn accent">+ Новый товар</a></div></div>
@@ -18,7 +19,7 @@
           <td><img class="thumb" src="<%= p.image || '/img/placeholder.svg' %>" alt=""></td>
           <td style="<%= p.parent_id ? 'padding-left:34px' : '' %>"><a href="/admin/products/<%= p.id %>"><% if (p.parent_id) { %><span class="muted">↳ </span><b><%= p.variant_label || p.title %></b><% } else { %><b><%= p.title %></b><% } %></a>
             <div class="muted"><% if (p.parent_id) { %>вариант · <%= p.supplier_sku || '—' %><% } else { %><%= p.cat_name || 'Без категории' %><%= p.variant_count ? ' · ' + p.variant_count + ' вар.' : ' · ' + (p.supplier_sku || '—') %><% } %></div></td>
-          <td><b><%= p.variant_count ? 'от ' : '' %><%= fmt(p.price_cents) %></b><% if (p.cost_cents) { %><div class="margin">+<%= fmt(p.price_cents - p.cost_cents) %></div><% } %></td>
+          <td><b><%= p.variant_count ? 'от ' : '' %><%= fmt(p.price_cents) %></b><% if (p.cost_cents) { %><div class="margin" title="Цена без НДС минус закупка (без доставки и комиссии Stripe)">+<%= fmt(netOf(p.price_cents) - p.cost_cents) %></div><% } %></td>
           <td class="muted"><%= p.cost_cents ? fmt(p.cost_cents) : '—' %></td>
           <td><%= p.sup_name || '—' %></td>
           <td><%= p.stock %></td>

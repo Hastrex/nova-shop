@@ -100,6 +100,8 @@ const EN = {
 
   // Страница товара
   ' dienās': ' days',
+  'Atgriešanas adrese': 'Return address',
+  'Naudu atmaksāsim ne vēlāk kā 14 dienu laikā, izmantojot to pašu maksājuma veidu.': 'We will refund you within 14 days at the latest, using the same payment method.',
   '5–12 dienās': '5–12 days',
   'Varianta izvēle': 'Choose a variant',
   'Mazāk': 'Less',
@@ -117,6 +119,8 @@ const EN = {
   'Izsekošanas numurs — jūsu kontā.': 'Tracking number in your account.',
   'Neder — atmaksāsim naudu.': 'Not right? We’ll refund you.',
   'Kartes datus apstrādā Stripe — mēs tos neglabājam.': 'Card details are processed by Stripe — we never store them.',
+  'Apmaksa': 'Payment',
+  'Pēc pasūtījuma sazināsimies ar jums par apmaksu.': 'After you order, we will contact you about payment.',
   'Jums varētu patikt arī': 'You may also like',
 
   // Корзина
@@ -166,6 +170,30 @@ const EN = {
   'Apstiprinājums nosūtīts uz': 'A confirmation has been sent to',
   'Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.': 'We will contact you to confirm your order and arrange payment.',
   'Kopā': 'Total',
+  't.sk. PVN': 'incl. VAT',
+  'Pasūtījuma izsekošana': 'Track your order',
+  'Ievadiet pasūtījuma numuru un e-pastu, ar kuru pasūtījāt. Numurs ir apstiprinājuma e-pastā.': 'Enter your order number and the email you ordered with. The number is in your confirmation email.',
+  'Atrast pasūtījumu': 'Find order',
+  'Pasūtījums ar šādu numuru un e-pastu nav atrasts.': 'No order found with this number and email.',
+  'Statuss': 'Status',
+  'Izsekošanas numurs parādīsies, kad pasūtījums tiks nosūtīts.': 'The tracking number will appear once the order ships.',
+  'Jautājums par pasūtījumu?': 'Question about your order?',
+  'Atsauksmes': 'Reviews',
+  'Atsauksmes var atstāt tikai pircēji: pārbaudām pasūtījuma numuru un e-pastu. Publicējam gan pozitīvas, gan negatīvas atsauksmes, nepublicējam tikai aizskarošas vai tādas, kas nav par preci.': 'Only customers who bought the product can leave a review: we check the order number and email. We publish both positive and negative reviews and only reject offensive ones or ones not about the product.',
+  'Paldies! Atsauksme tiks publicēta pēc pārbaudes.': 'Thank you! Your review will appear after moderation.',
+  'Neatradām apmaksātu pasūtījumu ar šo preci, numuru un e-pastu.': 'We could not find a paid order with this product, number and email.',
+  'Jūs jau esat atstājis atsauksmi par šo preci.': 'You have already reviewed this product.',
+  'Aizpildiet visus laukus (atsauksme vismaz 10 rakstzīmes).': 'Please fill in all fields (review at least 10 characters).',
+  'Atsauksmju vēl nav. Esiet pirmais!': 'No reviews yet. Be the first!',
+  'Pārbaudīts pirkums': 'Verified purchase',
+  'Uzrakstīt atsauksmi': 'Write a review',
+  'Vērtējums': 'Rating',
+  'Vārds (tiks publicēts)': 'Name (will be shown)',
+  'E-pasts, ar kuru pasūtījāt (netiks publicēts)': 'Email you ordered with (not shown)',
+  'Atsauksme': 'Review',
+  'Nosūtīt atsauksmi': 'Send review',
+  'Rēķins (PDF)': 'Invoice (PDF)',
+  'Lejupielādēt rēķinu (PDF)': 'Download invoice (PDF)',
   'Izveidot kontu un sekot': 'Create an account to track it',
   'Turpināt iepirkties': 'Continue shopping',
 
@@ -386,6 +414,17 @@ const EN = {
   'Sekot pasūtījumam': 'Track your order',
   'Ar cieņu': 'Kind regards',
   'pasūtījums': 'order',
+  // Состав и безопасность (GPSR)
+  'Sastāvs un drošības informācija': 'Composition and safety information',
+  'Sastāvs': 'Composition',
+  'Drošības informācija un brīdinājumi': 'Safety information and warnings',
+  'Ražotājs': 'Manufacturer',
+  'Izgatavots': 'Made by',
+  'Atbildīgā persona ES (produktu drošība)': 'EU responsible person (product safety)',
+  'Ja precei ir drošības problēma, rakstiet mums:': 'If a product has a safety issue, write to us:',
+  // Условия в PDF
+  'Pielikumā: pārdošanas noteikumi, informācija par atteikuma tiesībām un atteikuma veidlapa (PDF).': 'Attached: terms of sale, information on the right of withdrawal and the withdrawal form (PDF).',
+  'Lejupielādēt PDF': 'Download PDF',
 };
 
 // Статусы заказа для покупателя

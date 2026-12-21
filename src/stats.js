@@ -1,0 +1,79 @@
+/**
+ * Статистика посещений без cookies и без хранения персональных данных.
+ * Уникальный посетитель за день = хэш(соль дня + IP + User-Agent). Соль случайная,
+ * живёт только в памяти и меняется каждый день, в базу пишутся только суммы по дням.
+ * Поэтому согласие на cookies не нужно (подход как у Plausible/Fathom).
+ */
+const crypto = require('crypto');
+const { db } = require('./db');
+
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|uptime|curl|wget|python|node-fetch|axios|go-http/i;
+const SKIP = /^\/(admin|api|healthz|stripe|printful|invoice|fonts|css|js|img|favicon|robots\.txt|sitemap\.xml|feed|subscribe|unsubscribe|logout)/;
+
+let day = null; let salt = null; let seen = new Set();
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' }); // YYYY-MM-DD
+
+const upView = db.prepare('INSERT INTO stats_views(day, path, views) VALUES(?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views = views + 1');
+const upRef = db.prepare('INSERT INTO stats_refs(day, source, visits) VALUES(?, ?, 1) ON CONFLICT(day, source) DO UPDATE SET visits = visits + 1');
+const upDay = db.prepare('INSERT INTO stats_days(day, visitors, views) VALUES(?, ?, 1) ON CONFLICT(day) DO UPDATE SET visitors = visitors + excluded.visitors, views = views + 1');
+
+function normPath(p) {
+  const s = String(p || '/').split('?')[0].replace(/\/+$/, '') || '/';
+  return s.slice(0, 200);
+}
+
+function sourceOf(req) {
+  const utm = req.query && (req.query.utm_source || req.query.ref);
+  if (utm) return String(utm).toLowerCase().slice(0, 60);
+  const r = req.get('referer');
+  if (!r) return null;
+  try {
+    const h = new URL(r).hostname.replace(/^www\./, '');
+    if (h === req.hostname || h === String(process.env.BASE_URL || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')) return null;
+    return h.slice(0, 60);
+  } catch { return null; }
+}
+
+function middleware(req, res, next) {
+  if (req.method !== 'GET' || SKIP.test(req.path) || /\.[a-z0-9]{2,5}$/i.test(req.path)) return next();
+  const ua = req.get('user-agent') || '';
+  if (!ua || BOT.test(ua) || req.get('purpose') === 'prefetch' || req.get('sec-purpose')) return next();
+  res.on('finish', () => {
+    try {
+      if (res.statusCode !== 200 || !/html/.test(res.get('content-type') || '')) return;
+      if (req.user && req.user.role === 'admin') return; // свои визиты не считаем
+      const d = today();
+      if (d !== day) { day = d; salt = crypto.randomBytes(16); seen = new Set(); }
+      const id = crypto.createHash('sha256').update(salt).update(req.ip || '').update(ua).digest('base64').slice(0, 16);
+      const isNew = !seen.has(id);
+      if (isNew) seen.add(id);
+      upDay.run(d, isNew ? 1 : 0);
+      upView.run(d, normPath(req.path));
+      if (isNew) { const src = sourceOf(req); if (src) upRef.run(d, src); }
+    } catch (e) { /* статистика не должна ломать сайт */ }
+  });
+  next();
+}
+
+function report(days = 30) {
+  const from = new Date(Date.now() - (days - 1) * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' });
+  const rows = db.prepare('SELECT day, visitors, views FROM stats_days WHERE day >= ? ORDER BY day').all(from);
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  const series = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' });
+    series.push({ d, visitors: (byDay.get(d) || {}).visitors || 0, views: (byDay.get(d) || {}).views || 0 });
+  }
+  const orders = db.prepare("SELECT COUNT(*) c, COALESCE(SUM(total_cents),0) v FROM orders WHERE status NOT IN ('pending','cancelled') AND date(created_at) >= ?").get(from);
+  return {
+    series,
+    visitors: series.reduce((a, x) => a + x.visitors, 0),
+    views: series.reduce((a, x) => a + x.views, 0),
+    orders,
+    pages: db.prepare('SELECT path, SUM(views) v FROM stats_views WHERE day >= ? GROUP BY path ORDER BY v DESC LIMIT 15').all(from),
+    products: db.prepare("SELECT path, SUM(views) v FROM stats_views WHERE day >= ? AND path LIKE '/product/%' GROUP BY path ORDER BY v DESC LIMIT 10").all(from),
+    sources: db.prepare('SELECT source, SUM(visits) v FROM stats_refs WHERE day >= ? GROUP BY source ORDER BY v DESC LIMIT 15').all(from),
+  };
+}
+
+module.exports = { middleware, report };
