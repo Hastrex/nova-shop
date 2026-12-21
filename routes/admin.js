@@ -24,7 +24,7 @@ router.get('/', (req, res) => {
   const paidStatuses = "('paid','processing','shipped','delivered')";
   const stats = db.prepare(`SELECT
       COALESCE(SUM(total_cents),0) AS revenue,
-      COALESCE(SUM(total_cents - cost_cents),0) AS profit,
+      COALESCE(SUM(total_cents - cost_cents - CASE WHEN vat_rate > 0 THEN ROUND(total_cents * vat_rate / (100 + vat_rate)) ELSE 0 END),0) AS profit,
       COUNT(*) AS orders
     FROM orders WHERE status IN ${paidStatuses}`).get();
   const month = db.prepare(`SELECT COALESCE(SUM(total_cents),0) AS revenue, COUNT(*) AS orders FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-30 days')`).get();

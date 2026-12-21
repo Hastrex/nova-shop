@@ -2,7 +2,7 @@
 <div class="top"><div><h1>Обзор</h1><div class="sub">Сводка по магазину</div></div><a href="/admin/products/new" class="btn accent">+ Добавить товар</a></div>
 <div class="kpis">
   <div class="kpi dark"><span>Выручка (всего)</span><b><%= fmt(stats.revenue) %></b><small>За 30 дней: <%= fmt(month.revenue) %></small></div>
-  <div class="kpi"><span>Валовая прибыль</span><b><%= fmt(stats.profit) %></b><small>маржа <%= stats.revenue ? Math.round(stats.profit / stats.revenue * 100) : 0 %>%</small></div>
+  <div class="kpi"><span>Валовая прибыль (без НДС)</span><b><%= fmt(stats.profit) %></b><small>маржа <%= stats.revenue ? Math.round(stats.profit / stats.revenue * 100) : 0 %>%</small></div>
   <div class="kpi"><span>Оплаченные заказы</span><b><%= stats.orders %></b><small>за 30 дней: <%= month.orders %></small></div>
   <div class="kpi"><span>Покупатели · Товары</span><b><%= users %> · <%= products %></b><small style="color:<%= toForward ? '#9a5b00' : '' %>"><%= toForward ? toForward + ' заказ(ов) ждут поставщика' : 'все заказы переданы' %></small></div>
 </div>
