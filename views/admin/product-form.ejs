@@ -54,7 +54,7 @@
         <div class="field"><label>Показывать скидку (любое число выше цены)</label><input name="compare_at" inputmode="decimal" value="<%= money(p.compare_at_cents) %>"><small class="muted">По закону ЕС зачёркнутой показывается самая низкая цена за 30 дней до снижения — сайт считает её сам. Сначала снизьте цену, потом скидка появится.</small></div>
         <div class="field"><label>Закупочная цена</label><input name="cost" inputmode="decimal" value="<%= money(p.cost_cents) %>"><div class="hint">Пустая цена продажи = закупка × <%= s.default_markup %></div></div>
       </div>
-      <% if (p.price_cents && p.cost_cents) { %><div class="margin">Прибыль с единицы: <%= fmt(p.price_cents - p.cost_cents) %> (<%= Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) %>%)</div><% } %>
+      <% if (p.price_cents && p.cost_cents) { const vatK = s.vat_enabled === '1' && Number(s.vat_rate) > 0 ? 1 + Number(s.vat_rate) / 100 : 1; const net = Math.round(p.price_cents / vatK); %><div class="margin">Прибыль с единицы: <%= fmt(net - p.cost_cents) %> (<%= Math.round((net - p.cost_cents) / net * 100) %>%)<% if (vatK > 1) { %> · без НДС <%= s.vat_rate %>%<% } %>, без доставки и комиссии Stripe</div><% } %>
     </div>
     <div class="card form">
       <h3>Дропшипинг</h3>
