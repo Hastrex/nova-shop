@@ -1,4 +1,4 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { noindex: true }) %>
 <div class="container">
   <div class="empty" style="padding:110px 20px">
     <div style="font-family:var(--display);font-size:clamp(80px,14vw,160px);font-weight:400;font-style:italic;letter-spacing:0;color:var(--gold);line-height:1"><%= typeof mark !== 'undefined' ? mark : t('Ups.') %></div>

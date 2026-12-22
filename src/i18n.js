@@ -492,6 +492,18 @@ function middleware(req, res, next) {
     return t(isOne ? one : many);
   };
   res.locals.countryName = (code, fallback) => (lang === 'en' ? COUNTRY_EN[code] : null) || fallback;
+  // Канонический адрес страницы для поисковиков: путь + только значимые параметры + язык.
+  // Служебные параметры (v, sort, review, sent, cancelled…) отбрасываются, чтобы не плодить дубли.
+  res.locals.canonPath = (l) => {
+    const u = new URL(req.originalUrl, 'http://x');
+    const out = new URLSearchParams();
+    for (const k of ['cat', 'page']) {
+      const v = u.searchParams.get(k);
+      if (v && !(k === 'page' && v === '1')) out.set(k, v);
+    }
+    out.set('lang', l || lang);
+    return `${u.pathname}?${out.toString()}`;
+  };
   // URL текущей страницы на другом языке
   res.locals.langUrl = (l) => {
     const u = new URL(req.originalUrl, 'http://x');
