@@ -4,22 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title ? title + ' — ' + s.store_name : s.store_name + ' — ' + ts('store_tagline') %></title>
-  <meta name="description" content="<%= typeof metaDesc !== 'undefined' ? metaDesc : ts('store_tagline') %>">
+  <% const _desc = (typeof metaDesc !== 'undefined' && metaDesc) ? metaDesc : ts('store_tagline'); %>
+  <% const _canon = baseUrl + canonPath(lang); %>
+  <meta name="description" content="<%= _desc %>">
+  <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex"><% } %>
+  <link rel="canonical" href="<%= _canon %>">
   <meta name="csrf" content="<%= csrf %>">
   <% if (s.google_verification) { %><meta name="google-site-verification" content="<%= s.google_verification %>"><% } %>
   <meta property="og:title" content="<%= title || s.store_name %>">
   <meta property="og:site_name" content="<%= s.store_name %>">
+  <meta property="og:description" content="<%= _desc %>">
+  <meta property="og:type" content="<%= typeof ogType !== 'undefined' ? ogType : 'website' %>">
+  <meta property="og:url" content="<%= _canon %>">
   <meta property="og:locale" content="<%= lang === 'en' ? 'en_GB' : 'lv_LV' %>">
+  <meta property="og:locale:alternate" content="<%= lang === 'en' ? 'lv_LV' : 'en_GB' %>">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/img/brand/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <meta name="theme-color" content="#0d0c0a">
-  <meta property="og:image" content="<%= siteUrl %>/img/brand/og-image.png">
+  <% const _img = (typeof ogImage !== 'undefined' && ogImage) ? (/^https?:\/\//.test(ogImage) ? ogImage : siteUrl + ogImage) : siteUrl + '/img/brand/og-image.png'; %>
+  <meta property="og:image" content="<%= _img %>">
   <link rel="stylesheet" href="/fonts/shop.css?v=<%= v %>">
-  <link rel="alternate" hreflang="lv" href="<%= baseUrl + langUrl('lv') %>">
-  <link rel="alternate" hreflang="en" href="<%= baseUrl + langUrl('en') %>">
+  <link rel="alternate" hreflang="lv" href="<%= baseUrl + canonPath('lv') %>">
+  <link rel="alternate" hreflang="en" href="<%= baseUrl + canonPath('en') %>">
+  <link rel="alternate" hreflang="x-default" href="<%= baseUrl + canonPath('lv') %>">
   <link rel="stylesheet" href="/css/style.css?v=<%= v %>">
+  <% if (typeof jsonLd !== 'undefined' && jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script><% } %>
 </head>
 <body>
 <% if (s.shop_paused === '1') { %><div class="announce announce-pause"><%= ts('pause_message') %></div><% } else if (ts('announcement')) { %><div class="announce"><%= ts('announcement') %></div><% } %>

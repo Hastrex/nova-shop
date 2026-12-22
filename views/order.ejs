@@ -1,4 +1,4 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { noindex: true }) %>
 <% const steps = ['paid', 'processing', 'shipped', 'delivered']; const idx = steps.indexOf(order.status); %>
 <div class="container" style="max-width:880px">
   <div class="crumbs"><a href="/account"><%= t('Mans konts') %></a>/<span><%= t('Pasūtījums') %> <%= order.number %></span></div>

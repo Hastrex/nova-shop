@@ -53,6 +53,43 @@ router.get('/catalog', (req, res) => {
   });
 });
 
+// Разметка schema.org/Product для Google: цена, наличие, отзывы в выдаче
+function productJsonLd(L, p, { gallery, variants, reviews, avg }) {
+  const abs = (u) => (/^https?:\/\//.test(u) ? u : L.siteUrl + u);
+  const currency = (L.s && L.s.currency) || 'EUR';
+  const url = L.baseUrl + L.canonPath();
+  const items = variants.length ? variants : [p];
+  const inStock = items.some((v) => v.stock > 0);
+  const prices = items.map((v) => v.price_cents).filter((c) => c > 0);
+  const avail = inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+  const desc = String(L.tf(p, 'description') || '').slice(0, 5000);
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: L.tf(p, 'title'),
+    ...(desc ? { description: desc } : {}),
+    image: gallery.map(abs),
+    sku: String(p.id),
+    url,
+    brand: { '@type': 'Brand', name: (L.s && L.s.store_name) || 'Topbaltic' },
+    offers: prices.length > 1 && Math.min(...prices) !== Math.max(...prices)
+      ? { '@type': 'AggregateOffer', priceCurrency: currency, lowPrice: (Math.min(...prices) / 100).toFixed(2), highPrice: (Math.max(...prices) / 100).toFixed(2), offerCount: prices.length, availability: avail, url }
+      : { '@type': 'Offer', priceCurrency: currency, price: ((prices[0] || p.price_cents) / 100).toFixed(2), availability: avail, url, itemCondition: 'https://schema.org/NewCondition' },
+  };
+  if (reviews.length && avg) {
+    data.aggregateRating = { '@type': 'AggregateRating', ratingValue: avg, reviewCount: reviews.length, bestRating: 5, worstRating: 1 };
+    data.review = reviews.slice(0, 5).map((r) => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: r.name || 'Pircējs' },
+      datePublished: String(r.created_at || '').slice(0, 10),
+      reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+      ...(r.body ? { reviewBody: r.body } : {}),
+    }));
+  }
+  // «<» экранируется, чтобы текст отзыва не мог закрыть тег <script>
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 router.get('/product/:slug', (req, res, next) => {
   const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
@@ -70,7 +107,9 @@ router.get('/product/:slug', (req, res, next) => {
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
   const reviews = db.prepare("SELECT name, rating, body, reply, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
   const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || '') });
+  const jsonLd = productJsonLd(res.locals, p, { gallery, variants, reviews, avg });
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || ''),
+    jsonLd, ogType: 'product', ogImage: gallery[0] });
 });
 
 router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
