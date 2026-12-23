@@ -39,7 +39,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .logo-mark { height: 34px; width: auto; flex: none; }
 @media (max-width: 700px) { .logo-mark { height: 26px; } }
 .nav { display: flex; gap: 30px; font-weight: 400; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
-.nav a { color: var(--ink-2); padding: 6px 0; position: relative; transition: color .3s; }
+.nav a { color: var(--ink-2); padding: 6px 0; position: relative; transition: color .3s; white-space: nowrap; }
 .nav a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: 0; height: 1px; background: var(--gold); transition: right .4s var(--ease); }
 .nav a:hover, .nav a.on { color: var(--ink); }
 .nav a:hover::after, .nav a.on::after { right: 0; }
@@ -379,6 +379,9 @@ html.policy-open { overflow: hidden; }
 .reveal.in { opacity: 1; transform: none; }
 
 /* ---------- Responsive ---------- */
+/* Шапка: на средних экранах категории прячем, чтобы поиск и иконки помещались (полный список — в каталоге и меню) */
+@media (max-width: 1280px) and (min-width: 881px) { .nav { gap: 22px; letter-spacing: .14em; } }
+@media (max-width: 1180px) and (min-width: 881px) { .nav a.nav-cat { display: none; } }
 @media (max-width: 1080px) {
   .grid { grid-template-columns: repeat(3, 1fr); }
   .perks { grid-template-columns: repeat(2, 1fr); }

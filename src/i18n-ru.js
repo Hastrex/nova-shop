@@ -389,6 +389,7 @@ module.exports = {
   "Pielikumā: pārdošanas noteikumi, informācija par atteikuma tiesībām un atteikuma veidlapa (PDF).": "Во вложении: условия продажи, информация о праве на отказ и форма отказа (PDF).",
   "Lejupielādēt PDF": "Скачать PDF",
   "Dāvanu karte": "Подарочный сертификат",
+  "Dāvanu kartes": "Сертификаты",
   "atlikums": "остаток",
   "Derīga līdz": "Действует до",
   "Dāvanu karte nav derīga.": "Сертификат недействителен.",
