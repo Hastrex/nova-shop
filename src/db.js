@@ -224,6 +224,9 @@ addColumn('users', 'country_code', 'TEXT');
 addColumn('supplier_orders', 'external_id', 'TEXT');
 addColumn('supplier_orders', 'tracking_url', 'TEXT');
 addColumn('products', 'parent_id', 'INTEGER');
+// 1 — товар скрыла синхронизация Printful (его там не было); вернётся сам, когда снова появится.
+// Товар, выключенный вручную в админке, синхронизация не включает.
+addColumn('products', 'pf_hidden', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('products', 'variant_label', 'TEXT');
 addColumn('products', 'title_en', 'TEXT');
 addColumn('products', 'description_en', 'TEXT');

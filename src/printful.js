@@ -196,7 +196,7 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
     const pStock = rows.some((r) => r.stock > 0) ? 999 : 0;
     let parent = bySku.get(supplier.id, parentSku);
     if (parent && !onlyNew) {
-      db.prepare('UPDATE products SET price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, active=1, category_id=COALESCE(?, category_id), title_en=COALESCE(title_en, ?) WHERE id=?')
+      db.prepare('UPDATE products SET price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, active=CASE WHEN pf_hidden=1 THEN 1 ELSE active END, pf_hidden=0, category_id=COALESCE(?, category_id), title_en=COALESCE(title_en, ?) WHERE id=?')
         .run(minPrice, minCost, pImage, pGallery, pStock, catId, pname, parent.id);
       if (names) db.prepare('UPDATE products SET title=?, title_en=? WHERE id=?').run(names.lv, names.en, parent.id);
       updated++; entry.status = entry.note ? 'warn' : 'updated';
@@ -211,7 +211,7 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
       const ex = bySku.get(supplier.id, r.sku);
       if (ex) {
         if (onlyNew) continue;
-        db.prepare('UPDATE products SET variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, active=1, category_id=COALESCE(?, category_id), featured=0, title_en=COALESCE(title_en, ?) WHERE id=?')
+        db.prepare('UPDATE products SET variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, active=CASE WHEN pf_hidden=1 THEN 1 ELSE active END, pf_hidden=0, category_id=COALESCE(?, category_id), featured=0, title_en=COALESCE(title_en, ?) WHERE id=?')
           .run(r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, r.titleEn, ex.id);
         if (names) db.prepare('UPDATE products SET title=?, title_en=? WHERE id=?').run(r.title, r.titleEn, ex.id);
       } else {
@@ -226,7 +226,7 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
   let hidden = 0;
   if (!onlyNew) {
     const ours = db.prepare('SELECT id, supplier_sku FROM products WHERE supplier_id = ? AND active = 1').all(supplier.id);
-    const hide = db.prepare('UPDATE products SET active = 0 WHERE id = ?');
+    const hide = db.prepare('UPDATE products SET active = 0, pf_hidden = 1 WHERE id = ?');
     for (const p of ours) if (!keepSkus.has(String(p.supplier_sku))) { hide.run(p.id); hidden++; }
   }
 
