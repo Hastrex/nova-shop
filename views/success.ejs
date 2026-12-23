@@ -16,6 +16,7 @@
       <div class="row"><span><%= t('Piegāde') %></span><span><%= order.shipping_cents ? fmt(order.shipping_cents) : t('Bez maksas') %></span></div>
       <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
       <% if (invoiceLink) { %><p style="margin-top:14px"><a class="btn ghost sm" href="<%= invoiceLink %>" target="_blank" rel="noopener"><%= t('Lejupielādēt rēķinu (PDF)') %></a></p><% } %>
+      <% if (order.gift_cents) { %><div class="row discount"><span><%= t('Apmaksāts ar dāvanu karti') %> (<%= order.gift_card_code %>)</span><span>−<%= fmt(order.gift_cents) %></span></div><% if (order.total_cents > order.gift_cents) { %><div class="row"><span><%= t('Apmaksāts ar karti') %></span><span><%= fmt(order.total_cents - order.gift_cents) %></span></div><% } %><% } %>
       <% if (order.vat_rate) { %><div class="row vat"><span><%= t('t.sk. PVN') %> <%= order.vat_rate %>%</span><span><%= fmt(Math.round(order.total_cents * order.vat_rate / (100 + order.vat_rate))) %></span></div><% } %>
     </div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap">

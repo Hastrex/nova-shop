@@ -153,6 +153,7 @@ async function markPaid(orderId, paymentRef) {
   db.prepare("UPDATE orders SET status = 'paid', payment_ref = ?, paid_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(paymentRef || null, orderId);
   const po = db.prepare('SELECT promo_code FROM orders WHERE id = ?').get(orderId);
   if (po && po.promo_code) require('./promo').markUsed(po.promo_code);
+  require('./giftcards').redeem(db.prepare('SELECT id, gift_card_code, gift_cents FROM orders WHERE id = ?').get(orderId));
   // списываем остатки
   const items = db.prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?').all(orderId);
   const dec = db.prepare('UPDATE products SET stock = MAX(stock - ?, 0) WHERE id = ?');

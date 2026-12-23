@@ -1,0 +1,17 @@
+<%- include('partials/head', { noindex: true }) %>
+<div class="container" style="max-width:720px">
+  <h1 class="page-title" style="margin-bottom:14px"><%= t('Paldies par pirkumu!') %></h1>
+  <% if (card.status === 'active') { %>
+    <div class="panel gc-card">
+      <div class="gc-card-top"><img src="/img/brand/mark-light.svg" alt="" width="34" height="38"> <span><%= s.store_name %> · <%= t('Dāvanu karte') %></span></div>
+      <div class="gc-card-sum"><%= fmt(card.amount_cents) %></div>
+      <div class="gc-card-code"><%= card.code %></div>
+      <div class="gc-card-exp"><%= t('Derīga līdz') %> <%= card.expires_at %></div>
+    </div>
+    <p><%= card.recipient_email ? t('Kodu nosūtījām saņēmējam uz') + ' ' + card.recipient_email + ', ' + t('kopiju jums.') : t('Kodu nosūtījām arī uz jūsu e-pastu.') %></p>
+  <% } else { %>
+    <p><%= t('Gaidām apstiprinājumu no bankas. Kods atnāks e-pastā, tiklīdz apmaksa būs apstiprināta.') %></p>
+  <% } %>
+  <p><a class="btn" href="/catalog"><%= t('Uz katalogu') %></a></p>
+</div>
+<%- include('partials/foot') %>

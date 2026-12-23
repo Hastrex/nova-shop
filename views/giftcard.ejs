@@ -1,0 +1,41 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Dāvanu karte') %></span></div>
+  <h1 class="page-title" style="margin-bottom:10px"><%= t('Dāvanu karte') %></h1>
+  <p class="muted" style="max-width:640px;margin:0 0 28px"><%= t('Ja nezināt izmēru vai gaumi, uzdāviniet izvēli. Kods atnāk e-pastā uzreiz pēc apmaksas, un to var izmantot jebkurai precei mūsu veikalā.') %></p>
+  <form method="post" action="/gift-card" class="two-col">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="panel form">
+      <% if (paused) { %><div class="alert err"><%= ts('pause_message') %></div><% } else if (error) { %><div class="alert err"><%= error %></div><% } else if (cancelled) { %><div class="alert err"><%= t('Apmaksa netika pabeigta. Varat mēģināt vēlreiz.') %></div><% } %>
+      <h3 class="form-h"><%= t('Summa') %></h3>
+      <div class="gc-amounts">
+        <% AMOUNTS.forEach(a => { %><label class="gc-amount"><input type="radio" name="amount" value="<%= a %>" <%= Number(form.amount) === a ? 'checked' : '' %> required><span><%= fmt(a) %></span></label><% }) %>
+      </div>
+      <h3 class="form-h"><%= t('Pircējs') %></h3>
+      <div class="grid2">
+        <div class="field"><label for="gname"><%= t('Jūsu vārds') %></label><input id="gname" name="name" maxlength="200" value="<%= form.name || '' %>" autocomplete="name"></div>
+        <div class="field"><label for="gemail"><%= t('Jūsu e-pasts') %></label><input id="gemail" name="email" type="email" required maxlength="200" value="<%= form.email || '' %>" autocomplete="email"></div>
+      </div>
+      <h3 class="form-h"><%= t('Kam dāvināt') %> <span class="muted" style="font-weight:400;font-size:14px">(<%= t('nav obligāti') %>)</span></h3>
+      <div class="grid2">
+        <div class="field"><label for="rname"><%= t('Saņēmēja vārds') %></label><input id="rname" name="recipient_name" maxlength="200" value="<%= form.recipient_name || '' %>"></div>
+        <div class="field"><label for="remail"><%= t('Saņēmēja e-pasts') %></label><input id="remail" name="recipient_email" type="email" maxlength="200" value="<%= form.recipient_email || '' %>"></div>
+      </div>
+      <p class="muted" style="font-size:13px;margin:-4px 0 14px"><%= t('Ja saņēmēja e-pastu neaizpildīsiet, karti nosūtīsim jums, un varēsiet to pārsūtīt vai izdrukāt.') %></p>
+      <div class="field"><label for="gmsg"><%= t('Apsveikums') %></label><textarea id="gmsg" name="message" rows="3" maxlength="300"><%= form.message || '' %></textarea></div>
+      <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('Es piekrītu') %> <a href="/page/terms" target="_blank"><%= t('pārdošanas noteikumiem') %></a> <%= t('un') %> <a href="/page/privacy" target="_blank"><%= t('privātuma politikai') %></a> <%= t('un apstiprinu pasūtījumu ar pienākumu maksāt.') %></span></label>
+    </div>
+    <aside class="panel summary">
+      <h3><%= t('Kā tas darbojas') %></h3>
+      <ol class="gc-steps">
+        <li><%= t('Izvēlieties summu un apmaksājiet ar karti.') %></li>
+        <li><%= t('Kods atnāk e-pastā uzreiz pēc apmaksas (jums vai saņēmējam).') %></li>
+        <li><%= t('Noformējot pasūtījumu, kodu ievada laukā «Promokods».') %></li>
+      </ol>
+      <p class="muted" style="font-size:13px"><%= t('Karte derīga') %> <%= VALID_MONTHS %> <%= t('mēnešus. Ja pirkums ir lētāks, atlikums paliek kartē. Ja dārgāks, starpību piemaksā ar karti. Karti nevar apmainīt pret naudu.') %></p>
+      <button class="btn accent block" style="margin-top:18px" <%= paused || !stripeOn ? 'disabled' : '' %>><%= t('Pirkt dāvanu karti') %></button>
+      <div class="secure"><%- include('partials/icon', { name: 'lock', size: 14 }) %> <%= t('🔒 Apmaksa drošajā Stripe lapā').replace('🔒 ', '') %></div>
+    </aside>
+  </form>
+</div>
+<%- include('partials/foot') %>

@@ -497,3 +497,17 @@ html.policy-open { overflow: hidden; }
 .zime h2 { margin: 0 0 6px; }
 .zime p { margin: 0 0 6px; }
 .zime-links { font-size: 14px; }
+
+/* Подарочный сертификат */
+.gc-amounts { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+.gc-amount { position: relative; cursor: pointer; }
+.gc-amount input { position: absolute; opacity: 0; }
+.gc-amount span { display: block; min-width: 110px; padding: 18px 22px; text-align: center; font-size: 20px; font-weight: 700; border: 1.5px solid var(--line, #ddd3c4); border-radius: var(--radius); background: var(--paper); font-family: var(--display); }
+.gc-amount input:checked + span { border-color: var(--ink, #1d1a16); background: var(--ink, #1d1a16); color: #fff; }
+.gc-amount input:focus-visible + span { outline: 2px solid var(--accent, #c8922f); outline-offset: 2px; }
+.gc-steps { padding-left: 20px; margin: 0 0 14px; display: grid; gap: 8px; }
+.gc-card { background: linear-gradient(135deg, #1d1a16, #3a2f22); color: #f6efe3; border-radius: var(--radius); padding: 28px; margin: 10px 0 22px; }
+.gc-card-top { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .04em; }
+.gc-card-sum { font-size: 44px; font-weight: 800; margin: 26px 0 6px; color: var(--gold-2); font-family: var(--display); }
+.gc-card-code { font-family: ui-monospace, Menlo, monospace; font-size: 24px; letter-spacing: .12em; }
+.gc-card-exp { opacity: .75; margin-top: 8px; font-size: 14px; }

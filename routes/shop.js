@@ -1,10 +1,11 @@
 const express = require('express');
 const { db, settings } = require('../src/db');
 const { orderNumber } = require('../src/util');
-const { stripe, createCheckout } = require('../src/payments');
+const { stripe, createCheckout, createGiftCheckout } = require('../src/payments');
 const rateLimit = require('express-rate-limit');
 const { sendMail, shopInbox } = require('../src/mailer');
 const promo = require('../src/promo');
+const giftcards = require('../src/giftcards');
 const { markPaid, notifyCustomer, notifyShop } = require('../src/dropship');
 const { applyPriorPrice, vatIncluded, vatRateOf } = require('../src/pricing');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
@@ -147,7 +148,10 @@ function priceCart(rawItems, { code, email, country } = {}) {
     items.push({ ...p, qty, line_cents: p.price_cents * qty });
   }
   const subtotal = items.reduce((a, i) => a + i.line_cents, 0);
-  const pr = code && items.length ? promo.evaluate(code, { subtotal, email }) : { ok: false, discount: 0, freeShipping: false };
+  // Поле «Promokods» принимает и код подарочного сертификата (TB-XXXX-XXXX)
+  const gc = code && items.length ? giftcards.check(code) : null;
+  const pr = gc ? { ok: false, discount: 0, freeShipping: false }
+    : code && items.length ? promo.evaluate(code, { subtotal, email }) : { ok: false, discount: 0, freeShipping: false };
   const discount = pr.ok ? pr.discount : 0;
   const afterDiscount = subtotal - discount;
   const rule = shippingRule(country, s);
@@ -155,15 +159,27 @@ function priceCart(rawItems, { code, email, country } = {}) {
   const shipping = items.length && !pr.freeShipping && !(freeFrom && afterDiscount >= freeFrom) ? rule.cents : 0;
   // За пределами ЕС латвийский НДС не начисляется (экспорт), импортные сборы платит получатель
   const vatRate = rule.eu ? vatRateOf(s) : null;
-  return { items, subtotal, discount, afterDiscount, shipping, total: afterDiscount + shipping, freeFrom, promo: pr, vatRate, eu: rule.eu };
+  const total = afterDiscount + shipping;
+  const gift = gc && gc.ok ? giftcards.applicable(gc.card.balance_cents, total) : 0;
+  return { items, subtotal, discount, afterDiscount, shipping, total, gift, giftCard: gc, payable: total - gift, freeFrom, promo: pr, vatRate, eu: rule.eu };
 }
 
 const promoMessage = (req, res, pr) => (pr && pr.error ? req.t(pr.error, pr.params && pr.params.sumCents ? { sum: res.locals.fmt(pr.params.sumCents) } : undefined) : null);
 
+// Ответ для поля кода, когда введён подарочный сертификат
+function giftJson(req, res, c) {
+  const g = c.giftCard;
+  if (!g.ok) return { ok: false, code: g.card.code, error: req.t(g.error) };
+  const left = g.card.balance_cents - c.gift;
+  return { ok: true, gift: true, code: g.card.code, rowLabel: req.t('Dāvanu karte'),
+    label: `${req.t('Dāvanu karte')}${left > 0 ? ` (${req.t('atlikums')} ${res.locals.fmt(left)})` : ''}`,
+    discount: c.gift ? `−${res.locals.fmt(c.gift)}` : null };
+}
+
 router.post('/api/cart', (req, res) => {
   const c = priceCart(req.body.items, { code: req.body.code, country: req.body.country });
   res.json({
-    promo: req.body.code ? {
+    promo: req.body.code && c.giftCard ? giftJson(req, res, c) : req.body.code ? {
       ok: c.promo.ok, code: c.promo.ok ? c.promo.promo.code : promo.normalize(req.body.code),
       label: c.promo.ok ? promo.label(c.promo.promo, res.locals.fmt, req.t) : null,
       discount: c.discount ? `−${res.locals.fmt(c.discount)}` : null,
@@ -172,7 +188,7 @@ router.post('/api/cart', (req, res) => {
     items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
-    total: res.locals.fmt(c.total),
+    total: res.locals.fmt(c.payable),
     vat: c.vatRate ? res.locals.fmt(vatIncluded(c.total, c.vatRate)) : null,
     outsideEu: !c.eu,
     toFree: c.freeFrom && !c.promo.freeShipping && c.afterDiscount < c.freeFrom ? res.locals.fmt(c.freeFrom - c.afterDiscount) : null,
@@ -208,22 +224,29 @@ router.post('/checkout', async (req, res, next) => {
     for (const [k, msg] of [['name', 'Norādiet vārdu.'], ['address', 'Norādiet adresi.'], ['city', 'Norādiet pilsētu.'], ['zip', 'Norādiet pasta indeksu.'], ['country', 'Norādiet valsti.']]) if (!f[k]) errors.push(req.t(msg));
     if (NEED_STATE.includes(f.country_code) && !/^[A-Z]{2,3}$/.test(f.state)) errors.push(req.t('Norādiet štata/provinces kodu (piemēram, CA vai NY).'));
     if (!req.body.agree) errors.push(req.t('Nepieciešama piekrišana pārdošanas noteikumiem.'));
-    if (code && !c.promo.ok) errors.push(promoMessage(req, res, c.promo) || req.t('Promokods nav atrasts.'));
+    if (c.giftCard && !c.giftCard.ok) errors.push(req.t(c.giftCard.error));
+    else if (code && !c.giftCard && !c.promo.ok) errors.push(promoMessage(req, res, c.promo) || req.t('Promokods nav atrasts.'));
     if (errors.length) return res.status(400).render('checkout', { title: req.t('Pasūtījuma noformēšana'), form: { ...f, promo: code }, error: errors.join(' '), stripeOn: !!stripe, COUNTRIES, NEED_STATE });
 
-    const method = stripe ? 'stripe' : 'manual';
+    const gift = c.gift || 0;
+    const method = c.payable === 0 ? 'gift_card' : stripe ? 'stripe' : 'manual';
     const number = orderNumber();
     const cost = c.items.reduce((a, i) => a + i.cost_cents * i.qty, 0);
     const orderId = db.transaction(() => {
-      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents, vat_rate)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
-        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount, c.vatRate).lastInsertRowid;
+      const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents, vat_rate, gift_card_code, gift_cents)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
+        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount, c.vatRate, gift ? c.giftCard.card.code : null, gift).lastInsertRowid;
       const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
       for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, res.locals.tf(i, 'title'), i.image, i.qty, i.price_cents, i.cost_cents);
       return id;
     })();
 
     res.cookie('last_order', number, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
+    if (method === 'gift_card') {
+      // Весь заказ оплачен сертификатом — карта не нужна
+      await markPaid(orderId, `gift:${c.giftCard.card.code}`);
+      return res.redirect(303, `/checkout/success?order=${number}`);
+    }
     if (stripe) {
       const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
       const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
@@ -253,6 +276,53 @@ router.get('/checkout/success', async (req, res, next) => {
     const inv = require('../src/invoice');
     const invoiceLink = inv.hasInvoice(fresh) ? inv.invoiceUrl(fresh.number).replace(/^https?:\/\/[^/]+/, '') : null;
     res.render('success', { title: req.t('Paldies par pasūtījumu!'), order: fresh, items, invoiceLink });
+  } catch (e) { next(e); }
+});
+
+// Подарочный сертификат: покупка (оплата Stripe), код приходит на e-pasts после оплаты
+const giftForm = (req, res, extra = {}) => res.render('giftcard', {
+  title: req.t('Dāvanu karte'), AMOUNTS: giftcards.AMOUNTS, VALID_MONTHS: giftcards.VALID_MONTHS, stripeOn: !!stripe,
+  form: { amount: 3000, email: req.user ? req.user.email : '', name: req.user ? req.user.name : '' }, error: null,
+  cancelled: !!req.query.cancelled, paused: settings().shop_paused === '1',
+  metaDesc: req.t('Topbaltic dāvanu karte 20, 30 vai 50 € apmērā. Kods atnāk e-pastā uzreiz pēc apmaksas, derīga 12 mēnešus.'), ...extra });
+
+router.get('/gift-card', (req, res) => giftForm(req, res));
+
+router.post('/gift-card', rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false }), async (req, res, next) => {
+  try {
+    const f = {};
+    for (const k of ['email', 'name', 'recipient_email', 'recipient_name']) f[k] = String(req.body[k] || '').trim().slice(0, 200);
+    f.email = f.email.toLowerCase(); f.recipient_email = f.recipient_email.toLowerCase();
+    f.message = String(req.body.message || '').trim().slice(0, 300);
+    f.amount = Number(req.body.amount);
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const errors = [];
+    if (settings().shop_paused === '1') errors.push(res.locals.ts('pause_message'));
+    if (!stripe) errors.push(req.t('Tiešsaistes apmaksa pašlaik nav pieejama.'));
+    if (!giftcards.AMOUNTS.includes(f.amount)) errors.push(req.t('Izvēlieties summu.'));
+    if (!re.test(f.email)) errors.push(req.t('Norādiet derīgu e-pasta adresi.'));
+    if (f.recipient_email && !re.test(f.recipient_email)) errors.push(req.t('Saņēmēja e-pasta adrese nav derīga.'));
+    if (!req.body.agree) errors.push(req.t('Nepieciešama piekrišana pārdošanas noteikumiem.'));
+    if (errors.length) { res.status(400); return giftForm(req, res, { form: f, error: errors.join(' ') }); }
+    const id = giftcards.create({ amount: f.amount, buyerName: f.name, buyerEmail: f.email, recipientName: f.recipient_name, recipientEmail: f.recipient_email, message: f.message, lang: req.lang });
+    res.cookie('last_gift', String(id), { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
+    const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+    const session = await createGiftCheckout({ card: { id, amount_cents: f.amount, buyer_email: f.email }, baseUrl, lang: req.lang });
+    return res.redirect(303, session.url);
+  } catch (e) { next(e); }
+});
+
+router.get('/gift-card/success', async (req, res, next) => {
+  try {
+    const id = Number(req.query.gc);
+    if (!id || req.cookies.last_gift !== String(id)) return res.redirect('/gift-card');
+    let card = db.prepare('SELECT * FROM gift_cards WHERE id = ?').get(id);
+    if (!card) return res.redirect('/gift-card');
+    if (stripe && req.query.session_id && card.status === 'pending') {
+      const session = await stripe.checkout.sessions.retrieve(String(req.query.session_id));
+      if (session.payment_status === 'paid' && session.metadata.gift_card_id === String(id)) card = await giftcards.activate(id, session.payment_intent || session.id);
+    }
+    res.render('giftcard-success', { title: req.t('Paldies par pirkumu!'), card, noindex: true });
   } catch (e) { next(e); }
 });
 
@@ -370,7 +440,7 @@ router.get('/robots.txt', (req, res) => res.type('text/plain')
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrlOf(req);
-  const paths = ['/', '/catalog', ...Object.keys(PAGES).map((p) => `/page/${p}`)];
+  const paths = ['/', '/catalog', '/gift-card', ...Object.keys(PAGES).map((p) => `/page/${p}`)];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
   if (settings().aff_enabled === '1') paths.push('/mode');

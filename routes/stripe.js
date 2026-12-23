@@ -16,6 +16,9 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
   // completed — оплата картой; async_payment_succeeded — отложенные способы (банковский перевод, SEPA и т.п.)
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const s = event.data.object;
+    if (s.payment_status === 'paid' && s.metadata && s.metadata.gift_card_id) {
+      await require('../src/giftcards').activate(Number(s.metadata.gift_card_id), s.payment_intent || s.id);
+    }
     if (s.payment_status === 'paid' && s.metadata && s.metadata.order_id) {
       await markPaid(Number(s.metadata.order_id), s.payment_intent || s.id);
     }

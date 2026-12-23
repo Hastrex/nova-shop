@@ -339,6 +339,17 @@ router.post('/supplier-orders/:id/printful-confirm', async (req, res) => {
 
 /* ---------- Скидки (промокоды) ---------- */
 const PAID = "('paid','processing','shipped','delivered')";
+router.get('/gift-cards', (req, res) => {
+  const list = db.prepare(`SELECT g.*, (SELECT GROUP_CONCAT(o.number, ', ') FROM orders o WHERE o.gift_card_code = g.code AND o.gift_cents > 0) AS orders
+    FROM gift_cards g WHERE g.status != 'pending' OR g.created_at >= datetime('now', '-2 days') ORDER BY g.id DESC LIMIT 300`).all();
+  res.render('admin/gift-cards', { title: 'Сертификаты', list });
+});
+
+router.post('/gift-cards/:id/void', (req, res) => {
+  db.prepare("UPDATE gift_cards SET status = CASE status WHEN 'void' THEN 'active' ELSE 'void' END WHERE id = ? AND status IN ('active', 'void')").run(Number(req.params.id));
+  res.redirect('/admin/gift-cards');
+});
+
 router.get('/discounts', (req, res) => {
   const codes = db.prepare(`SELECT pc.*,
       (SELECT COUNT(*) FROM orders o WHERE o.promo_code = pc.code AND o.status IN ${PAID}) AS orders_cnt,

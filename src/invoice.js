@@ -30,7 +30,7 @@ const L = {
     title: 'RĒĶINS', no: 'Rēķina Nr.', date: 'Datums', order: 'Pasūtījums', seller: 'Pārdevējs', buyer: 'Pircējs',
     item: 'Prece', qty: 'Daudz.', price: 'Cena', sum: 'Summa', shipping: 'Piegāde', discount: 'Atlaide',
     net: 'Summa bez PVN', vat: 'PVN', total: 'Kopā apmaksai', paid: 'Apmaksāts', method: 'Apmaksas veids',
-    card: 'maksājumu karte (Stripe)', manual: 'saskaņā ar vienošanos', email: 'E-pasts',
+    card: 'maksājumu karte (Stripe)', gift: 'Apmaksāts ar dāvanu karti', gift_card: 'dāvanu karte', manual: 'saskaņā ar vienošanos', email: 'E-pasts',
     noVat: 'Cenās PVN nav iekļauts (pārdevējs nav PVN maksātājs).',
     note: 'Rēķins sagatavots elektroniski un ir derīgs bez paraksta.', refunded: 'Pasūtījums atmaksāts.',
   },
@@ -38,7 +38,7 @@ const L = {
     title: 'INVOICE', no: 'Invoice No.', date: 'Date', order: 'Order', seller: 'Seller', buyer: 'Buyer',
     item: 'Item', qty: 'Qty', price: 'Price', sum: 'Amount', shipping: 'Shipping', discount: 'Discount',
     net: 'Amount excl. VAT', vat: 'VAT', total: 'Total', paid: 'Paid', method: 'Payment method',
-    card: 'card (Stripe)', manual: 'as agreed', email: 'Email',
+    card: 'card (Stripe)', gift: 'Paid with gift card', gift_card: 'gift card', manual: 'as agreed', email: 'Email',
     noVat: 'No VAT charged (seller is not VAT registered).',
     note: 'This invoice was issued electronically and is valid without a signature.', refunded: 'This order has been refunded.',
   },
@@ -125,10 +125,11 @@ function renderInvoice(order, items, lang, out) {
     tot(`${t.vat} ${rate}%`, m(vat));
   }
   tot(t.total, m(order.total_cents), true);
+  if (order.gift_cents) tot(`${t.gift} (${order.gift_card_code})`, `−${m(order.gift_cents)}`);
 
   y += 14;
   doc.font('r').fontSize(9).fillColor('#333');
-  doc.text(`${t.paid}: ${fmtDate(order.paid_at || order.created_at, lang)} · ${t.method}: ${order.payment_method === 'stripe' ? t.card : t.manual}`, 50, y, { width: W });
+  doc.text(`${t.paid}: ${fmtDate(order.paid_at || order.created_at, lang)} · ${t.method}: ${order.payment_method === 'stripe' ? (order.gift_cents ? `${t.card} + ${t.gift_card}` : t.card) : order.payment_method === 'gift_card' ? t.gift_card : t.manual}`, 50, y, { width: W });
   if (!rate) doc.text(t.noVat, { width: W });
   if (order.status === 'refunded') doc.font('b').text(t.refunded, { width: W }).font('r');
   doc.fillColor('#888').fontSize(8).text(t.note, 50, doc.page.height - 80, { width: W, align: 'center' });

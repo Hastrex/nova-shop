@@ -81,7 +81,7 @@
     if (p && p.ok) { $('#promoCode').textContent = p.code; $('#promoLabel').textContent = p.label || ''; msg.textContent = ''; msg.className = 'promo-msg'; }
     else if (p && p.error) { msg.textContent = p.error; msg.className = 'promo-msg err'; setPromo(''); }
     const pf = $('#promoField'); if (pf) pf.value = p && p.ok ? p.code : '';
-    const row = $('#sumDiscRow'); if (row) { row.hidden = !(d.promo && d.promo.discount); if (d.promo && d.promo.discount) $('#sumDisc').textContent = d.promo.discount; }
+    const row = $('#sumDiscRow'); if (row) { row.hidden = !(d.promo && d.promo.discount); if (d.promo && d.promo.discount) { $('#sumDisc').textContent = d.promo.discount; if (d.promo.rowLabel) row.firstElementChild.textContent = d.promo.rowLabel; } }
   }
   async function refreshTotals() { if ($('#cartWrap')) await renderCart(); else if ($('#checkoutForm')) { const d = await quote(); fillSummary(d); renderPromo(d); } }
   $('#promoApply')?.addEventListener('click', async () => {
