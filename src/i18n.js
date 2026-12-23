@@ -5,7 +5,9 @@
  */
 const { money } = require('./util');
 
-const LANGS = ['lv', 'en'];
+const LANGS = ['lv', 'en', 'ru'];
+const RU = require('./i18n-ru');
+const RU_FEW = { preces: 'товара', varianti: 'варианта' };
 const DEFAULT_LANG = 'lv';
 
 const EN = {
@@ -494,6 +496,7 @@ const STATUS = {
   lv: { pending: 'Gaida apmaksu', paid: 'Apmaksāts', processing: 'Tiek sagatavots', shipped: 'Nosūtīts', delivered: 'Piegādāts', cancelled: 'Atcelts', refunded: 'Atmaksāts' },
 };
 STATUS.en = Object.fromEntries(Object.entries(STATUS.lv).map(([k, v]) => [k, EN[v] || v]));
+STATUS.ru = Object.fromEntries(Object.entries(STATUS.lv).map(([k, v]) => [k, RU[v] || v]));
 
 // Названия стран на английском
 const COUNTRY_EN = {
@@ -506,9 +509,18 @@ const COUNTRY_EN = {
   AU: 'Australia', NZ: 'New Zealand', JP: 'Japan',
 };
 
+let ruRegions;
+function countryRu(code) {
+  try {
+    if (!ruRegions) ruRegions = new Intl.DisplayNames(['ru'], { type: 'region' });
+    return ruRegions.of(code);
+  } catch { return null; }
+}
+
 function translator(lang) {
   return (s, params) => {
-    let out = lang === 'en' && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s;
+    const dict = lang === 'en' ? EN : lang === 'ru' ? RU : null;
+    let out = dict && Object.prototype.hasOwnProperty.call(dict, s) ? dict[s] : s;
     if (params) for (const [k, v] of Object.entries(params)) out = out.split(`{${k}}`).join(String(v));
     return out;
   };
@@ -519,9 +531,10 @@ function pickLang(req) {
   if (LANGS.includes(q)) return q;
   const c = String((req.cookies && req.cookies.lang) || '').toLowerCase();
   if (LANGS.includes(c)) return c;
-  // Первый визит: английский для тех, у кого браузер не на латышском/русском
+  // Первый визит: по языку браузера (русский — ru, английский — en), иначе латышский
   const al = String(req.get('accept-language') || '').toLowerCase();
-  if (al && !/^(lv|ru)/.test(al) && /^en/.test(al)) return 'en';
+  if (/^ru/.test(al)) return 'ru';
+  if (al && !/^lv/.test(al) && /^en/.test(al)) return 'en';
   return DEFAULT_LANG;
 }
 
@@ -529,6 +542,8 @@ function pickLang(req) {
 function field(lang, row, name) {
   if (!row) return '';
   if (lang === 'en' && row[`${name}_en`]) return row[`${name}_en`];
+  // Русский: своё поле, если заполнено, иначе латышское
+  if (lang === 'ru' && row[`${name}_ru`]) return row[`${name}_ru`];
   return row[name];
 }
 
@@ -551,9 +566,11 @@ function middleware(req, res, next) {
   // Множественное число: lv — 1/21/31… «prece», иначе «preces»; en — 1 «product», иначе «products»
   res.locals.plural = (n, one, many) => {
     const isOne = lang === 'en' ? Number(n) === 1 : (n % 10 === 1 && n % 100 !== 11);
+    // Русский: 2–4 (кроме 12–14) — отдельная форма: «3 товара», «2 варианта»
+    if (lang === 'ru' && !isOne && [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) && RU_FEW[many]) return RU_FEW[many];
     return t(isOne ? one : many);
   };
-  res.locals.countryName = (code, fallback) => (lang === 'en' ? COUNTRY_EN[code] : null) || fallback;
+  res.locals.countryName = (code, fallback) => (lang === 'en' ? COUNTRY_EN[code] : lang === 'ru' ? countryRu(code) : null) || fallback;
   // Канонический адрес страницы для поисковиков: путь + только значимые параметры + язык.
   // Служебные параметры (v, sort, review, sent, cancelled…) отбрасываются, чтобы не плодить дубли.
   res.locals.canonPath = (l) => {
@@ -575,4 +592,4 @@ function middleware(req, res, next) {
   next();
 }
 
-module.exports = { LANGS, DEFAULT_LANG, EN, STATUS, COUNTRY_EN, translator, field, middleware };
+module.exports = { LANGS, DEFAULT_LANG, EN, RU, STATUS, COUNTRY_EN, translator, field, middleware };

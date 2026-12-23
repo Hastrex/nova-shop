@@ -17,8 +17,10 @@
   <meta property="og:description" content="<%= _desc %>">
   <meta property="og:type" content="<%= typeof ogType !== 'undefined' ? ogType : 'website' %>">
   <meta property="og:url" content="<%= _canon %>">
-  <meta property="og:locale" content="<%= lang === 'en' ? 'en_GB' : 'lv_LV' %>">
-  <meta property="og:locale:alternate" content="<%= lang === 'en' ? 'lv_LV' : 'en_GB' %>">
+  <% const _loc = { lv: 'lv_LV', en: 'en_GB', ru: 'ru_RU' }; %>
+  <meta property="og:locale" content="<%= _loc[lang] %>">
+  <% Object.keys(_loc).filter(l => l !== lang).forEach(l => { %><meta property="og:locale:alternate" content="<%= _loc[l] %>">
+  <% }) %>
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/img/brand/favicon.svg" type="image/svg+xml">
@@ -30,6 +32,7 @@
   <link rel="stylesheet" href="/fonts/shop.css?v=<%= v %>">
   <link rel="alternate" hreflang="lv" href="<%= baseUrl + canonPath('lv') %>">
   <link rel="alternate" hreflang="en" href="<%= baseUrl + canonPath('en') %>">
+  <link rel="alternate" hreflang="ru" href="<%= baseUrl + canonPath('ru') %>">
   <link rel="alternate" hreflang="x-default" href="<%= baseUrl + canonPath('lv') %>">
   <link rel="stylesheet" href="/css/style.css?v=<%= v %>">
   <% if (typeof jsonLd !== 'undefined' && jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script><% } %>
@@ -55,6 +58,7 @@
     <div class="lang-switch" role="group" aria-label="<%= t('Valoda') %>">
       <a href="<%= langUrl('lv') %>" hreflang="lv" lang="lv" class="<%= lang === 'lv' ? 'on' : '' %>" <%= lang === 'lv' ? 'aria-current=true' : '' %>>LV</a>
       <a href="<%= langUrl('en') %>" hreflang="en" lang="en" class="<%= lang === 'en' ? 'on' : '' %>" <%= lang === 'en' ? 'aria-current=true' : '' %>>EN</a>
+      <a href="<%= langUrl('ru') %>" hreflang="ru" lang="ru" class="<%= lang === 'ru' ? 'on' : '' %>" <%= lang === 'ru' ? 'aria-current=true' : '' %>>RU</a>
     </div>
     <div class="hicons">
       <a class="hicon" href="<%= user ? (user.role === 'admin' ? '/admin' : '/account') : '/login' %>" aria-label="<%= t('Konts') %>" title="<%= user ? user.name : t('Pieslēgties') %>">

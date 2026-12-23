@@ -8,6 +8,7 @@
         <form method="post" action="/admin/categories/<%= c.id %>/update" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
           <input class="inp" style="width:170px" name="name" value="<%= c.name %>" required>
           <input class="inp" style="width:170px" name="name_en" value="<%= c.name_en || '' %>" placeholder="EN">
+          <input class="inp" style="width:170px" name="name_ru" value="<%= c.name_ru || '' %>" placeholder="RU">
           <input class="inp" style="width:64px" name="sort" type="number" value="<%= c.sort %>" title="Порядок">
           <button class="btn ghost sm">Сохранить</button></form>
         <div class="muted" style="font-size:12px;margin-top:4px">/catalog?cat=<%= c.slug %></div></td><td><%= c.cnt %></td>
@@ -19,6 +20,7 @@
     <h3>Новая категория</h3>
     <div class="field"><label>Название (LV)</label><input name="name" required></div>
     <div class="field"><label>Название (EN)</label><input name="name_en"></div>
+    <div class="field"><label>Название (RU)</label><input name="name_ru"></div>
     <div class="field"><label>Порядок</label><input name="sort" type="number" value="0"></div>
     <button class="btn accent" style="justify-content:center">Добавить</button>
   </form>

@@ -104,9 +104,20 @@ const COLORS_LV = {
   'brown': 'Brūns', 'beige': 'Bēšs', 'sand': 'Smilšu', 'cream': 'Krēmkrāsas', 'natural': 'Naturāls', 'oatmeal': 'Auzu', 'off white': 'Pienbalts',
   'dark green': 'Tumši zaļš', 'spruce': 'Tumši zaļš', 'solid white blend': 'Balts', 'oyster': 'Naturāls', 'one size': 'Viens izmērs',
 };
+const COLORS_RU = {
+  'white': 'Белый', 'black': 'Чёрный', 'navy': 'Тёмно-синий', 'dark navy': 'Тёмно-синий', 'french navy': 'Тёмно-синий',
+  'grey': 'Серый', 'gray': 'Серый', 'heather grey': 'Серый меланж', 'sport grey': 'Серый меланж', 'athletic heather': 'Серый меланж',
+  'dark heather': 'Тёмно-серый меланж', 'charcoal': 'Графитовый', 'charcoal heather': 'Графитовый меланж', 'red': 'Красный', 'maroon': 'Бордовый', 'burgundy': 'Бордовый',
+  'blue': 'Синий', 'royal': 'Ярко-синий', 'royal blue': 'Ярко-синий', 'light blue': 'Голубой', 'sky blue': 'Небесно-голубой',
+  'green': 'Зелёный', 'forest green': 'Тёмно-зелёный', 'military green': 'Хаки', 'olive': 'Оливковый', 'khaki': 'Хаки',
+  'yellow': 'Жёлтый', 'gold': 'Золотистый', 'orange': 'Оранжевый', 'pink': 'Розовый', 'light pink': 'Светло-розовый', 'purple': 'Фиолетовый',
+  'brown': 'Коричневый', 'beige': 'Бежевый', 'sand': 'Песочный', 'cream': 'Кремовый', 'natural': 'Натуральный', 'oatmeal': 'Овсяный', 'off white': 'Молочный',
+  'dark green': 'Тёмно-зелёный', 'spruce': 'Тёмно-зелёный', 'solid white blend': 'Белый', 'oyster': 'Натуральный', 'one size': 'Один размер',
+};
 function colorLabel(label, lang) {
-  if (lang !== 'lv' || !label) return label;
-  return String(label).split(' / ').map((part) => COLORS_LV[part.trim().toLowerCase()] || part).join(' / ');
+  const map = lang === 'lv' ? COLORS_LV : lang === 'ru' ? COLORS_RU : null;
+  if (!map || !label) return label;
+  return String(label).split(' / ').map((part) => map[part.trim().toLowerCase()] || part).join(' / ');
 }
 
 router.get('/product/:slug', (req, res, next) => {
@@ -446,7 +457,7 @@ router.get('/sitemap.xml', (req, res) => {
   if (settings().aff_enabled === '1') paths.push('/mode');
   const esc = (u) => u.replace(/&/g, '&amp;');
   const url = (p, l) => esc(`${base}${p}${p.includes('?') ? '&' : '?'}lang=${l}`);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map((p) => ['lv', 'en'].map((l) => `  <url><loc>${url(p, l)}</loc><xhtml:link rel="alternate" hreflang="lv" href="${url(p, 'lv')}"/><xhtml:link rel="alternate" hreflang="en" href="${url(p, 'en')}"/></url>`).join('\n')).join('\n')}\n</urlset>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map((p) => ['lv', 'en', 'ru'].map((l) => `  <url><loc>${url(p, l)}</loc>${['lv', 'en', 'ru'].map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${url(p, a)}"/>`).join('')}</url>`).join('\n')).join('\n')}\n</urlset>`;
   res.type('application/xml').send(xml);
 });
 

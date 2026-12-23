@@ -2,7 +2,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const csrf = document.querySelector('meta[name="csrf"]')?.content || '';
-  const LANG = document.documentElement.lang === 'en' ? 'en' : 'lv';
+  const LANG = ['en', 'ru'].includes(document.documentElement.lang) ? document.documentElement.lang : 'lv';
   const DICT = {
     lv: {
       added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
@@ -13,6 +13,11 @@
       added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
       less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…', inStock: 'In stock',
       left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! Please confirm via the email we sent ✦',
+    },
+    ru: {
+      added: 'Добавлено в корзину', checkout: 'Оформить →', addedShort: 'Добавлено', toFree: 'Добавьте ещё на <b>{sum}</b> для бесплатной доставки',
+      less: 'Меньше', more: 'Больше', qty: 'Количество', perPc: '/ шт.', remove: 'Удалить', wait: 'Подождите…', inStock: 'В наличии',
+      left: '— осталось {n} шт.', out: 'Нет в наличии', subscribed: 'Спасибо! Подтвердите подписку в письме, которое мы отправили ✦',
     },
   };
   const T = (k, p = {}) => Object.entries(p).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), DICT[LANG][k]);

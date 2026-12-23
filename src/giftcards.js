@@ -54,7 +54,7 @@ function applicable(balance, total) {
 
 function create({ amount, buyerName, buyerEmail, recipientName, recipientEmail, message, lang }) {
   return db.prepare(`INSERT INTO gift_cards(amount_cents, buyer_name, buyer_email, recipient_name, recipient_email, message, lang)
-    VALUES(?,?,?,?,?,?,?)`).run(amount, buyerName || null, buyerEmail, recipientName || null, recipientEmail || null, message || null, lang === 'en' ? 'en' : 'lv').lastInsertRowid;
+    VALUES(?,?,?,?,?,?,?)`).run(amount, buyerName || null, buyerEmail, recipientName || null, recipientEmail || null, message || null, ['en', 'ru'].includes(lang) ? lang : 'lv').lastInsertRowid;
 }
 
 /** После оплаты: выдать код и отправить письма. Повторный вызов ничего не делает. */
@@ -87,7 +87,7 @@ function cardText(card, t, s, lang) {
 
 async function sendEmails(card) {
   const s = settings();
-  const lang = card.lang === 'en' ? 'en' : 'lv';
+  const lang = ['en', 'ru'].includes(card.lang) ? card.lang : 'lv';
   const t = i18n.translator(lang);
   const sign = `\n\n${t('Ar cieņu')},\n${s.store_name}`;
   const body = cardText(card, t, s, lang);
