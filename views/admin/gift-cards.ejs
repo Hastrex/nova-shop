@@ -1,0 +1,20 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Подарочные сертификаты</h1><div class="sub">Продаются на <a href="/gift-card" target="_blank">/gift-card</a>. Код приходит покупателю (или получателю) после оплаты и вводится в поле «Promokods». НДС при продаже сертификата не начисляется: он входит в заказ, который оплачен сертификатом.</div></div></div>
+<div class="card" style="padding:6px 10px">
+  <% if (!list.length) { %><p class="muted" style="padding:16px">Сертификатов пока нет.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Код</th><th>Сумма</th><th>Остаток</th><th>Покупатель → получатель</th><th>Действует до</th><th>Заказы</th><th>Статус</th></tr></thead>
+    <tbody><% list.forEach(g => { %>
+      <tr>
+        <td><b><%= g.code || '—' %></b></td>
+        <td><%= fmt(g.amount_cents) %></td>
+        <td><b><%= fmt(g.balance_cents) %></b></td>
+        <td><%= g.buyer_email %><div class="muted"><%= g.recipient_email ? '→ ' + g.recipient_email : 'себе' %></div></td>
+        <td class="muted"><%= g.expires_at || '—' %></td>
+        <td class="muted"><%= g.orders || '—' %></td>
+        <td><% if (g.status === 'pending') { %><span class="muted">не оплачен</span><% } else { %>
+          <form method="post" action="/admin/gift-cards/<%= g.id %>/void"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm <%= g.status === 'void' ? 'ghost' : '' %>"><%= g.status === 'void' ? 'Аннулирован (вернуть)' : 'Аннулировать' %></button></form><% } %></td>
+      </tr><% }) %></tbody>
+  </table></div><% } %>
+</div>
+<%- include('_foot') %>

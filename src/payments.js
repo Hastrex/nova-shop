@@ -16,8 +16,11 @@ async function createCheckout({ order, items, baseUrl, lang }) {
     line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: lang === 'en' ? 'Shipping' : 'Piegāde' } } });
   }
   let discounts;
-  if (order.discount_cents > 0) {
-    const coupon = await stripe.coupons.create({ amount_off: order.discount_cents, currency, duration: 'once', name: order.promo_code || 'Discount', max_redemptions: 1 });
+  // Скидка по промокоду и оплата подарочным сертификатом уменьшают сумму к оплате картой
+  const off = (order.discount_cents || 0) + (order.gift_cents || 0);
+  if (off > 0) {
+    const name = [order.discount_cents > 0 && (order.promo_code || 'Discount'), order.gift_cents > 0 && (lang === 'en' ? `Gift card ${order.gift_card_code}` : `Dāvanu karte ${order.gift_card_code}`)].filter(Boolean).join(' + ');
+    const coupon = await stripe.coupons.create({ amount_off: off, currency, duration: 'once', name: name.slice(0, 40), max_redemptions: 1 });
     discounts = [{ coupon: coupon.id }];
   }
   return stripe.checkout.sessions.create({
@@ -33,4 +36,17 @@ async function createCheckout({ order, items, baseUrl, lang }) {
   });
 }
 
-module.exports = { stripe, createCheckout };
+// Покупка подарочного сертификата: одна позиция без доставки
+async function createGiftCheckout({ card, baseUrl, lang }) {
+  return stripe.checkout.sessions.create({
+    mode: 'payment',
+    locale: lang === 'en' ? 'en' : 'lv',
+    customer_email: card.buyer_email,
+    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: card.amount_cents, product_data: { name: lang === 'en' ? 'Topbaltic gift card' : 'Topbaltic dāvanu karte' } } }],
+    metadata: { gift_card_id: String(card.id) },
+    success_url: `${baseUrl}/gift-card/success?gc=${card.id}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${baseUrl}/gift-card?cancelled=1`,
+  });
+}
+
+module.exports = { stripe, createCheckout, createGiftCheckout };

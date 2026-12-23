@@ -252,6 +252,25 @@ addColumn('categories', 'name_en', 'TEXT');
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 addColumn('orders', 'promo_code', 'TEXT');
 addColumn('orders', 'discount_cents', 'INTEGER NOT NULL DEFAULT 0');
+// Подарочные сертификаты (многоцелевой ваучер: НДС не при продаже, а при оплате им заказа)
+db.exec(`
+CREATE TABLE IF NOT EXISTS gift_cards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE COLLATE NOCASE,              -- выдаётся после оплаты
+  amount_cents INTEGER NOT NULL,
+  balance_cents INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending',       -- pending | active | void
+  buyer_name TEXT, buyer_email TEXT NOT NULL,
+  recipient_name TEXT, recipient_email TEXT, message TEXT,
+  lang TEXT DEFAULT 'lv',
+  payment_ref TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  activated_at TEXT,
+  expires_at TEXT                               -- YYYY-MM-DD включительно
+);
+`);
+addColumn('orders', 'gift_card_code', 'TEXT');
+addColumn('orders', 'gift_cents', 'INTEGER NOT NULL DEFAULT 0'); // оплачено сертификатом (входит в total_cents)
 addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');   // +1 = выход со всех устройств
 addColumn('users', 'totp_secret', 'TEXT');                           // 2FA (код из приложения)
 addColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
