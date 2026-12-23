@@ -12,10 +12,12 @@
       <div class="cols2">
         <div class="field"><label>Слоган (LV)</label><input name="store_tagline" value="<%= s.store_tagline %>"></div>
         <div class="field"><label>Слоган (EN)</label><input name="store_tagline_en" value="<%= s.store_tagline_en || '' %>"></div>
+        <div class="field"><label>Слоган (RU)</label><input name="store_tagline_ru" value="<%= s.store_tagline_ru || '' %>"></div>
       </div>
       <div class="cols2">
         <div class="field"><label>Строка объявления (LV)</label><input name="announcement" value="<%= s.announcement %>"><div class="hint">Оставьте пустой, чтобы скрыть</div></div>
         <div class="field"><label>Строка объявления (EN)</label><input name="announcement_en" value="<%= s.announcement_en || '' %>"></div>
+        <div class="field"><label>Строка объявления (RU)</label><input name="announcement_ru" value="<%= s.announcement_ru || '' %>"></div>
       </div>
       <div class="field"><label>Версия политики (окно согласия)</label><input name="policy_version" value="<%= s.policy_version || '' %>"><div class="hint">Покупатель видит окно с политикой, пока не нажмёт «Принять». Измените значение (например, на сегодняшнюю дату) после правки документов — окно снова покажется всем.</div></div>
     </div>
@@ -43,8 +45,10 @@
       <h3>Google</h3>
       <div class="field"><label>SEO-заголовок главной (LV)</label><input name="seo_title" maxlength="70" value="<%= s.seo_title || '' %>"><div class="hint">Синяя строка в выдаче Google. До ~60 символов. Пусто — «название — слоган».</div></div>
       <div class="field"><label>SEO-заголовок главной (EN)</label><input name="seo_title_en" maxlength="70" value="<%= s.seo_title_en || '' %>"></div>
+      <div class="field"><label>SEO-заголовок главной (RU)</label><input name="seo_title_ru" maxlength="70" value="<%= s.seo_title_ru || '' %>"></div>
       <div class="field"><label>SEO-описание главной (LV)</label><textarea name="seo_description" rows="2" maxlength="300"><%= s.seo_description || '' %></textarea><div class="hint">Текст под заголовком в выдаче. 120–160 символов. Пусто — слоган.</div></div>
       <div class="field"><label>SEO-описание главной (EN)</label><textarea name="seo_description_en" rows="2" maxlength="300"><%= s.seo_description_en || '' %></textarea></div>
+      <div class="field"><label>SEO-описание главной (RU)</label><textarea name="seo_description_ru" rows="2" maxlength="300"><%= s.seo_description_ru || '' %></textarea></div>
       <div class="field"><label>Код подтверждения Search Console</label><input name="google_verification" value="<%= s.google_verification || '' %>" placeholder="abc123..."><div class="hint">В Search Console выберите «Тег HTML» и вставьте сюда только значение content="…".</div></div>
       <div class="hint">Фид товаров для Google Merchant Center: <code><%= (typeof baseUrl !== 'undefined' && baseUrl) || '' %>/feed/google.xml</code> (английский: <code>/feed/google.xml?lang=en</code>). Карта сайта: <code>/sitemap.xml</code>.</div>
     </div>
@@ -81,6 +85,7 @@
       <div class="hint" style="margin-bottom:10px">Сайт работает, но оформить заказ нельзя, сверху видно сообщение. Удобно на время отпуска или проблем у поставщика.</div>
       <div class="field"><label>Сообщение (LV)</label><input name="pause_message" value="<%= s.pause_message %>"></div>
       <div class="field"><label>Сообщение (EN)</label><input name="pause_message_en" value="<%= s.pause_message_en %>"></div>
+      <div class="field"><label>Сообщение (RU)</label><input name="pause_message_ru" value="<%= s.pause_message_ru || '' %>"></div>
       <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
     </div>
   </div>

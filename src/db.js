@@ -249,6 +249,9 @@ function fillPrintfulGpsr() {
 }
 fillPrintfulGpsr();
 addColumn('categories', 'name_en', 'TEXT');
+addColumn('categories', 'name_ru', 'TEXT');
+addColumn('products', 'title_ru', 'TEXT');       // русская витрина; пусто — латышское название
+addColumn('products', 'description_ru', 'TEXT');
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 addColumn('orders', 'promo_code', 'TEXT');
 addColumn('orders', 'discount_cents', 'INTEGER NOT NULL DEFAULT 0');
@@ -330,6 +333,12 @@ const DEFAULT_SETTINGS = {
   shop_paused: '0',
   pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',
   pause_message_en: 'The shop is closed for a short while. We will be taking orders again soon.',
+  // Русская версия витрины
+  store_tagline_ru: 'Вещи с латышскими мотивами, сделанные под заказ',
+  announcement_ru: 'Бесплатная доставка от 49 € · Возврат 14 дней',
+  pause_message_ru: 'Магазин ненадолго закрыт. Скоро снова будем принимать заказы.',
+  seo_title_ru: 'Topbaltic — одежда, кружки и подарки с латышскими знаками',
+  seo_description_ru: 'Собственные дизайны с латышскими знаками и словами: футболки, худи, шапки, кружки, постеры и подарочные сертификаты. Изготовим под заказ, доставка по Латвии и ЕС.',
 };
 
 const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?');

@@ -134,11 +134,13 @@ router.post('/products/:id/save', (req, res) => {
   if (id) {
     const slug = uniqueSlug(db, 'products', b.slug || title, id);
     db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, composition=?, composition_en=?, safety_info=?, safety_info_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
+    db.prepare('UPDATE products SET title_ru = ?, description_ru = ? WHERE id = ?').run(String(b.title_ru || '').trim() || null, String(b.description_ru || '').trim() || null, id);
     refreshParent(vals[14]); if (oldParent !== vals[14]) refreshParent(oldParent);
     return back(res, `/admin/products/${id}`);
   }
   const slug = uniqueSlug(db, 'products', title);
   const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, composition, composition_en, safety_info, safety_info_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
+  db.prepare('UPDATE products SET title_ru = ?, description_ru = ? WHERE id = ?').run(String(b.title_ru || '').trim() || null, String(b.description_ru || '').trim() || null, nid);
   refreshParent(vals[14]);
   back(res, `/admin/products/${nid}`);
 });
@@ -208,13 +210,13 @@ router.get('/categories', (req, res) => {
 router.post('/categories', (req, res) => {
   const name = String(req.body.name || '').trim();
   if (!name) return back(res, '/admin/categories', 'Введите название');
-  db.prepare('INSERT INTO categories(name, name_en, slug, sort) VALUES(?, ?, ?, ?)').run(name, String(req.body.name_en || '').trim() || null, uniqueSlug(db, 'categories', name), parseInt(req.body.sort, 10) || 0);
+  db.prepare('INSERT INTO categories(name, name_en, name_ru, slug, sort) VALUES(?, ?, ?, ?, ?)').run(name, String(req.body.name_en || '').trim() || null, String(req.body.name_ru || '').trim() || null, uniqueSlug(db, 'categories', name), parseInt(req.body.sort, 10) || 0);
   back(res, '/admin/categories');
 });
 router.post('/categories/:id/update', (req, res) => {
   const name = String(req.body.name || '').trim();
   if (!name) return back(res, '/admin/categories', 'Введите название');
-  db.prepare('UPDATE categories SET name = ?, name_en = ?, sort = ? WHERE id = ?').run(name, String(req.body.name_en || '').trim() || null, parseInt(req.body.sort, 10) || 0, req.params.id);
+  db.prepare('UPDATE categories SET name = ?, name_en = ?, name_ru = ?, sort = ? WHERE id = ?').run(name, String(req.body.name_en || '').trim() || null, String(req.body.name_ru || '').trim() || null, parseInt(req.body.sort, 10) || 0, req.params.id);
   back(res, '/admin/categories');
 });
 router.post('/categories/:id/delete', (req, res) => {
@@ -590,7 +592,8 @@ router.post('/subscribers/:id/delete', (req, res) => {
 /* ---------- Настройки ---------- */
 const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
   'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification',
-  'seo_title', 'seo_title_en', 'seo_description', 'seo_description_en'];
+  'seo_title', 'seo_title_en', 'seo_description', 'seo_description_en',
+  'store_tagline_ru', 'announcement_ru', 'pause_message_ru', 'seo_title_ru', 'seo_description_ru'];
 /* ---------- Партнёрские товары (ABOUT YOU и др.) ---------- */
 const aff = require('../src/affiliate');
 router.get('/affiliate', (req, res) => {

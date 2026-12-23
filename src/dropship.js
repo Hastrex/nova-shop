@@ -89,7 +89,7 @@ async function notifyCustomer(orderId) {
   if (!order) return;
   const s = settings();
   const base = process.env.BASE_URL || '';
-  const lang = order.lang === 'en' ? 'en' : 'lv';
+  const lang = ['en', 'ru'].includes(order.lang) ? order.lang : 'lv';
   const t = i18n.translator(lang);
   const st = i18n.STATUS[lang][order.status] || order.status;
   let text = `${t('Labdien')}, ${order.name}!\n\n${t('Pasūtījuma statuss')} ${order.number}: ${st}.\n${t('Summa')}: ${money(order.total_cents, order.currency, lang === 'en' ? 'en-IE' : s.locale)}`;

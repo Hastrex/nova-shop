@@ -1,32 +1,33 @@
 <%
 const EN = lang === 'en';
+const L = (lv, en, ru) => (lang === 'ru' ? ru : lang === 'en' ? en : lv);
 const Z = [
-  { k: 'auseklis', n: 'Auseklis', lv: 'Rīta zvaigzne, kas paziņo par saules lēktu. Gaismas uzvara pār tumsu un viena no spēcīgākajām aizsargzīmēm: to izšuva cimdos, jostās un rakstīja uz šūpuļiem.', en: 'The morning star that announces sunrise. Light overcoming darkness and one of the strongest protective signs: it was knitted into mittens, woven into belts and carved on cradles.',
-    p: [['izsuta-cepure-auseklis', 'Izšūta cepure Auseklis', 'Auseklis beanie'], ['beisbola-cepure-auseklis', 'Beisbola cepure Auseklis', 'Auseklis cap'], ['hudijs-auseklis', 'Hūdijs Auseklis', 'Auseklis hoodie'], ['women-s-racerback-cropped-tank', 'Auseklis topiņš', 'Auseklis tank top']] },
-  { k: 'jumis', n: 'Jumis', lv: 'Divas vārpas uz viena stiebra. Auglības, ražas un pārticības zīme, ko liek virs durvīm un jumta korē, lai mājā netrūktu maizes.', en: 'Two ears of grain on one stalk. A sign of fertility, harvest and plenty, placed above doors and on roof ridges so the home never lacks bread.' },
-  { k: 'saule', n: 'Saule', lv: 'Saule latviešu tradīcijā ir dzīvības devēja un mūžīgās kustības simbols. Zīme nes siltumu, veselību un prieku.', en: 'In Latvian tradition the sun is the giver of life and a symbol of eternal motion. The sign brings warmth, health and joy.' },
-  { k: 'mara', n: 'Māra', lv: 'Zemes, ūdens un sadzīves sargātāja. Viļņotā Māras zīme sargā māju, saimniecību un visu, kas dzimst un aug.', en: 'Guardian of the earth, water and household. The wave-like sign of Māra protects the home, the farm and everything that is born and grows.' },
-  { k: 'dievs', n: 'Dievs', lv: 'Zīme kā jumts vai debess velve. Augstākā spēka, gudrības un kārtības simbols, kas sargā no augšas.', en: 'A sign shaped like a roof or the vault of heaven. The symbol of the highest power, wisdom and order, protecting from above.' },
-  { k: 'laima', n: 'Laima', lv: 'Laimas slotiņa ir likteņa un veiksmes zīme. Laima nolemj cilvēka mūžu, un viņas zīme aizslauka nelaimi.', en: 'Laima\'s broom is the sign of fate and good fortune. Laima decides the course of a life, and her sign sweeps misfortune away.' },
-  { k: 'meness', n: 'Mēness', lv: 'Mēness ir karotājs un nakts sargs. Zīme dod spēku, drosmi un aizsardzību ceļā.', en: 'The moon is a warrior and the guardian of the night. The sign gives strength, courage and protection on the road.' },
-  { k: 'zalktis', n: 'Zalktis', lv: 'Zalktis bija mājas gars un gudrības nesējs. Viļņotā līnija ir veiksmes, bagātības un mājas svētības zīme.', en: 'The grass snake was a household spirit and a bearer of wisdom. The wavy line is a sign of good luck, wealth and a blessed home.' },
+  { k: 'auseklis', n: 'Auseklis', lv: 'Rīta zvaigzne, kas paziņo par saules lēktu. Gaismas uzvara pār tumsu un viena no spēcīgākajām aizsargzīmēm: to izšuva cimdos, jostās un rakstīja uz šūpuļiem.', ru: 'Утренняя звезда, возвещающая восход солнца. Победа света над тьмой и один из сильнейших оберегов: его вывязывали на варежках, ткали на поясах и вырезали на колыбелях.', en: 'The morning star that announces sunrise. Light overcoming darkness and one of the strongest protective signs: it was knitted into mittens, woven into belts and carved on cradles.',
+    p: [['izsuta-cepure-auseklis', 'Izšūta cepure Auseklis', 'Auseklis beanie', 'Шапка Аусеклис'], ['beisbola-cepure-auseklis', 'Beisbola cepure Auseklis', 'Auseklis cap', 'Бейсболка Аусеклис'], ['hudijs-auseklis', 'Hūdijs Auseklis', 'Auseklis hoodie', 'Худи Аусеклис'], ['women-s-racerback-cropped-tank', 'Auseklis topiņš', 'Auseklis tank top', 'Топ Аусеклис']] },
+  { k: 'jumis', n: 'Jumis', lv: 'Divas vārpas uz viena stiebra. Auglības, ražas un pārticības zīme, ko liek virs durvīm un jumta korē, lai mājā netrūktu maizes.', ru: 'Два колоса на одном стебле. Знак плодородия, урожая и достатка; его помещали над дверью и на коньке крыши, чтобы в доме всегда был хлеб.', en: 'Two ears of grain on one stalk. A sign of fertility, harvest and plenty, placed above doors and on roof ridges so the home never lacks bread.' },
+  { k: 'saule', n: 'Saule', lv: 'Saule latviešu tradīcijā ir dzīvības devēja un mūžīgās kustības simbols. Zīme nes siltumu, veselību un prieku.', ru: 'Солнце в латышской традиции — дарительница жизни и символ вечного движения. Знак несёт тепло, здоровье и радость.', en: 'In Latvian tradition the sun is the giver of life and a symbol of eternal motion. The sign brings warmth, health and joy.' },
+  { k: 'mara', n: 'Māra', lv: 'Zemes, ūdens un sadzīves sargātāja. Viļņotā Māras zīme sargā māju, saimniecību un visu, kas dzimst un aug.', ru: 'Хранительница земли, воды и домашнего хозяйства. Волнистый знак Мары оберегает дом, хозяйство и всё, что рождается и растёт.', en: 'Guardian of the earth, water and household. The wave-like sign of Māra protects the home, the farm and everything that is born and grows.' },
+  { k: 'dievs', n: 'Dievs', lv: 'Zīme kā jumts vai debess velve. Augstākā spēka, gudrības un kārtības simbols, kas sargā no augšas.', ru: 'Знак в форме крыши или небесного свода. Символ высшей силы, мудрости и порядка, который защищает сверху.', en: 'A sign shaped like a roof or the vault of heaven. The symbol of the highest power, wisdom and order, protecting from above.' },
+  { k: 'laima', n: 'Laima', lv: 'Laimas slotiņa ir likteņa un veiksmes zīme. Laima nolemj cilvēka mūžu, un viņas zīme aizslauka nelaimi.', ru: 'Метёлочка Лаймы — знак судьбы и удачи. Лайма определяет жизненный путь человека, а её знак выметает несчастья.', en: 'Laima\'s broom is the sign of fate and good fortune. Laima decides the course of a life, and her sign sweeps misfortune away.' },
+  { k: 'meness', n: 'Mēness', lv: 'Mēness ir karotājs un nakts sargs. Zīme dod spēku, drosmi un aizsardzību ceļā.', ru: 'Месяц — воин и ночной страж. Знак даёт силу, смелость и защиту в дороге.', en: 'The moon is a warrior and the guardian of the night. The sign gives strength, courage and protection on the road.' },
+  { k: 'zalktis', n: 'Zalktis', lv: 'Zalktis bija mājas gars un gudrības nesējs. Viļņotā līnija ir veiksmes, bagātības un mājas svētības zīme.', ru: 'Уж был духом дома и носителем мудрости. Волнистая линия — знак удачи, богатства и благословения дома.', en: 'The grass snake was a household spirit and a bearer of wisdom. The wavy line is a sign of good luck, wealth and a blessed home.' },
 ];
 %>
-<p><%= EN ? 'Latvian folk signs (latvju zīmes) are ancient symbols found in weaving, knitting, jewellery and wood carving. Each has its own meaning and was used to protect the home and bring good fortune. Here are the best-known ones and the products that carry them.' : 'Latvju zīmes ir senie simboli, kas atrodami audumos, cimdu rakstos, rotās un kokgriezumos. Katrai zīmei ir sava nozīme, un tās lietoja, lai sargātu māju un piesaistītu veiksmi. Šeit ir zināmākās zīmes un preces, kurās tās atradīsiet.' %></p>
+<p><%= lang === 'ru' ? 'Латышские знаки (latvju zīmes) — древние символы, которые встречаются в тканях, узорах варежек, украшениях и резьбе по дереву. У каждого знака своё значение; их использовали, чтобы оберегать дом и привлекать удачу. Здесь собраны самые известные знаки и товары, на которых они есть.' : EN ? 'Latvian folk signs (latvju zīmes) are ancient symbols found in weaving, knitting, jewellery and wood carving. Each has its own meaning and was used to protect the home and bring good fortune. Here are the best-known ones and the products that carry them.' : 'Latvju zīmes ir senie simboli, kas atrodami audumos, cimdu rakstos, rotās un kokgriezumos. Katrai zīmei ir sava nozīme, un tās lietoja, lai sargātu māju un piesaistītu veiksmi. Šeit ir zināmākās zīmes un preces, kurās tās atradīsiet.' %></p>
 <div class="zimes">
 <% Z.forEach((z) => { %>
   <section class="zime" id="<%= z.k %>">
     <img src="/img/zimes/<%= z.k %>.svg" alt="<%= z.n %>" width="72" height="72" loading="lazy">
     <div>
       <h2><%= z.n %></h2>
-      <p><%= EN ? z.en : z.lv %></p>
-      <% if (z.p) { %><p class="zime-links"><%= EN ? 'Products:' : 'Preces:' %> <% z.p.forEach((p, i) => { %><a href="/product/<%= p[0] %>"><%= EN ? p[2] : p[1] %></a><%= i < z.p.length - 1 ? ', ' : '' %><% }) %></p><% } %>
+      <p><%= L(z.lv, z.en, z.ru) %></p>
+      <% if (z.p) { %><p class="zime-links"><%= L('Preces:', 'Products:', 'Товары:') %> <% z.p.forEach((p, i) => { %><a href="/product/<%= p[0] %>"><%= L(p[1], p[2], p[3]) %></a><%= i < z.p.length - 1 ? ', ' : '' %><% }) %></p><% } %>
     </div>
   </section>
 <% }) %>
 </div>
-<h2><%= EN ? 'All signs together' : 'Visas zīmes kopā' %></h2>
-<p><%= EN ? 'Auseklis, Jumis, Māra and Saule appear together in our Latvian signs collection:' : 'Auseklis, Jumis, Māra un Saule kopā ir mūsu kolekcijā «Latvju zīmes»:' %>
-  <a href="/product/t-krekls-latvju-zimes"><%= EN ? 'T-shirt' : 'T-krekls' %></a>,
-  <a href="/product/plakats-latvju-zimes-30-40"><%= EN ? 'poster' : 'plakāts' %></a>,
-  <a href="/product/cepure-ar-bumbuli-latvju-zimes"><%= EN ? 'pom-pom beanie' : 'cepure ar bumbuli' %></a>.</p>
+<h2><%= L('Visas zīmes kopā', 'All signs together', 'Все знаки вместе') %></h2>
+<p><%= L('Auseklis, Jumis, Māra un Saule kopā ir mūsu kolekcijā «Latvju zīmes»:', 'Auseklis, Jumis, Māra and Saule appear together in our Latvian signs collection:', 'Аусеклис, Юмис, Мара и Сауле вместе — в нашей коллекции «Latvju zīmes»:') %>
+  <a href="/product/t-krekls-latvju-zimes"><%= L('T-krekls', 'T-shirt', 'футболка') %></a>,
+  <a href="/product/plakats-latvju-zimes-30-40"><%= L('plakāts', 'poster', 'постер') %></a>,
+  <a href="/product/cepure-ar-bumbuli-latvju-zimes"><%= L('cepure ar bumbuli', 'pom-pom beanie', 'шапка с помпоном') %></a>.</p>
