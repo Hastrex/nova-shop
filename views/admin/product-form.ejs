@@ -2,6 +2,18 @@
 <% const money = (c) => c ? (c / 100).toFixed(2) : ''; %>
 <div class="top"><div><h1><%= p.id ? 'Редактирование' : 'Новый товар' %></h1><div class="sub"><%= p.id ? p.title : 'Заполните карточку товара' %></div></div>
   <div class="inline"><% if (p.id) { %><a href="/product/<%= p.slug %>" target="_blank" class="btn ghost">↗ На сайте</a><% } %><a href="/admin/products" class="btn ghost">← К списку</a></div></div>
+<% if (typeof share !== 'undefined' && share) { %>
+<div class="card share-card" style="margin-bottom:16px">
+  <h3>Поделиться в соцсетях <span class="muted" style="font-weight:600;font-size:13px">ссылки с меткой utm — переходы видно в «Статистике»</span></h3>
+  <div class="inline" style="flex-wrap:wrap;gap:8px">
+    <% share.links.forEach(([name, href]) => { %><a class="btn ghost sm" href="<%= href %>" target="_blank" rel="noopener"><%= name %></a><% }) %>
+  </div>
+  <div class="inline" style="flex-wrap:wrap;gap:8px;margin-top:10px">
+    <span class="muted" style="font-size:13px">Instagram и др. — скопировать ссылку:</span>
+    <% share.copy.forEach(([lang, href]) => { %><button type="button" class="btn ghost sm" data-copy="<%= href %>">⧉ <%= lang %></button><% }) %>
+  </div>
+</div>
+<% } %>
 <form method="post" action="/admin/products/<%= p.id || 'new' %>/save" class="edit">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <div style="display:grid;gap:16px">
