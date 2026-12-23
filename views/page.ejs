@@ -43,7 +43,7 @@
       <ul>
         <li>Любой товар из <a href="/catalog">каталога</a> в нужном количестве, с доставкой на один адрес или каждому получателю отдельно.</li>
         <li>Индивидуальную цену при заказе от 10 штук.</li>
-        <li>Счёт на вашу компанию с латвийским НДС.</li>
+        <li><%= s.vat_enabled === '1' ? 'Счёт на вашу компанию с латвийским НДС.' : 'Счёт на вашу компанию (продавец не плательщик НДС).' %></li>
         <li>Сезонные дизайны ко Дню святого Валентина, Лиго (Янов день) и 18 ноября.</li>
       </ul>
       <h2>Сроки</h2>
@@ -94,7 +94,7 @@
       <ul>
         <li>Any product from the <a href="/catalog">catalogue</a> in the quantity you need, shipped to one address or directly to each recipient.</li>
         <li>An individual price for orders from 10 items.</li>
-        <li>An invoice for your company with Latvian VAT.</li>
+        <li><%= s.vat_enabled === '1' ? 'An invoice for your company with Latvian VAT.' : 'An invoice for your company (the seller is not VAT registered).' %></li>
         <li>Seasonal designs for Valentine’s Day, Jāņi (Midsummer) and 18 November.</li>
       </ul>
       <h2>Timing</h2>
@@ -145,7 +145,7 @@
       <ul>
         <li>Jebkuru preci no <a href="/catalog">kataloga</a> vajadzīgajā daudzumā, ar piegādi uz vienu adresi vai katram saņēmējam atsevišķi.</li>
         <li>Individuālu cenu, pasūtot no 10 precēm.</li>
-        <li>Rēķinu uzņēmumam ar PVN.</li>
+        <li><%= s.vat_enabled === '1' ? 'Rēķinu uzņēmumam ar PVN.' : 'Rēķinu uzņēmumam (pārdevējs nav PVN maksātājs).' %></li>
         <li>Sezonas dizainus Valentīndienai, Jāņiem un 18. novembrim.</li>
       </ul>
       <h2>Termiņi</h2>
