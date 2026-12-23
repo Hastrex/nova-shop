@@ -37,6 +37,8 @@
       <h2>Company details</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
+    <% } else if (slug === 'zimes') { %>
+      <%- include('partials/zimes') %>
     <% } else if (slug === 'business') { %>
       <p>Looking for a gift for partners, clients or your team that says “Latvia” without being a plastic souvenir? Our mugs, tote bags, posters and clothing carry our own designs based on Latvian signs and words: Auseklis, Labdien, amber and rye bread.</p>
       <h2>What we offer</h2>
@@ -86,6 +88,8 @@
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
+    <% } else if (slug === 'zimes') { %>
+      <%- include('partials/zimes') %>
     <% } else if (slug === 'business') { %>
       <p>Meklējat dāvanu partneriem, klientiem vai komandai, kas atgādina par Latviju, bet nav plastmasas suvenīrs? Mūsu krūzēm, auduma somām, plakātiem un apģērbam ir pašu zīmēti dizaini ar latviešu zīmēm un vārdiem: Auseklis, Labdien, dzintars un rupjmaize.</p>
       <h2>Ko piedāvājam</h2>
