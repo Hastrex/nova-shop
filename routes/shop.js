@@ -474,17 +474,26 @@ const handleUnsub = (req, res) => {
 router.get('/feed/google.xml', (req, res) => {
   const s = settings();
   const base = baseUrlOf(req);
-  const en = req.query.lang === 'en';
+  const lang = ['en', 'ru'].includes(req.query.lang) ? req.query.lang : 'lv';
+  const en = lang !== 'lv';
   const x = (v) => String(v ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
   const strip = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4900);
-  const rows = db.prepare(`SELECT p.*, par.slug AS pslug, par.title AS ptitle, par.title_en AS ptitle_en, par.description AS pdesc, par.description_en AS pdesc_en, COALESCE(NULLIF(p.image, ''), par.image) AS img, c.name AS cat
+  const rows = db.prepare(`SELECT p.*, par.slug AS pslug, par.title AS ptitle, par.title_en AS ptitle_en, par.title_ru AS ptitle_ru, par.description AS pdesc, par.description_en AS pdesc_en, par.description_ru AS pdesc_ru, COALESCE(NULLIF(p.image, ''), par.image) AS img, c.name AS cat
     FROM products p LEFT JOIN products par ON par.id = p.parent_id LEFT JOIN categories c ON c.id = COALESCE(p.category_id, par.category_id)
     WHERE p.active = 1 AND (p.parent_id IS NULL OR par.active = 1) AND NOT EXISTS (SELECT 1 FROM products v WHERE v.parent_id = p.id AND v.active = 1)`).all();
   const price = (c) => `${(c / 100).toFixed(2)} ${s.currency}`;
   const items = rows.map((p) => {
-    const title = (en && (p.title_en || p.ptitle_en)) || p.title;
-    const desc = strip((en && (p.description_en || p.pdesc_en)) || p.description || p.pdesc || title);
-    const link = `${base}/product/${p.pslug || p.slug}${p.parent_id ? `?v=${p.id}` : ''}${en ? `${p.parent_id ? '&' : '?'}lang=en` : ''}`;
+    const parts = String(p.title || '').split(' / ');
+    const variantPart = p.parent_id && parts.length > 1 ? parts.slice(1).join(' / ') : '';
+    const baseTitle = (lang !== 'lv' && (p.parent_id ? p[`ptitle_${lang}`] : p[`title_${lang}`])) || (p.parent_id ? p.ptitle : p.title) || p.title;
+    const title = variantPart ? `${baseTitle} / ${variantPart}` : baseTitle;
+    // Наши описания живут в основной карточке; у вариантов — общий текст Printful
+    const desc = strip((lang !== 'lv' && (p[`pdesc_${lang}`] || p[`description_${lang}`])) || p.pdesc || p.description || title);
+    const vp = variantPart.split(' / ');
+    const sizeRe = /^(\d?X{0,3}S|S|M|L|\d?X{1,3}L|One size|\d+(\.\d+)?\s*(oz|cm|″.*|in)|\d+″?×\d+″?( cm)?)$/i;
+    const size = vp.length && sizeRe.test(vp[vp.length - 1]) ? vp[vp.length - 1] : '';
+    const color = vp.length > (size ? 1 : 0) ? vp[0] : '';
+    const link = `${base}/product/${p.pslug || p.slug}${p.parent_id ? `?v=${p.id}` : ''}${en ? `${p.parent_id ? '&' : '?'}lang=${lang}` : ''}`;
     applyPriorPrice(p);
     return `<item>
 <g:id>${p.id}</g:id>${p.parent_id ? `<g:item_group_id>${p.parent_id}</g:item_group_id>` : ''}
@@ -495,12 +504,12 @@ ${p.img && /^https?:/.test(p.img) ? `<g:image_link>${x(p.img)}</g:image_link>` :
 <g:availability>${p.stock > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
 ${p.compare_at_cents ? `<g:price>${price(p.compare_at_cents)}</g:price><g:sale_price>${price(p.price_cents)}</g:sale_price>` : `<g:price>${price(p.price_cents)}</g:price>`}
 <g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:brand>${x(s.store_name)}</g:brand>
-${p.cat ? `<g:product_type>${x(p.cat)}</g:product_type>` : ''}
+${p.cat ? `<g:product_type>${x(p.cat)}</g:product_type>` : ''}${color ? `<g:color>${x(color)}</g:color>` : ''}${size ? `<g:size>${x(size)}</g:size>` : ''}
 </item>`;
   });
   res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>
-<title>${x(s.store_name)}</title><link>${x(base)}</link><description>${x(s.store_tagline || s.store_name)}</description>
+<title>${x(s.store_name)}</title><link>${x(base)}</link><description>${x(res.locals.ts ? res.locals.ts('store_tagline') : s.store_tagline || s.store_name)}</description>
 ${items.join('\n')}
 </channel></rss>`);
 });
