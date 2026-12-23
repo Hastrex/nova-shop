@@ -101,6 +101,7 @@ const COLORS_LV = {
   'green': 'Zaļš', 'forest green': 'Tumši zaļš', 'military green': 'Haki', 'olive': 'Olīvu', 'khaki': 'Haki',
   'yellow': 'Dzeltens', 'gold': 'Zeltains', 'orange': 'Oranžs', 'pink': 'Rozā', 'light pink': 'Gaiši rozā', 'purple': 'Violets',
   'brown': 'Brūns', 'beige': 'Bēšs', 'sand': 'Smilšu', 'cream': 'Krēmkrāsas', 'natural': 'Naturāls', 'oatmeal': 'Auzu', 'off white': 'Pienbalts',
+  'dark green': 'Tumši zaļš', 'spruce': 'Tumši zaļš', 'solid white blend': 'Balts', 'oyster': 'Naturāls', 'one size': 'Viens izmērs',
 };
 function colorLabel(label, lang) {
   if (lang !== 'lv' || !label) return label;
