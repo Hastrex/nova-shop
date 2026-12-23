@@ -446,7 +446,7 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
 const baseUrlOf = (req) => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 router.get('/robots.txt', (req, res) => res.type('text/plain')
-  .send(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /cart\n\nSitemap: ${baseUrlOf(req)}/sitemap.xml\n`));
+  .send(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /cart\nDisallow: /order\n\nSitemap: ${baseUrlOf(req)}/sitemap.xml\n`));
 
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
@@ -509,10 +509,30 @@ router.get('/unsubscribe', handleUnsub);
 
 /* ---------- Подписка на новости ---------- */
 router.get('/subscribe/confirm', (req, res) => {
-  const ok = require('../src/newsletter').confirm(String(req.query.e || '').trim().toLowerCase(), req.query.t);
-  res.status(ok ? 200 : 400).render('error', ok
-    ? { mark: req.t('Paldies.'), title: req.t('Pierakstīšanās apstiprināta'), message: req.t('Tagad jūs saņemsiet mūsu jaunumus. Atrakstīties varat jebkurā laikā.') }
-    : { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, pierakstieties vēlreiz.') });
+  const email = String(req.query.e || '').trim().toLowerCase();
+  const ok = require('../src/newsletter').confirm(email, req.query.t);
+  if (!ok) return res.status(400).render('error', { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, pierakstieties vēlreiz.') });
+  let w = null;
+  try { w = require('../src/marketing').issueWelcome(email); } catch (e) { console.error('Код за подписку:', e.message); }
+  const message = req.t('Tagad jūs saņemsiet mūsu jaunumus. Atrakstīties varat jebkurā laikā.')
+    + (w ? ` ${req.t('Jūsu atlaide pirmajam pasūtījumam')}: −${w.percent}%, ${req.t('promokods')} ${w.code} (${req.t('derīgs līdz')} ${w.until}). ${req.t('Mēs to nosūtījām arī uz jūsu e-pastu.')}` : '');
+  res.render('error', { mark: req.t('Paldies.'), title: req.t('Pierakstīšanās apstiprināta'), message });
+});
+
+// Ссылка из письма-напоминания: новая сессия Stripe для того же неоплаченного заказа
+router.get('/order/:number/pay', async (req, res, next) => {
+  try {
+    const number = String(req.params.number || '');
+    const mk = require('../src/marketing');
+    const order = db.prepare('SELECT * FROM orders WHERE number = ?').get(number);
+    if (!order || !mk.checkPayToken(number, req.query.t)) return res.status(404).render('error', { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, pierakstieties vēlreiz.') });
+    res.cookie('last_order', number, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
+    if (order.status !== 'pending') return res.redirect(303, `/checkout/success?order=${encodeURIComponent(number)}`);
+    if (!stripe || order.payment_method !== 'stripe' || settings().shop_paused === '1') return res.redirect(303, '/cart');
+    const items = db.prepare('SELECT title, image, qty, price_cents FROM order_items WHERE order_id = ?').all(order.id);
+    const session = await createCheckout({ order, items, baseUrl: baseUrlOf(req), lang: ['en', 'ru'].includes(order.lang) ? order.lang : 'lv' });
+    res.redirect(303, session.url);
+  } catch (e) { next(e); }
 });
 
 const subLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
