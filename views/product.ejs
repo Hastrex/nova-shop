@@ -43,6 +43,15 @@
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'return' }) %></span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= stripeOn ? t('Droša apmaksa') : t('Apmaksa') %></b><span><%= stripeOn ? t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') : t('Pēc pasūtījuma sazināsimies ar jums par apmaksu.') %></span></div></div>
       </div>
+      <% const shareUrl = (src) => `${baseUrl}/product/${p.slug}?${lang !== 'lv' ? `lang=${lang}&` : ''}utm_source=${src}&utm_medium=share`, enc = encodeURIComponent, shareTitle = tf(p, 'title'), shareImg = p.image ? (/^https?:/.test(p.image) ? p.image : baseUrl + p.image) : ''; %>
+      <div class="share-row">
+        <span><%= t('Dalīties') %></span>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=<%= enc(shareUrl('facebook')) %>" target="_blank" rel="noopener" aria-label="Facebook"><%- include('partials/social-icon', { name: 'facebook' }) %></a>
+        <a href="https://wa.me/?text=<%= enc(shareTitle + ' ' + shareUrl('whatsapp')) %>" target="_blank" rel="noopener" aria-label="WhatsApp"><%- include('partials/social-icon', { name: 'whatsapp' }) %></a>
+        <a href="https://t.me/share/url?url=<%= enc(shareUrl('telegram')) %>&text=<%= enc(shareTitle) %>" target="_blank" rel="noopener" aria-label="Telegram"><%- include('partials/social-icon', { name: 'telegram' }) %></a>
+        <a href="https://pinterest.com/pin/create/button/?url=<%= enc(shareUrl('pinterest')) %>&media=<%= enc(shareImg) %>&description=<%= enc(shareTitle) %>" target="_blank" rel="noopener" aria-label="Pinterest"><%- include('partials/social-icon', { name: 'pinterest' }) %></a>
+        <button type="button" data-copy="<%= shareUrl('link') %>" data-copied="<%= t('Saite nokopēta') %>" aria-label="<%= t('Kopēt saiti') %>" title="<%= t('Kopēt saiti') %>"><%- include('partials/social-icon', { name: 'link' }) %></button>
+      </div>
       <% const comp = tf(p, 'composition'), safety = tf(p, 'safety_info'); %>
       <% if (comp || safety || p.sup_id) { %>
       <details class="panel product-safety"<%= comp ? ' open' : '' %>>

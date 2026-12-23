@@ -268,11 +268,16 @@
   renderCheckout().catch(() => {});
 })();
 
-// Admin: copy-to-clipboard buttons
+// Copy-to-clipboard buttons (admin share card, product page share row)
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-copy]');
   if (!b || !navigator.clipboard) return;
   navigator.clipboard.writeText(b.dataset.copy).then(() => {
+    if (b.dataset.copied) {
+      b.classList.add('copied'); b.setAttribute('title', b.dataset.copied);
+      setTimeout(() => { b.classList.remove('copied'); b.setAttribute('title', b.getAttribute('aria-label') || ''); }, 1800);
+      return;
+    }
     const old = b.textContent; b.textContent = '✓ ' + old.replace(/^\S+\s/, ''); setTimeout(() => { b.textContent = old; }, 1500);
   });
 });

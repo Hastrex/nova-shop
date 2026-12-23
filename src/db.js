@@ -323,6 +323,7 @@ const DEFAULT_SETTINGS = {
   processing_days: '1–3',
   delivery_days: '5–12',
   google_verification: '',
+  social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
   seo_title: 'Topbaltic — hūdiji, džemperi un cepures ar izšuvumu un apdruku',
   seo_title_en: 'Topbaltic — embroidered and printed hoodies, sweatshirts and beanies',
