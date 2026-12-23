@@ -138,7 +138,13 @@ router.get('/product/:slug', (req, res, next) => {
   const reviews = db.prepare("SELECT name, rating, body, reply, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
   const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
   const jsonLd = productJsonLd(res.locals, p, { gallery, variants, reviews, avg });
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || ''),
+  // Ссылка из письма «оставьте отзыв»: подписанный номер заказа заполняет форму
+  let reviewPrefill = null;
+  if (req.query.ro && require('../src/marketing').checkReviewToken(String(req.query.ro), req.query.rt)) {
+    const o = db.prepare('SELECT number, email, name FROM orders WHERE number = ?').get(String(req.query.ro));
+    if (o) reviewPrefill = { order_number: o.number, email: o.email, name: String(o.name || '').split(/\s+/)[0] };
+  }
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill,
     jsonLd, ogType: 'product', ogImage: gallery[0] });
 });
 

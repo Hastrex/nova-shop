@@ -8,6 +8,10 @@
  * Брошенная корзина: заказ оформлен (есть e-mail), но не оплачен картой. Через 3 часа
  * покупателю уходит одно письмо со ссылкой «оплатить» (новая сессия Stripe для того же
  * заказа). Письмо одно на заказ и только если этот покупатель с тех пор ничего не оплатил.
+ *
+ * Просьба об отзыве: через N дней после отправки заказа (настройка review_request_days,
+ * по умолчанию 14 — это примерно 10 дней после доставки) покупателю уходит одно письмо
+ * со ссылками на товары. Ссылка подписана и сама заполняет номер заказа и e-mail в форме отзыва.
  */
 const crypto = require('crypto');
 const { db, settings, setSetting } = require('./db');
@@ -136,6 +140,77 @@ async function sendReminder(order) {
   await sendMail({ to: order.email, subject: `${s.store_name}: ${t('jūsu pasūtījums gaida apmaksu')}`, text });
 }
 
+/* ---------- Просьба об отзыве ---------- */
+
+const reviewToken = (number) => crypto.createHmac('sha256', secret()).update(`review:${number}`).digest('hex').slice(0, 24);
+const checkReviewToken = (number, t) => {
+  const a = Buffer.from(reviewToken(number)); const b = Buffer.from(String(t || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+const reviewUrl = (order, slug) => `${base()}/product/${encodeURIComponent(slug)}?ro=${encodeURIComponent(order.number)}&rt=${reviewToken(order.number)}&lang=${langOf(order.lang)}#reviews`;
+
+function reviewDays() {
+  const n = parseInt(settings().review_request_days, 10);
+  return Number.isFinite(n) && n >= 3 && n <= 60 ? n : 14;
+}
+
+// Товары заказа (родительские карточки), о которых покупатель ещё не написал отзыв
+function reviewableProducts(order) {
+  return db.prepare(`SELECT DISTINCT COALESCE(par.id, p.id) AS id, COALESCE(par.slug, p.slug) AS slug,
+      COALESCE(par.title, p.title) AS title, COALESCE(par.title_en, p.title_en) AS title_en, COALESCE(par.title_ru, p.title_ru) AS title_ru
+    FROM order_items oi JOIN products p ON p.id = oi.product_id
+    LEFT JOIN products par ON par.id = p.parent_id
+    WHERE oi.order_id = ? AND COALESCE(par.active, p.active) = 1
+      AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.order_id = oi.order_id AND r.product_id = COALESCE(par.id, p.id))
+    ORDER BY oi.id`).all(order.id);
+}
+
+function dueReviewRequests() {
+  const d = reviewDays();
+  // Окно 30 дней: старые заказы (до включения функции) не трогаем
+  return db.prepare(`SELECT * FROM orders
+    WHERE status IN ('shipped', 'delivered') AND review_asked_at IS NULL AND shipped_at IS NOT NULL
+      AND shipped_at <= datetime('now', ?) AND shipped_at >= datetime('now', ?)
+    ORDER BY id`).all(`-${d} days`, `-${d + 30} days`);
+}
+
+async function sendReviewRequest(order, products) {
+  const s = settings();
+  const lang = langOf(order.lang);
+  const t = i18n.translator(lang);
+  const title = (p) => (lang === 'en' && p.title_en) || (lang === 'ru' && p.title_ru) || p.title;
+  const text = [
+    `${t('Labdien')}, ${order.name}!`,
+    '',
+    `${t('Ceram, ka jums patīk pasūtījums')} ${order.number}. ${t('Vai varat dalīties ar savām domām? Tas aizņem minūti un ļoti palīdz mazam veikalam.')}`,
+    '',
+    ...products.map((p) => `• ${title(p)}: ${reviewUrl(order, p.slug)}`),
+    '',
+    t('Ja kaut kas nav kārtībā, lūdzu, atbildiet uz šo e-pastu — mēs to atrisināsim.'),
+    t('Šis ir vienīgais šāds e-pasts par šo pasūtījumu.'),
+    '',
+    `${t('Ar cieņu')},`,
+    s.store_name,
+  ].join('\n');
+  await sendMail({ to: order.email, replyTo: s.support_email || undefined, subject: `${s.store_name}: ${t('kā jums patīk pirkums?')}`, text });
+}
+
+let reviewRunning = false;
+async function runReviewRequests() {
+  if (reviewRunning || settings().review_request_enabled !== '1' || !mailEnabled()) return 0;
+  reviewRunning = true;
+  let n = 0;
+  try {
+    for (const o of dueReviewRequests()) {
+      db.prepare("UPDATE orders SET review_asked_at = datetime('now') WHERE id = ? AND review_asked_at IS NULL").run(o.id);
+      const products = reviewableProducts(o);
+      if (!products.length || !o.email) continue;
+      try { await sendReviewRequest(o, products); n++; } catch (e) { console.error('Просьба об отзыве', o.number, e.message); }
+    }
+  } finally { reviewRunning = false; }
+  return n;
+}
+
 let running = false;
 async function runReminders() {
   if (running || settings().abandoned_enabled !== '1' || !mailEnabled()) return 0;
@@ -152,8 +227,13 @@ async function runReminders() {
 }
 
 function startReminders() {
-  setTimeout(() => runReminders().catch(() => {}), 60 * 1000).unref();
-  setInterval(() => runReminders().catch((e) => console.error('Напоминания:', e.message)), 30 * 60 * 1000).unref();
+  const tick = () => {
+    runReminders().catch((e) => console.error('Напоминания:', e.message));
+    runReviewRequests().catch((e) => console.error('Просьбы об отзыве:', e.message));
+  };
+  setTimeout(tick, 60 * 1000).unref();
+  setInterval(tick, 30 * 60 * 1000).unref();
 }
 
-module.exports = { welcomePercent, issueWelcome, checkPayToken, payUrl, runReminders, startReminders, dueReminders };
+module.exports = { welcomePercent, issueWelcome, checkPayToken, payUrl, runReminders, startReminders, dueReminders,
+  checkReviewToken, reviewUrl, dueReviewRequests, runReviewRequests };

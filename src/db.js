@@ -281,6 +281,13 @@ addColumn('subscribers', 'confirmed', 'INTEGER NOT NULL DEFAULT 1'); // стар
 addColumn('subscribers', 'confirmed_at', 'TEXT');
 addColumn('subscribers', 'welcome_code', 'TEXT'); // личный промокод за подписку
 addColumn('orders', 'reminded_at', 'TEXT'); // когда отправлено напоминание о неоплаченном заказе
+addColumn('orders', 'shipped_at', 'TEXT');      // когда заказ впервые получил статус «отправлен»/«доставлен»
+addColumn('orders', 'review_asked_at', 'TEXT'); // когда отправлена просьба оставить отзыв
+// Дату отправки ставит триггер — статус меняют и вебхук Printful, и админка
+db.exec(`CREATE TRIGGER IF NOT EXISTS trg_order_shipped AFTER UPDATE OF status ON orders
+  WHEN NEW.status IN ('shipped', 'delivered') AND NEW.shipped_at IS NULL BEGIN
+  UPDATE orders SET shipped_at = datetime('now') WHERE id = NEW.id;
+END`);
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 // История цен для правила 30 дней (ст. 6a Директивы 98/6/ЕС, «Omnibus»).
@@ -325,7 +332,7 @@ const DEFAULT_SETTINGS = {
   processing_days: '1–3',
   delivery_days: '5–12',
   google_verification: '',
-  welcome_percent: '10', abandoned_enabled: '1',
+  welcome_percent: '10', abandoned_enabled: '1', review_request_enabled: '1', review_request_days: '14',
   social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
   seo_title: 'Topbaltic — hūdiji, džemperi un cepures ar izšuvumu un apdruku',
