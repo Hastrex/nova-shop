@@ -391,6 +391,7 @@ const EN = {
   'Norādiet pasūtījuma numuru.': 'Please enter the order number.',
   'Pārāk daudz mēģinājumu. Lūdzu, mēģiniet vēlreiz pēc stundas.': 'Too many attempts. Please try again in an hour.',
   'Pasūtīt un apmaksāt': 'Order and pay',
+  'Dāvanas uzņēmumiem': 'Corporate gifts',
   'Piegādei ārpus ES cena ir bez Latvijas PVN. Saņēmēja valstī var būt jāmaksā importa nodokļi un muitas maksas.': 'For delivery outside the EU the price excludes Latvian VAT. Import taxes and customs fees may be due in the destination country.',
   'Pasūtīt ar pienākumu maksāt': 'Order with obligation to pay',
   // Безопасность и данные (GDPR)
