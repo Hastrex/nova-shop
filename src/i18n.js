@@ -444,6 +444,7 @@ const EN = {
   'Lejupielādēt PDF': 'Download PDF',
   // Подарочный сертификат
   'Dāvanu karte': 'Gift card',
+  'Dāvanu kartes': 'Gift cards',
   'atlikums': 'balance',
   'Kods': 'Code',
   'Derīga līdz': 'Valid until',
