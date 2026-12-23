@@ -317,13 +317,14 @@ router.get('/page/:slug(terms|returns).pdf', async (req, res, next) => {
 });
 
 const PAGES = {
-  terms: 'Pārdošanas noteikumi', privacy: 'Privātuma politika', returns: 'Atgriešana un maiņa', shipping: 'Piegāde un apmaksa', contacts: 'Kontakti', business: 'Dāvanas uzņēmumiem', // ключи перевода
+  terms: 'Pārdošanas noteikumi', privacy: 'Privātuma politika', returns: 'Atgriešana un maiņa', shipping: 'Piegāde un apmaksa', contacts: 'Kontakti', business: 'Dāvanas uzņēmumiem', zimes: 'Latvju zīmju nozīme', // ключи перевода
 };
 router.get('/page/:slug', (req, res, next) => {
   if (!PAGES[req.params.slug]) return next();
   const form = ['contacts', 'business'].includes(req.params.slug) && req.user ? { name: req.user.name, email: req.user.email } : {};
   if (req.params.slug === 'business') form.subject = req.t('Sadarbība');
-  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, form, error: null, sent: !!req.query.sent });
+  const metaDesc = req.params.slug === 'zimes' ? req.t('Auseklis, Jumis, Māra, Saule un citas latvju zīmes: ko tās nozīmē un kur tās atrast.') : '';
+  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, form, error: null, sent: !!req.query.sent, metaDesc });
 });
 
 /* ---------- Форма «Связаться с нами» ---------- */

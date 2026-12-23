@@ -392,6 +392,8 @@ const EN = {
   'Pārāk daudz mēģinājumu. Lūdzu, mēģiniet vēlreiz pēc stundas.': 'Too many attempts. Please try again in an hour.',
   'Pasūtīt un apmaksāt': 'Order and pay',
   'Dāvanas uzņēmumiem': 'Corporate gifts',
+  'Latvju zīmju nozīme': 'Meaning of Latvian symbols',
+  'Auseklis, Jumis, Māra, Saule un citas latvju zīmes: ko tās nozīmē un kur tās atrast.': 'Auseklis, Jumis, Māra, Saule and other Latvian folk signs: what they mean and where to find them.',
   'Piegādei ārpus ES cena ir bez Latvijas PVN. Saņēmēja valstī var būt jāmaksā importa nodokļi un muitas maksas.': 'For delivery outside the EU the price excludes Latvian VAT. Import taxes and customs fees may be due in the destination country.',
   'Pasūtīt ar pienākumu maksāt': 'Order with obligation to pay',
   // Безопасность и данные (GDPR)

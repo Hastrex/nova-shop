@@ -489,3 +489,11 @@ html.policy-open { overflow: hidden; }
 .aff-brands { margin: 6px 0 34px; align-items: baseline; }
 .aff-brands .muted { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
 .aff-buy { margin-top: 14px; justify-content: center; width: 100%; font-size: 11px; }
+
+/* Latvju zīmes */
+.zimes { display: grid; gap: 22px; margin: 24px 0; }
+.zime { display: grid; grid-template-columns: 72px 1fr; gap: 18px; align-items: start; }
+.zime img { width: 72px; height: 72px; padding: 8px; border-radius: 14px; background: #f6efe3; }
+.zime h2 { margin: 0 0 6px; }
+.zime p { margin: 0 0 6px; }
+.zime-links { font-size: 14px; }
