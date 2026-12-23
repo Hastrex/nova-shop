@@ -106,7 +106,26 @@ router.get('/products/:id', (req, res, next) => {
   const p = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   if (!p) return next();
   const variants = db.prepare('SELECT id, title, variant_label, price_cents, stock, active FROM products WHERE parent_id = ? ORDER BY id').all(p.id);
-  res.render('admin/product-form', { title: p.title, p, variants, ...formLists(p.id) });
+  let share = null;
+  if (!p.parent_id) {
+    const base = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+    const url = (src, lang) => `${base}/product/${p.slug}?${lang ? `lang=${lang}&` : ''}utm_source=${src}&utm_medium=social`;
+    const text = p.title;
+    const enc = encodeURIComponent;
+    const img = p.image && /^https?:/.test(p.image) ? p.image : p.image ? base + p.image : '';
+    share = {
+      links: [
+        ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url('facebook'))}`],
+        ['WhatsApp', `https://wa.me/?text=${enc(`${text} ${url('whatsapp')}`)}`],
+        ['Telegram', `https://t.me/share/url?url=${enc(url('telegram'))}&text=${enc(text)}`],
+        ['X', `https://twitter.com/intent/tweet?url=${enc(url('x'))}&text=${enc(text)}`],
+        ['Pinterest', `https://pinterest.com/pin/create/button/?url=${enc(url('pinterest'))}&media=${enc(img)}&description=${enc(text)}`],
+        ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url('linkedin'))}`],
+      ],
+      copy: [['LV', url('instagram')], ['EN', url('instagram', 'en')], ['RU', url('instagram', 'ru')]],
+    };
+  }
+  res.render('admin/product-form', { title: p.title, p, variants, share, ...formLists(p.id) });
 });
 
 router.post('/products/:id/save', (req, res) => {

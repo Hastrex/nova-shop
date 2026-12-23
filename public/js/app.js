@@ -267,3 +267,12 @@
   renderCart().catch(() => {});
   renderCheckout().catch(() => {});
 })();
+
+// Admin: copy-to-clipboard buttons
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b || !navigator.clipboard) return;
+  navigator.clipboard.writeText(b.dataset.copy).then(() => {
+    const old = b.textContent; b.textContent = '✓ ' + old.replace(/^\S+\s/, ''); setTimeout(() => { b.textContent = old; }, 1500);
+  });
+});
