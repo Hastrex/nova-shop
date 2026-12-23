@@ -5,6 +5,7 @@
       <div>
         <div class="logo"><img class="logo-mark" src="/img/brand/mark-light.svg" alt="" width="30" height="34"><%= s.store_name %></div>
         <p style="max-width:340px;margin:0"><%= ts('store_tagline') %>. <%= t('Rūpīgi atlasām preces un piegādājam tās tieši no partneru noliktavām.') %></p>
+        <% const wp = parseInt(s.welcome_percent, 10); if (wp > 0) { %><p class="sub-promo"><%= t('Pierakstieties jaunumiem un saņemiet') %> <b>−<%= wp %>%</b> <%= t('pirmajam pasūtījumam.') %></p><% } %>
         <form class="sub-form" id="subForm" action="/subscribe" method="post">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="email" name="email" required maxlength="200" placeholder="<%= t('E-pasts jaunumiem') %>" aria-label="<%= t('E-pasts') %>">

@@ -279,6 +279,8 @@ addColumn('users', 'totp_secret', 'TEXT');                           // 2FA (к�
 addColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('subscribers', 'confirmed', 'INTEGER NOT NULL DEFAULT 1'); // старые подписчики считаются подтверждёнными
 addColumn('subscribers', 'confirmed_at', 'TEXT');
+addColumn('subscribers', 'welcome_code', 'TEXT'); // личный промокод за подписку
+addColumn('orders', 'reminded_at', 'TEXT'); // когда отправлено напоминание о неоплаченном заказе
 db.exec('CREATE INDEX IF NOT EXISTS idx_products_parent ON products(parent_id)');
 
 // История цен для правила 30 дней (ст. 6a Директивы 98/6/ЕС, «Omnibus»).
@@ -323,6 +325,7 @@ const DEFAULT_SETTINGS = {
   processing_days: '1–3',
   delivery_days: '5–12',
   google_verification: '',
+  welcome_percent: '10', abandoned_enabled: '1',
   social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
   seo_title: 'Topbaltic — hūdiji, džemperi un cepures ar izšuvumu un apdruku',

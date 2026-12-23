@@ -662,6 +662,8 @@ router.post('/settings', (req, res) => {
   setSetting('shipping_price', toCents(req.body.shipping_price));
   setSetting('shop_paused', req.body.shop_paused ? '1' : '0');
   setSetting('vat_enabled', req.body.vat_enabled ? '1' : '0');
+  setSetting('abandoned_enabled', req.body.abandoned_enabled ? '1' : '0');
+  { const w = parseInt(req.body.welcome_percent, 10); setSetting('welcome_percent', String(Number.isFinite(w) ? Math.min(Math.max(w, 0), 50) : 0)); }
   { const r = parseFloat(String(req.body.vat_rate ?? '').replace(',', '.')); if (r >= 0 && r < 100) setSetting('vat_rate', String(r)); }
   back(res, '/admin/settings');
 });

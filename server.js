@@ -24,6 +24,7 @@ const { money, STATUS_LABELS, STATUS_LV } = require('./src/util');
 
 seed();
 require('./src/backup').schedule();
+require('./src/marketing').startReminders();
 // Аварийный сброс 2FA, если телефон потерян: задайте RESET_2FA_EMAIL в Render → Environment, перезапустите, затем удалите переменную
 if (process.env.RESET_2FA_EMAIL) {
   const r = require('./src/db').db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE email = ?').run(String(process.env.RESET_2FA_EMAIL).trim().toLowerCase());

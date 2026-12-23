@@ -3,6 +3,22 @@
  * Если фразы здесь нет, показывается латышский текст.
  */
 module.exports = {
+  "Paldies, ka pierakstījāties.": "Спасибо за подписку.",
+  "Jūsu atlaide pirmajam pasūtījumam": "Ваша скидка на первый заказ",
+  "Derīgs līdz": "Действует до",
+  "Ievadiet to grozā laukā «Promokods».": "Введите его в корзине в поле «Промокод».",
+  "jūsu pirmajam pasūtījumam": "на ваш первый заказ",
+  "Jūs sākāt pasūtījumu": "Вы начали оформлять заказ",
+  "bet apmaksa netika pabeigta.": "но оплата не была завершена.",
+  "Pabeigt apmaksu": "Завершить оплату",
+  "Ja pārdomājāt, vienkārši ignorējiet šo e-pastu — citu atgādinājumu nesūtīsim.": "Если вы передумали, просто проигнорируйте это письмо — других напоминаний не будет.",
+  "Jautājumi?": "Вопросы?",
+  "jūsu pasūtījums gaida apmaksu": "ваш заказ ждёт оплаты",
+  "promokods": "промокод",
+  "derīgs līdz": "действует до",
+  "Mēs to nosūtījām arī uz jūsu e-pastu.": "Мы также отправили его на вашу почту.",
+  "Pierakstieties jaunumiem un saņemiet": "Подпишитесь на новости и получите",
+  "pirmajam pasūtījumam.": "на первый заказ.",
   "Dalīties": "Поделиться",
   "Kopēt saiti": "Скопировать ссылку",
   "Saite nokopēta": "Ссылка скопирована",

@@ -13,7 +13,7 @@ async function createCheckout({ order, items, baseUrl, lang }) {
     },
   }));
   if (order.shipping_cents > 0) {
-    line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: lang === 'en' ? 'Shipping' : 'Piegāde' } } });
+    line_items.push({ quantity: 1, price_data: { currency, unit_amount: order.shipping_cents, product_data: { name: lang === 'en' ? 'Shipping' : lang === 'ru' ? 'Доставка' : 'Piegāde' } } });
   }
   let discounts;
   // Скидка по промокоду и оплата подарочным сертификатом уменьшают сумму к оплате картой
@@ -26,7 +26,9 @@ async function createCheckout({ order, items, baseUrl, lang }) {
   return stripe.checkout.sessions.create({
     ...(discounts ? { discounts } : {}),
     mode: 'payment',
-    locale: lang === 'en' ? 'en' : 'lv',
+    locale: ['en', 'ru'].includes(lang) ? lang : 'lv',
+    // Сессия живёт 2 часа: к напоминанию (через 3 ч) старая ссылка уже недействительна — двойной оплаты не будет
+    expires_at: Math.floor(Date.now() / 1000) + 2 * 3600,
     customer_email: order.email,
     line_items,
     client_reference_id: String(order.id),
@@ -40,7 +42,7 @@ async function createCheckout({ order, items, baseUrl, lang }) {
 async function createGiftCheckout({ card, baseUrl, lang }) {
   return stripe.checkout.sessions.create({
     mode: 'payment',
-    locale: lang === 'en' ? 'en' : 'lv',
+    locale: ['en', 'ru'].includes(lang) ? lang : 'lv',
     customer_email: card.buyer_email,
     line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: card.amount_cents, product_data: { name: lang === 'en' ? 'Topbaltic gift card' : 'Topbaltic dāvanu karte' } } }],
     metadata: { gift_card_id: String(card.id) },
