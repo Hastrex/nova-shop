@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title ? title + ' — ' + s.store_name : s.store_name + ' — ' + ts('store_tagline') %></title>
+  <% const _title = (typeof fullTitle !== 'undefined' && fullTitle) ? fullTitle : (title ? title + ' — ' + s.store_name : s.store_name + ' — ' + ts('store_tagline')); %>
+  <title><%= _title %></title>
   <% const _desc = (typeof metaDesc !== 'undefined' && metaDesc) ? metaDesc : ts('store_tagline'); %>
   <% const _canon = baseUrl + canonPath(lang); %>
   <meta name="description" content="<%= _desc %>">
@@ -11,7 +12,7 @@
   <link rel="canonical" href="<%= _canon %>">
   <meta name="csrf" content="<%= csrf %>">
   <% if (s.google_verification) { %><meta name="google-site-verification" content="<%= s.google_verification %>"><% } %>
-  <meta property="og:title" content="<%= title || s.store_name %>">
+  <meta property="og:title" content="<%= (typeof fullTitle !== 'undefined' && fullTitle) || title || s.store_name %>">
   <meta property="og:site_name" content="<%= s.store_name %>">
   <meta property="og:description" content="<%= _desc %>">
   <meta property="og:type" content="<%= typeof ogType !== 'undefined' ? ogType : 'website' %>">

@@ -298,6 +298,11 @@ const DEFAULT_SETTINGS = {
   processing_days: '1–3',
   delivery_days: '5–12',
   google_verification: '',
+  // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
+  seo_title: 'Topbaltic — hūdiji, džemperi un cepures ar izšuvumu un apdruku',
+  seo_title_en: 'Topbaltic — embroidered and printed hoodies, sweatshirts and beanies',
+  seo_description: 'Unisex hūdiji, džemperi un izšūtas cepures, izgatavoti tieši jums pēc pasūtījuma. Droša apmaksa, piegāde uz Latviju un visu ES.',
+  seo_description_en: 'Unisex hoodies, sweatshirts and embroidered beanies, made to order just for you. Secure checkout, delivery across Latvia and the EU.',
   vat_enabled: '1',
   vat_rate: '21',
   shop_paused: '0',

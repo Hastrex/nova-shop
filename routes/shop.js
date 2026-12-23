@@ -26,7 +26,8 @@ router.get('/', (req, res) => {
   // Если хитов ещё нет — показываем новинки, чтобы главная не была пустой
   applyPriorPrice(featured); applyPriorPrice(fresh);
   const highlight = featured.length ? featured : fresh;
-  res.render('index', { title: '', featured: highlight, fresh, hasFeatured: featured.length > 0 });
+  res.render('index', { title: '', featured: highlight, fresh, hasFeatured: featured.length > 0,
+    fullTitle: res.locals.ts('seo_title') || '', metaDesc: res.locals.ts('seo_description') || '' });
 });
 
 router.get('/catalog', (req, res) => {
