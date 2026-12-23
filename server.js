@@ -29,6 +29,7 @@ if (process.env.RESET_2FA_EMAIL) {
   const r = require('./src/db').db.prepare('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE email = ?').run(String(process.env.RESET_2FA_EMAIL).trim().toLowerCase());
   console.warn(`⚠️  2FA сброшена для ${process.env.RESET_2FA_EMAIL}: ${r.changes} пользователь(ей). Удалите RESET_2FA_EMAIL.`);
 }
+require('./src/affiliate').startAutoSync();
 if (require('./src/printful').enabled()) { require('./src/printful').ensureSupplier(); require('./src/printful').startAutoSync(); }
 
 const app = express();
@@ -120,6 +121,7 @@ app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/withdraw'));
 app.use('/account', require('./routes/account'));
 app.use('/admin', require('./routes/admin'));
+app.use('/', require('./routes/affiliate'));
 app.use('/', require('./routes/shop'));
 
 app.use((req, res) => res.status(404).render('error', { title: req.t('Lapa nav atrasta'), message: req.t('Iespējams, tā ir pārvietota vai dzēsta.') }));

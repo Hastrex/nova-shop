@@ -349,6 +349,7 @@ router.get('/sitemap.xml', (req, res) => {
   const paths = ['/', '/catalog', ...Object.keys(PAGES).map((p) => `/page/${p}`)];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
+  if (settings().aff_enabled === '1') paths.push('/mode');
   const esc = (u) => u.replace(/&/g, '&amp;');
   const url = (p, l) => esc(`${base}${p}${p.includes('?') ? '&' : '?'}lang=${l}`);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map((p) => ['lv', 'en'].map((l) => `  <url><loc>${url(p, l)}</loc><xhtml:link rel="alternate" hreflang="lv" href="${url(p, 'lv')}"/><xhtml:link rel="alternate" hreflang="en" href="${url(p, 'en')}"/></url>`).join('\n')).join('\n')}\n</urlset>`;

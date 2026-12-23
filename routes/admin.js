@@ -579,6 +579,39 @@ router.post('/subscribers/:id/delete', (req, res) => {
 /* ---------- Настройки ---------- */
 const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
   'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification'];
+/* ---------- Партнёрские товары (ABOUT YOU и др.) ---------- */
+const aff = require('../src/affiliate');
+router.get('/affiliate', (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const where = q ? 'WHERE title LIKE ? OR brand LIKE ?' : '';
+  const items = db.prepare(`SELECT * FROM affiliate_products ${where} ORDER BY clicks DESC, id DESC LIMIT 200`).all(...(q ? [`%${q}%`, `%${q}%`] : []));
+  const totals = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(active = 1 AND in_stock = 1), 0) live, COALESCE(SUM(clicks), 0) clicks FROM affiliate_products').get();
+  const edit = req.query.edit ? db.prepare('SELECT * FROM affiliate_products WHERE id = ?').get(parseInt(req.query.edit, 10) || 0) : null;
+  let last = null; try { last = JSON.parse(settings().aff_last_sync || 'null'); } catch { /* нет */ }
+  res.render('admin/affiliate', { title: 'Партнёрские товары', done: /^[\d.]+$/.test(String(req.query.done || '')) ? String(req.query.done).split('.') : null, items, totals, q, edit, last, td: aff.tdEnabled(), feeds: aff.feedIds(), on: aff.isOn() });
+});
+router.post('/affiliate/settings', (req, res) => {
+  setSetting('aff_enabled', req.body.aff_enabled ? '1' : '0');
+  back(res, '/admin/affiliate');
+});
+router.post('/affiliate/sync', async (req, res) => {
+  try {
+    const r = await aff.syncTradedoubler('manual');
+    res.redirect(`/admin/affiliate?done=${r.added}.${r.updated}.${r.skipped}.${r.hidden}`);
+  } catch (e) { back(res, '/admin/affiliate', e.message); }
+});
+router.post('/affiliate/save', (req, res) => {
+  try { aff.saveManual(parseInt(req.body.id, 10) || 0, req.body); back(res, '/admin/affiliate'); } catch (e) { back(res, '/admin/affiliate', e.message); }
+});
+router.post('/affiliate/:id/toggle', (req, res) => {
+  db.prepare('UPDATE affiliate_products SET active = 1 - active WHERE id = ?').run(parseInt(req.params.id, 10) || 0);
+  back(res, '/admin/affiliate');
+});
+router.post('/affiliate/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM affiliate_products WHERE id = ?').run(parseInt(req.params.id, 10) || 0);
+  back(res, '/admin/affiliate');
+});
+
 router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки', baseUrl: (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '') }));
 router.post('/settings', (req, res) => {
   for (const k of ['support_email', 'notify_email']) {

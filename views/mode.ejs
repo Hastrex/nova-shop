@@ -1,0 +1,68 @@
+<%- include('partials/head', { metaDesc: t('Apģērbi, apavi un aksesuāri no partneru veikaliem. Pirkums notiek partnera vietnē.') }) %>
+<% const qs = (o) => { const p = new URLSearchParams({ q, brand, cat, sale: sale ? '1' : '', sort: sort === 'popular' ? '' : sort, ...o }); for (const [k, v] of [...p]) if (!v) p.delete(k); const x = p.toString(); return '/mode' + (x ? '?' + x : ''); }; %>
+<% const fmtC = (c, cur) => cur && cur !== s.currency ? (c / 100).toFixed(2) + ' ' + cur : fmt(c); %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/mode"><%= t('Mode') %></a><% if (brand) { %>/<span><%= brand %></span><% } %></div>
+  <% if (preview) { %><div class="aff-preview"><%= t('Priekšskatījums: sadaļa vēl nav ieslēgta un pircējiem nav redzama.') %> <a href="/admin/affiliate">/admin/affiliate</a></div><% } %>
+  <h1 class="page-title"><%= q ? t('Meklēšana') + ': ' + q : (brand || t('Mode')) %> <sup style="font-size:16px;color:var(--muted);font-family:var(--body)"><%= total %></sup></h1>
+  <p class="aff-note"><%= t('Šīs preces pārdod mūsu partneri. Poga «Pirkt» atver partnera veikalu, kur notiek pasūtījums, apmaksa, piegāde un atgriešana. Par pirkumiem caur šīm saitēm mēs saņemam komisiju — jums cena nemainās.') %></p>
+  <form action="/mode" class="aff-search" role="search">
+    <input name="q" value="<%= q %>" placeholder="<%= t('Meklēt zīmolu vai preci…') %>" aria-label="<%= t('Meklēt') %>">
+    <% if (brand) { %><input type="hidden" name="brand" value="<%= brand %>"><% } %>
+    <% if (cat) { %><input type="hidden" name="cat" value="<%= cat %>"><% } %>
+    <button class="btn"><%= t('Meklēt') %></button>
+  </form>
+  <div class="toolbar">
+    <div class="chips">
+      <a class="chip <%= !cat && !sale ? 'on' : '' %>" href="<%= qs({ cat: '', sale: '', page: '' }) %>"><%= t('Visas') %></a>
+      <a class="chip <%= sale ? 'on' : '' %>" href="<%= qs({ sale: sale ? '' : '1', page: '' }) %>"><%= t('Atlaides') %></a>
+      <% cats.forEach(c => { %><a class="chip <%= cat === c.category ? 'on' : '' %>" href="<%= qs({ cat: cat === c.category ? '' : c.category, page: '' }) %>"><%= c.category %> <small><%= c.n %></small></a><% }) %>
+    </div>
+    <form action="/mode">
+      <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
+      <% if (brand) { %><input type="hidden" name="brand" value="<%= brand %>"><% } %>
+      <% if (cat) { %><input type="hidden" name="cat" value="<%= cat %>"><% } %>
+      <% if (sale) { %><input type="hidden" name="sale" value="1"><% } %>
+      <select class="select" name="sort" aria-label="<%= t('Kārtošana') %>" data-autosubmit>
+        <option value="popular" <%= sort === 'popular' ? 'selected' : '' %>><%= t('Populārākās') %></option>
+        <option value="sale" <%= sort === 'sale' ? 'selected' : '' %>><%= t('Lielākās atlaides') %></option>
+        <option value="new" <%= sort === 'new' ? 'selected' : '' %>><%= t('Jaunākās vispirms') %></option>
+        <option value="price_asc" <%= sort === 'price_asc' ? 'selected' : '' %>><%= t('Lētākās') %></option>
+        <option value="price_desc" <%= sort === 'price_desc' ? 'selected' : '' %>><%= t('Dārgākās') %></option>
+      </select>
+    </form>
+  </div>
+  <% if (brands.length) { %>
+    <div class="chips aff-brands"><span class="muted"><%= t('Zīmoli:') %></span>
+      <% brands.forEach(b => { %><a class="chip <%= brand === b.brand ? 'on' : '' %>" href="<%= qs({ brand: brand === b.brand ? '' : b.brand, page: '' }) %>"><%= b.brand %></a><% }) %>
+    </div>
+  <% } %>
+  <% if (!products.length) { %>
+    <div class="empty"><div class="ico"><%- include('partials/icon', { name: 'search', size: 40 }) %></div><h3><%= t('Nekas netika atrasts') %></h3><p><%= t('Mēģiniet mainīt meklējumu vai apskatiet visu katalogu.') %></p><a class="btn" href="/mode"><%= t('Visas preces') %></a></div>
+  <% } else { %>
+    <div class="grid">
+      <% products.forEach(p => { const off = p.old_price_cents && p.old_price_cents > p.price_cents; %>
+        <article class="card aff-card">
+          <div class="card-media">
+            <a href="/go/<%= p.id %>" class="card-img" target="_blank" rel="sponsored nofollow noopener">
+              <% if (off) { %><span class="pill sale">−<%= Math.round((1 - p.price_cents / p.old_price_cents) * 100) %>%</span><% } %>
+              <img src="<%= p.image || '/img/placeholder.svg' %>" alt="<%= p.title %>" loading="lazy" referrerpolicy="no-referrer">
+            </a>
+          </div>
+          <div class="card-body">
+            <% if (p.brand) { %><div class="variants-note"><%= p.brand %></div><% } %>
+            <a href="/go/<%= p.id %>" target="_blank" rel="sponsored nofollow noopener"><h3 class="card-title"><%= p.title %></h3></a>
+            <div class="price"><b><%= fmtC(p.price_cents, p.currency) %></b><% if (off) { %><s><%= fmtC(p.old_price_cents, p.currency) %></s><% } %></div>
+            <a class="btn aff-buy" href="/go/<%= p.id %>" target="_blank" rel="sponsored nofollow noopener"><%= t('Pirkt partnera veikalā') %> ↗</a>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+    <% if (pages > 1) { %>
+      <nav class="pager"><% for (let i = Math.max(1, page - 4); i <= Math.min(pages, page + 4); i++) { %><a class="<%= i === page ? 'on' : '' %>" href="<%= qs({ page: i > 1 ? i : '' }) %>"><%= i %></a><% } %></nav>
+    <% } %>
+  <% } %>
+  <p class="aff-note" style="margin-top:48px"><%= t('Cenas un pieejamība tiek atjauninātas reizi dienā; aktuālā cena ir redzama partnera vietnē.') %></p>
+</div>
+<div style="height:40px"></div>
+<%- include('partials/foot') %>
