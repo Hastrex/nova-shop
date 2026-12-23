@@ -91,6 +91,22 @@ function productJsonLd(L, p, { gallery, variants, reviews, avg }) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+// Цвета вариантов Printful приходят по-английски и перезаписываются при синхронизации,
+// поэтому переводим их при выводе. Мужской род — под «hūdijs», «džemperis».
+const COLORS_LV = {
+  'white': 'Balts', 'black': 'Melns', 'navy': 'Tumši zils', 'dark navy': 'Tumši zils', 'french navy': 'Tumši zils',
+  'grey': 'Pelēks', 'gray': 'Pelēks', 'heather grey': 'Pelēks melanžs', 'sport grey': 'Pelēks melanžs', 'athletic heather': 'Pelēks melanžs',
+  'dark heather': 'Tumši pelēks melanžs', 'charcoal': 'Grafīta', 'charcoal heather': 'Grafīta melanžs', 'red': 'Sarkans', 'maroon': 'Bordo', 'burgundy': 'Bordo',
+  'blue': 'Zils', 'royal': 'Karaliski zils', 'royal blue': 'Karaliski zils', 'light blue': 'Gaiši zils', 'sky blue': 'Debeszils',
+  'green': 'Zaļš', 'forest green': 'Tumši zaļš', 'military green': 'Haki', 'olive': 'Olīvu', 'khaki': 'Haki',
+  'yellow': 'Dzeltens', 'gold': 'Zeltains', 'orange': 'Oranžs', 'pink': 'Rozā', 'light pink': 'Gaiši rozā', 'purple': 'Violets',
+  'brown': 'Brūns', 'beige': 'Bēšs', 'sand': 'Smilšu', 'cream': 'Krēmkrāsas', 'natural': 'Naturāls', 'oatmeal': 'Auzu', 'off white': 'Pienbalts',
+};
+function colorLabel(label, lang) {
+  if (lang !== 'lv' || !label) return label;
+  return String(label).split(' / ').map((part) => COLORS_LV[part.trim().toLowerCase()] || part).join(' / ');
+}
+
 router.get('/product/:slug', (req, res, next) => {
   const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
@@ -101,7 +117,7 @@ router.get('/product/:slug', (req, res, next) => {
   }
   const variants = db.prepare('SELECT id, title, title_en, variant_label, price_cents, compare_at_cents, image, stock FROM products WHERE parent_id = ? AND active = 1 ORDER BY id').all(p.id)
     .map((v) => applyPriorPrice({ ...v }))
-    .map((v) => ({ ...v, title: res.locals.tf(v, 'title'), image: v.image || p.image, label: v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title }));
+    .map((v) => ({ ...v, title: res.locals.tf(v, 'title'), image: v.image || p.image, label: colorLabel(v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title, req.lang) }));
   const related = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL AND p.id != ? AND (p.category_id IS ? OR p.featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
   applyPriorPrice(related);
   const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
