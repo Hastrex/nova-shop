@@ -67,7 +67,7 @@
   try { const u = new URL(location.href); const pc = u.searchParams.get('promo'); if (pc) setPromo(pc.trim().toUpperCase()); } catch { /* noop */ }
 
   async function quote() {
-    const r = await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ items: load(), code: getPromo() }) });
+    const r = await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ items: load(), code: getPromo(), country: $('#country_code') ? $('#country_code').value : '' }) });
     if (!r.ok) throw new Error('quote failed');
     return r.json();
   }
@@ -88,6 +88,7 @@
     const v = $('#promoInput').value.trim().toUpperCase(); if (!v) return;
     setPromo(v); await refreshTotals().catch(() => {});
   });
+  $('#country_code')?.addEventListener('change', () => { refreshTotals().catch(() => {}); });
   $('#promoInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#promoApply').click(); } });
   $('#promoRemove')?.addEventListener('click', async () => { setPromo(''); $('#promoInput').value = ''; await refreshTotals().catch(() => {}); });
 
@@ -96,6 +97,7 @@
     if ($('#sumShip')) $('#sumShip').textContent = d.shipping;
     if ($('#sumTotal')) $('#sumTotal').textContent = d.total;
     if ($('#sumVatRow')) { $('#sumVatRow').hidden = !d.vat; if (d.vat) $('#sumVat').textContent = d.vat; }
+    if ($('#customsNote')) $('#customsNote').hidden = !d.outsideEu;
     const fb = $('#freeBar');
     if (fb) {
       fb.hidden = !d.toFree;

@@ -8,6 +8,7 @@
       <h2>Shipping</h2>
       <p>Products are shipped directly from our partners’ warehouses and production facilities. Order processing takes <%= s.processing_days %> business days, and delivery usually takes <%= s.delivery_days %> business days depending on the product and destination. The delivery time for each product is shown on its page. Made-to-order products may need an extra 2–5 business days for production.</p>
       <p>Shipping costs <%= fmt(parseInt(s.shipping_price, 10)) %> and is free on orders over <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Items from one order may arrive in separate parcels.</p>
+      <p>Outside the EU: USA <%= fmt(490) %> (free over <%= fmt(parseInt(s.free_shipping_from, 10)) %>), Australia, New Zealand and Japan <%= fmt(790) %>, Canada <%= fmt(890) %>, Norway, Switzerland and Iceland <%= fmt(990) %>, other countries <%= fmt(1590) %>. Prices for these countries exclude Latvian VAT; import taxes and customs fees may be charged on delivery and are paid by the recipient. We do not ship to the United Kingdom.</p>
       <p>Once your order ships, you’ll receive a tracking number by email and in your account.</p>
       <h2>Payment</h2>
       <% if (stripeOn) { %><p>We accept Visa and Mastercard, Apple Pay and Google Pay. Payments are processed by Stripe — card details are never sent to or stored on our server.</p><% } else { %><p>After you place your order, we will contact you by email to confirm it and agree on the payment method. The order is shipped after payment.</p><% } %>
@@ -42,6 +43,7 @@
       <h2>Piegāde</h2>
       <p>Preces tiek nosūtītas tieši no mūsu partneru noliktavām un ražotnēm. Pasūtījuma apstrāde aizņem <%= s.processing_days %> darba dienas, piegāde — parasti <%= s.delivery_days %> darba dienas atkarībā no preces un valsts. Konkrētās preces piegādes laiks ir norādīts tās lapā. Preces, kas tiek izgatavotas pēc pasūtījuma, ražošanai var būt nepieciešamas papildu 2–5 darba dienas.</p>
       <p>Piegādes cena — <%= fmt(parseInt(s.shipping_price, 10)) %>, pasūtot no <%= fmt(parseInt(s.free_shipping_from, 10)) %> — bez maksas. Viena pasūtījuma preces var pienākt atsevišķos sūtījumos.</p>
+      <p>Ārpus ES: ASV <%= fmt(490) %> (bez maksas no <%= fmt(parseInt(s.free_shipping_from, 10)) %>), Austrālija, Jaunzēlande un Japāna <%= fmt(790) %>, Kanāda <%= fmt(890) %>, Norvēģija, Šveice un Islande <%= fmt(990) %>, citas valstis <%= fmt(1590) %>. Šo valstu cenās nav iekļauts Latvijas PVN; saņemot sūtījumu, var būt jāmaksā importa nodokļi un muitas maksas, ko sedz saņēmējs. Uz Lielbritāniju nesūtām.</p>
       <p>Pēc nosūtīšanas jūs saņemsiet izsekošanas numuru pa e-pastu un savā kontā.</p>
       <h2>Apmaksa</h2>
       <% if (stripeOn) { %><p>Pieņemam Visa un Mastercard kartes, Apple Pay un Google Pay. Maksājumus apstrādā Stripe — kartes dati netiek nodoti un glabāti mūsu serverī.</p><% } else { %><p>Pēc pasūtījuma noformēšanas mēs sazināsimies ar jums pa e-pastu, lai to apstiprinātu un vienotos par apmaksas veidu. Pasūtījums tiek nosūtīts pēc apmaksas.</p><% } %>
