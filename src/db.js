@@ -329,6 +329,20 @@ for (const [k, old] of Object.entries(OLD_RU)) {
   if (row && row.value === old) setSettingStmt.run(k, DEFAULT_SETTINGS[k]);
 }
 
+// Латышские названия товаров Printful для витрины LV (английские уходят в title_en).
+// Срабатывает, только пока название не меняли вручную; адреса (slug) не трогаем.
+const LV_TITLES = { 'Embroidered Beanie': 'Izšūta cepure', 'Unisex Hoodie': 'Unisex hūdijs', 'Unisex Sweatshirt': 'Unisex džemperis' };
+db.transaction(() => {
+  for (const [en, lv] of Object.entries(LV_TITLES)) {
+    for (const p of db.prepare('SELECT id, title FROM products WHERE parent_id IS NULL AND title = ?').all(en)) {
+      db.prepare("UPDATE products SET title_en = COALESCE(NULLIF(title_en, ''), title), title = ? WHERE id = ?").run(lv, p.id);
+      for (const v of db.prepare('SELECT id, title FROM products WHERE parent_id = ? AND (title = ? OR title LIKE ?)').all(p.id, en, `${en} %`)) {
+        db.prepare("UPDATE products SET title_en = COALESCE(NULLIF(title_en, ''), title), title = ? WHERE id = ?").run(lv + v.title.slice(en.length), v.id);
+      }
+    }
+  }
+})();
+
 function settings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const s = { ...DEFAULT_SETTINGS };
