@@ -85,7 +85,8 @@
         </div>
       <% }) %>
     </div>
-    <details class="panel" style="margin-top:16px"<%= ['invalid', 'notbought'].includes(reviewMsg) ? ' open' : '' %>>
+    <% const rp = typeof reviewPrefill !== 'undefined' && reviewPrefill ? reviewPrefill : null; %>
+    <details class="panel" style="margin-top:16px"<%= (rp && !reviewMsg) || ['invalid', 'notbought'].includes(reviewMsg) ? ' open' : '' %>>
       <summary style="cursor:pointer;font-weight:600"><%= t('Uzrakstīt atsauksmi') %></summary>
       <form method="post" action="/product/<%= p.slug %>/review" class="form" style="margin-top:14px" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -93,10 +94,10 @@
           <div class="rate-input"><% [5,4,3,2,1].forEach(n => { %><input type="radio" id="r<%= n %>" name="rating" value="<%= n %>" required><label for="r<%= n %>" title="<%= n %>">★</label><% }) %></div>
         </div>
         <div class="grid2">
-          <div class="field"><label for="rv_name"><%= t('Vārds (tiks publicēts)') %></label><input id="rv_name" name="name" required maxlength="60"></div>
-          <div class="field"><label for="rv_order"><%= t('Pasūtījuma numurs') %></label><input id="rv_order" name="order_number" required maxlength="40"></div>
+          <div class="field"><label for="rv_name"><%= t('Vārds (tiks publicēts)') %></label><input id="rv_name" name="name" required maxlength="60" value="<%= rp ? rp.name : '' %>"></div>
+          <div class="field"><label for="rv_order"><%= t('Pasūtījuma numurs') %></label><input id="rv_order" name="order_number" required maxlength="40" value="<%= rp ? rp.order_number : '' %>"></div>
         </div>
-        <div class="field"><label for="rv_email"><%= t('E-pasts, ar kuru pasūtījāt (netiks publicēts)') %></label><input id="rv_email" name="email" type="email" required maxlength="200"></div>
+        <div class="field"><label for="rv_email"><%= t('E-pasts, ar kuru pasūtījāt (netiks publicēts)') %></label><input id="rv_email" name="email" type="email" required maxlength="200" value="<%= rp ? rp.email : '' %>"></div>
         <div class="field"><label for="rv_body"><%= t('Atsauksme') %></label><textarea id="rv_body" name="body" required minlength="10" maxlength="2000" rows="4"></textarea></div>
         <div class="hp" aria-hidden="true"><label for="rv_web">Website</label><input id="rv_web" name="website" tabindex="-1" autocomplete="off"></div>
         <button class="btn accent"><%= t('Nosūtīt atsauksmi') %></button>
