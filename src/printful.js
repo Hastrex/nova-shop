@@ -143,6 +143,9 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
     }
     const sp = detail.sync_product || {};
     const pname = sp.name || item.name;
+    // Название в Printful вида «Latviešu nosaukums | English name» задаёт оба языка витрины
+    const bar = pname.indexOf(' | ');
+    const names = bar > 0 ? { lv: pname.slice(0, bar).trim(), en: pname.slice(bar + 3).trim() } : null;
     const all = detail.sync_variants || [];
     const reasons = { ignored: 0, discontinued: 0, unsynced: 0, noPrice: 0 };
     const variants = all.filter((v) => {
@@ -162,8 +165,11 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
       let price = Math.round(parseFloat(v.retail_price || '0') * 100);
       if (!price || (v.currency && v.currency !== s.currency)) price = cost ? Math.ceil((cost * k) / 100) * 100 - 10 : price;
       if (!price) { reasons.noPrice++; continue; }
+      const label = variantLabel(v, pname);
       rows.push({
-        sku: String(v.id), title: v.name || pname, label: variantLabel(v, pname), image, cost, price,
+        sku: String(v.id), label, image, cost, price,
+        title: names ? `${names.lv} / ${label}` : (v.name || pname),
+        titleEn: names ? `${names.en} / ${label}` : (v.name || pname),
         stock: ['active', 'in_stock'].includes(v.availability_status) || !v.availability_status ? 999 : 0,
       });
     }
@@ -192,10 +198,11 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
     if (parent && !onlyNew) {
       db.prepare('UPDATE products SET price_cents=?, cost_cents=?, image=?, gallery=?, stock=?, active=1, category_id=COALESCE(?, category_id), title_en=COALESCE(title_en, ?) WHERE id=?')
         .run(minPrice, minCost, pImage, pGallery, pStock, catId, pname, parent.id);
+      if (names) db.prepare('UPDATE products SET title=?, title_en=? WHERE id=?').run(names.lv, names.en, parent.id);
       updated++; entry.status = entry.note ? 'warn' : 'updated';
     } else if (!parent) {
       const id = db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(pname, pname, uniqueSlug(db, 'products', pname), DESC, DESC_EN, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(names ? names.lv : pname, names ? names.en : pname, uniqueSlug(db, 'products', names ? names.lv : pname), DESC, DESC_EN, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
       parent = { id };
       added++; entry.status = entry.note ? 'warn' : 'added';
     } else { entry.status = 'kept'; }
@@ -205,11 +212,12 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
       if (ex) {
         if (onlyNew) continue;
         db.prepare('UPDATE products SET variant_label=?, parent_id=?, price_cents=?, cost_cents=?, image=?, stock=?, active=1, category_id=COALESCE(?, category_id), featured=0, title_en=COALESCE(title_en, ?) WHERE id=?')
-          .run(r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, r.title, ex.id);
+          .run(r.label, parent.id, r.price, r.cost, r.image, r.stock, catId, r.titleEn, ex.id);
+        if (names) db.prepare('UPDATE products SET title=?, title_en=? WHERE id=?').run(r.title, r.titleEn, ex.id);
       } else {
         db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, category_id, supplier_id, supplier_sku, stock, active, parent_id, variant_label)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`)
-          .run(r.title, r.title, uniqueSlug(db, 'products', r.title), DESC, DESC_EN, r.price, r.cost, r.image, catId, supplier.id, r.sku, r.stock, parent.id, r.label);
+          .run(r.title, r.titleEn, uniqueSlug(db, 'products', r.title), DESC, DESC_EN, r.price, r.cost, r.image, catId, supplier.id, r.sku, r.stock, parent.id, r.label);
       }
     }
   }
