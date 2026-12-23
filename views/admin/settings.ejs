@@ -50,6 +50,11 @@
       <div class="field"><label>SEO-описание главной (EN)</label><textarea name="seo_description_en" rows="2" maxlength="300"><%= s.seo_description_en || '' %></textarea></div>
       <div class="field"><label>SEO-описание главной (RU)</label><textarea name="seo_description_ru" rows="2" maxlength="300"><%= s.seo_description_ru || '' %></textarea></div>
       <div class="field"><label>Код подтверждения Search Console</label><input name="google_verification" value="<%= s.google_verification || '' %>" placeholder="abc123..."><div class="hint">В Search Console выберите «Тег HTML» и вставьте сюда только значение content="…".</div></div>
+      <h3 style="margin-top:22px">Соцсети в подвале сайта</h3>
+      <% [['social_facebook','Facebook','https://www.facebook.com/topbaltic'],['social_instagram','Instagram','https://www.instagram.com/topbaltic'],['social_tiktok','TikTok','https://www.tiktok.com/@topbaltic'],['social_pinterest','Pinterest','https://www.pinterest.com/topbaltic'],['social_youtube','YouTube','https://www.youtube.com/@topbaltic']].forEach(([k, label, ph]) => { %>
+      <div class="field"><label><%= label %></label><input name="<%= k %>" type="url" value="<%= s[k] || '' %>" placeholder="<%= ph %>"></div>
+      <% }) %>
+      <div class="hint">Пустое поле — значок не показывается. Ссылки видны в подвале каждой страницы.</div>
       <div class="hint">Фид товаров для Google Merchant Center: <code><%= (typeof baseUrl !== 'undefined' && baseUrl) || '' %>/feed/google.xml</code> (английский: <code>/feed/google.xml?lang=en</code>). Карта сайта: <code>/sitemap.xml</code>.</div>
     </div>
     <div class="card form">

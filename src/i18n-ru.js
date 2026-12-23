@@ -3,6 +3,10 @@
  * Если фразы здесь нет, показывается латышский текст.
  */
 module.exports = {
+  "Dalīties": "Поделиться",
+  "Kopēt saiti": "Скопировать ссылку",
+  "Saite nokopēta": "Ссылка скопирована",
+  "Sekojiet mums": "Мы в соцсетях",
   "Mode": "Мода",
   "Apģērbi, apavi un aksesuāri no partneru veikaliem. Pirkums notiek partnera vietnē.": "Одежда, обувь и аксессуары из магазинов-партнёров. Покупка происходит на сайте партнёра.",
   "Priekšskatījums: sadaļa vēl nav ieslēgta un pircējiem nav redzama.": "Предпросмотр: раздел ещё не включён и покупателям не виден.",

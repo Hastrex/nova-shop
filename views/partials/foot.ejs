@@ -11,6 +11,8 @@
           <button class="btn accent sm" style="height:48px"><%= t('Pierakstīties') %></button>
         </form>
         <p class="sub-note"><%= t('Varat atrakstīties jebkurā laikā.') %> <a href="/page/privacy"><%= t('Privātuma politika') %></a></p>
+        <% const socials = ['facebook', 'instagram', 'tiktok', 'pinterest', 'youtube'].filter((k) => /^https:\/\//i.test(s['social_' + k] || '')); %>
+        <% if (socials.length) { %><div class="social-links" aria-label="<%= t('Sekojiet mums') %>"><% socials.forEach((k) => { %><a href="<%= s['social_' + k] %>" target="_blank" rel="noopener" aria-label="<%= k[0].toUpperCase() + k.slice(1) %>"><%- include('social-icon', { name: k }) %></a><% }) %></div><% } %>
       </div>
       <div>
         <h4><%= t('Veikals') %></h4>

@@ -612,7 +612,7 @@ router.post('/subscribers/:id/delete', (req, res) => {
 const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
   'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification',
   'seo_title', 'seo_title_en', 'seo_description', 'seo_description_en',
-  'store_tagline_ru', 'announcement_ru', 'pause_message_ru', 'seo_title_ru', 'seo_description_ru'];
+  'store_tagline_ru', 'announcement_ru', 'pause_message_ru', 'seo_title_ru', 'seo_description_ru', 'social_facebook', 'social_instagram', 'social_tiktok', 'social_pinterest', 'social_youtube'];
 /* ---------- Партнёрские товары (ABOUT YOU и др.) ---------- */
 const aff = require('../src/affiliate');
 router.get('/affiliate', (req, res) => {
@@ -651,6 +651,10 @@ router.post('/settings', (req, res) => {
   for (const k of ['support_email', 'notify_email']) {
     const v = String(req.body[k] || '').trim();
     if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return back(res, '/admin/settings', `Неверный email: ${v}`);
+  }
+  for (const k of ['social_facebook', 'social_instagram', 'social_tiktok', 'social_pinterest', 'social_youtube']) {
+    const v = String(req.body[k] || '').trim();
+    if (v && !/^https:\/\/[^\s"'<>]+$/i.test(v)) return back(res, '/admin/settings', `Ссылка должна начинаться с https://: ${v}`);
   }
   for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, 500));
   setSetting('currency', /^[A-Z]{3}$/.test(String(req.body.currency || '').toUpperCase()) ? String(req.body.currency).toUpperCase() : 'EUR');
