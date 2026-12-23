@@ -37,6 +37,20 @@
       <h2>Company details</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
+    <% } else if (slug === 'business') { %>
+      <p>Looking for a gift for partners, clients or your team that says “Latvia” without being a plastic souvenir? Our mugs, tote bags, posters and clothing carry our own designs based on Latvian signs and words: Auseklis, Labdien, amber and rye bread.</p>
+      <h2>What we offer</h2>
+      <ul>
+        <li>Any product from the <a href="/catalog">catalogue</a> in the quantity you need, shipped to one address or directly to each recipient.</li>
+        <li>An individual price for orders from 10 items.</li>
+        <li>An invoice for your company with Latvian VAT.</li>
+        <li>Seasonal designs for Valentine’s Day, Jāņi (Midsummer) and 18 November.</li>
+      </ul>
+      <h2>Timing</h2>
+      <p>Every item is made to order. Production takes 2–5 business days, delivery within the EU usually <%= s.delivery_days %> business days. For holiday gifts, please write to us at least 3 weeks in advance.</p>
+      <h2>Get an offer</h2>
+      <p>Tell us which products, how many and by what date, and we will reply with a price within one business day. Or email <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>.</p>
+      <%- include('partials/contact-form') %>
     <% } %>
     <% } else { %>
     <% if (slug === 'shipping') { %>
@@ -71,6 +85,20 @@
       <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Tālrunis: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Atbildam vienas darba dienas laikā.</p>
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
+      <%- include('partials/contact-form') %>
+    <% } else if (slug === 'business') { %>
+      <p>Meklējat dāvanu partneriem, klientiem vai komandai, kas atgādina par Latviju, bet nav plastmasas suvenīrs? Mūsu krūzēm, auduma somām, plakātiem un apģērbam ir pašu zīmēti dizaini ar latviešu zīmēm un vārdiem: Auseklis, Labdien, dzintars un rupjmaize.</p>
+      <h2>Ko piedāvājam</h2>
+      <ul>
+        <li>Jebkuru preci no <a href="/catalog">kataloga</a> vajadzīgajā daudzumā, ar piegādi uz vienu adresi vai katram saņēmējam atsevišķi.</li>
+        <li>Individuālu cenu, pasūtot no 10 precēm.</li>
+        <li>Rēķinu uzņēmumam ar PVN.</li>
+        <li>Sezonas dizainus Valentīndienai, Jāņiem un 18. novembrim.</li>
+      </ul>
+      <h2>Termiņi</h2>
+      <p>Katra prece tiek izgatavota pēc pasūtījuma. Ražošana aizņem 2–5 darba dienas, piegāde ES parasti <%= s.delivery_days %> darba dienas. Svētku dāvanām, lūdzu, rakstiet vismaz 3 nedēļas iepriekš.</p>
+      <h2>Saņemt piedāvājumu</h2>
+      <p>Uzrakstiet, kuras preces, cik daudz un līdz kuram datumam vajag, un vienas darba dienas laikā atsūtīsim cenu. Vai rakstiet uz <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>.</p>
       <%- include('partials/contact-form') %>
     <% } %>
     <% } %>
