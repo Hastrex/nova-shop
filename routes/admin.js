@@ -578,7 +578,8 @@ router.post('/subscribers/:id/delete', (req, res) => {
 
 /* ---------- Настройки ---------- */
 const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
-  'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification'];
+  'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification',
+  'seo_title', 'seo_title_en', 'seo_description', 'seo_description_en'];
 /* ---------- Партнёрские товары (ABOUT YOU и др.) ---------- */
 const aff = require('../src/affiliate');
 router.get('/affiliate', (req, res) => {
