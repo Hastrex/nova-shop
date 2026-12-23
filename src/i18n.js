@@ -9,6 +9,17 @@ const LANGS = ['lv', 'en'];
 const DEFAULT_LANG = 'lv';
 
 const EN = {
+  // Партнёрская витрина (/mode)
+  'Mode': 'Fashion',
+  'Apģērbi, apavi un aksesuāri no partneru veikaliem. Pirkums notiek partnera vietnē.': 'Clothing, shoes and accessories from partner stores. You buy on the partner’s website.',
+  'Priekšskatījums: sadaļa vēl nav ieslēgta un pircējiem nav redzama.': 'Preview: this section is not switched on yet and customers can’t see it.',
+  'Šīs preces pārdod mūsu partneri. Poga «Pirkt» atver partnera veikalu, kur notiek pasūtījums, apmaksa, piegāde un atgriešana. Par pirkumiem caur šīm saitēm mēs saņemam komisiju — jums cena nemainās.': 'These products are sold by our partners. The “Buy” button opens the partner’s store, which handles the order, payment, delivery and returns. We earn a commission on purchases made through these links; your price stays the same.',
+  'Meklēt zīmolu vai preci…': 'Search brand or product…',
+  'Atlaides': 'On sale',
+  'Lielākās atlaides': 'Biggest discounts',
+  'Zīmoli:': 'Brands:',
+  'Pirkt partnera veikalā': 'Buy at partner store',
+  'Cenas un pieejamība tiek atjauninātas reizi dienā; aktuālā cena ir redzama partnera vietnē.': 'Prices and availability are updated once a day; the current price is shown on the partner’s website.',
   // Шапка и подвал
   'Pieslēgties': 'Sign in',
   'Izvēlne': 'Menu',
@@ -497,7 +508,7 @@ function middleware(req, res, next) {
   res.locals.canonPath = (l) => {
     const u = new URL(req.originalUrl, 'http://x');
     const out = new URLSearchParams();
-    for (const k of ['cat', 'page']) {
+    for (const k of ['cat', 'brand', 'page']) {
       const v = u.searchParams.get(k);
       if (v && !(k === 'page' && v === '1')) out.set(k, v);
     }

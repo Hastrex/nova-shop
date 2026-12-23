@@ -41,6 +41,7 @@
     <a href="/" class="logo"><img class="logo-mark" src="/img/brand/mark.svg" alt="" width="30" height="34"><%= s.store_name %></a>
     <nav class="nav" id="nav">
       <a href="/catalog" class="<%= path === '/catalog' ? 'on' : '' %>"><%= t('Katalogs') %></a>
+      <% if (s.aff_enabled === '1') { %><a href="/mode" class="<%= path === '/mode' ? 'on' : '' %>"><%= t('Mode') %></a><% } %>
       <% (typeof categories !== 'undefined' ? categories : []).slice(0, 4).forEach(c => { %>
         <a href="/catalog?cat=<%= c.slug %>"><%= tf(c, 'name') %></a>
       <% }) %>

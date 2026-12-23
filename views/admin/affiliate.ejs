@@ -1,0 +1,93 @@
+<%- include('_head') %>
+<% const eur = (c) => c ? (c / 100).toFixed(2).replace('.', ',') : ''; %>
+<div class="top"><div><h1>Партнёрские товары</h1><div class="sub">Витрина <a href="/mode" target="_blank" style="text-decoration:underline">/mode</a>: покупатель уходит по партнёрской ссылке (например, на aboutyou.lv), вы получаете комиссию от сети</div></div>
+  <a href="/mode" target="_blank" class="btn ghost">↗ Открыть витрину</a></div>
+
+<% if (done) { %><div class="flash">✓ Фид загружен: новых <%= done[0] %>, обновлено <%= done[1] %>, пропущено <%= done[2] %>, скрыто (нет в фиде) <%= done[3] %></div><% } %>
+
+<div class="kpis">
+  <div class="kpi dark"><span>Витрина</span><b><%= on ? 'Включена' : 'Выключена' %></b><small><%= on ? 'ссылка «Mode» в меню' : 'видна только вам' %></small></div>
+  <div class="kpi"><span>Товаров на витрине</span><b><%= totals.live %></b><small>всего <%= totals.n %></small></div>
+  <div class="kpi"><span>Переходов к партнёру</span><b><%= totals.clicks %></b><small>за всё время</small></div>
+  <div class="kpi"><span>Фид Tradedoubler</span><b><%= td ? 'Подключён' : 'Нет' %></b><small style="<%= td ? '' : 'color:#9a5b00' %>"><%= td ? 'фид ' + feeds.join(', ') : 'нужны переменные ниже' %></small></div>
+</div>
+
+<div class="g2e">
+  <div style="display:grid;gap:16px;align-content:start">
+    <form method="post" action="/admin/affiliate/settings" class="card form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3>Показ покупателям</h3>
+      <label class="toggle"><input type="checkbox" name="aff_enabled" value="1" <%= on ? 'checked' : '' %>> Показывать раздел «Mode» в меню и в карте сайта</label>
+      <p class="muted" style="margin:0;font-size:13px">Включайте, когда программа одобрена и на витрине есть товары. На каждой странице раздела есть пометка, что ссылки партнёрские.</p>
+      <button class="btn accent" style="justify-content:center">Сохранить</button>
+    </form>
+
+    <div class="card form">
+      <h3>Фид Tradedoubler</h3>
+      <% if (!td) { %>
+        <ol style="margin:0;padding-left:20px;line-height:1.8">
+          <li>Зарегистрируйтесь издателем на <a href="https://tradedoubler.com/for-publishers" target="_blank" rel="noopener" style="text-decoration:underline">tradedoubler.com</a>, укажите сайт <b>topbaltic.eu</b>.</li>
+          <li>Подайте заявку в программу About You (LV или Baltics) и дождитесь одобрения.</li>
+          <li>Кабинет → <b>Account → Manage tokens</b> → токен для <b>PRODUCTS</b>.</li>
+          <li>Узнайте номер фида программы (Tools → Product feeds).</li>
+          <li>Render → сервис → <b>Environment</b>: <code>TRADEDOUBLER_TOKEN</code> и <code>TRADEDOUBLER_FEED_ID</code>. Токен в чат не отправляйте.</li>
+        </ol>
+      <% } else { %>
+        <p class="muted" style="margin:0">Фид обновляется автоматически раз в сутки. Сеть разрешает не больше 3 загрузок в сутки.</p>
+        <% if (last) { %><p style="margin:0;font-size:13px">Последняя загрузка: <%= new Date(last.at).toLocaleString('ru-RU', { timeZone: 'Europe/Riga' }) %> — новых <%= last.added %>, обновлено <%= last.updated %>, скрыто <%= last.hidden %></p><% } %>
+        <form method="post" action="/admin/affiliate/sync" data-confirm="Загрузить фид сейчас? Это одна из 3 загрузок в сутки.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn accent" style="justify-content:center;width:100%">Загрузить фид сейчас</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/affiliate/save" class="card form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+    <h3><%= edit ? 'Изменить товар' : 'Добавить товар вручную' %></h3>
+    <p class="muted" style="margin:0;font-size:13px">Партнёрскую ссылку на товар создайте в кабинете сети (Deep link). Фото — только из фида или баннеров сети, не копируйте с сайта магазина.</p>
+    <div class="field"><label>Название</label><input name="title" required maxlength="200" value="<%= edit ? edit.title : '' %>"></div>
+    <div class="cols2">
+      <div class="field"><label>Бренд</label><input name="brand" maxlength="80" value="<%= edit ? edit.brand || '' : '' %>"></div>
+      <div class="field"><label>Категория</label><input name="category" maxlength="80" value="<%= edit ? edit.category || '' : '' %>" placeholder="Например, Kurpes"></div>
+    </div>
+    <div class="cols2">
+      <div class="field"><label>Цена, €</label><input name="price" required inputmode="decimal" value="<%= edit ? eur(edit.price_cents) : '' %>"></div>
+      <div class="field"><label>Старая цена, € (если скидка)</label><input name="old_price" inputmode="decimal" value="<%= edit ? eur(edit.old_price_cents) : '' %>"></div>
+    </div>
+    <div class="field"><label>Партнёрская ссылка (https://…)</label><input name="url" required type="url" value="<%= edit ? edit.url : '' %>"></div>
+    <div class="field"><label>Ссылка на фото (https://…)</label><input name="image" type="url" value="<%= edit ? edit.image || '' : '' %>"></div>
+    <div class="inline"><button class="btn accent"><%= edit ? 'Сохранить' : 'Добавить' %></button><% if (edit) { %><a href="/admin/affiliate" class="btn ghost">Отмена</a><% } %></div>
+  </form>
+</div>
+
+<div class="filters" style="margin-top:16px">
+  <form class="inline" action="/admin/affiliate"><input class="inp" style="width:280px" name="q" value="<%= q %>" placeholder="Поиск по названию или бренду"><button class="btn ghost">Найти</button></form>
+</div>
+<div class="card" style="padding:6px 10px">
+  <% if (!items.length) { %><p class="muted" style="padding:14px">Товаров пока нет. Подключите фид или добавьте товар вручную.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Товар</th><th>Цена</th><th>Источник</th><th>Клики</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+      <% items.forEach(p => { %>
+        <tr>
+          <td><img class="thumb" src="<%= p.image || '/img/placeholder.svg' %>" alt="" referrerpolicy="no-referrer"></td>
+          <td><a href="/admin/affiliate?edit=<%= p.id %>"><b><%= p.title %></b></a><div class="muted"><%= [p.brand, p.category].filter(Boolean).join(' · ') || '—' %></div></td>
+          <td><b><%= eur(p.price_cents) %> €</b><% if (p.old_price_cents) { %><div class="muted"><s><%= eur(p.old_price_cents) %> €</s></div><% } %></td>
+          <td class="muted"><%= p.source === 'tradedoubler' ? 'Tradedoubler' : 'вручную' %></td>
+          <td><%= p.clicks %></td>
+          <td><span class="status <%= p.active && p.in_stock ? 'st-delivered' : '' %>"><%= !p.active ? 'Скрыт' : p.in_stock ? 'На витрине' : 'Нет в наличии' %></span></td>
+          <td class="inline">
+            <a class="btn ghost" href="<%= p.url %>" target="_blank" rel="noopener noreferrer" title="Проверить ссылку">↗</a>
+            <form method="post" action="/admin/affiliate/<%= p.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost"><%= p.active ? 'Скрыть' : 'Показать' %></button></form>
+            <form method="post" action="/admin/affiliate/<%= p.id %>/delete" data-confirm="Удалить товар?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">✕</button></form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('_foot') %>
