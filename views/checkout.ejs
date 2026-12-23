@@ -40,6 +40,7 @@
       <div class="row"><span><%= t('Piegāde') %></span><span id="sumShip">—</span></div>
       <div class="row total"><span><%= t('Kopā apmaksai') %></span><span id="sumTotal">—</span></div>
       <div class="row vat" id="sumVatRow"<%= (s.vat_enabled === '1' && Number(s.vat_rate) > 0) ? '' : ' hidden' %>><span><%= t('t.sk. PVN') %> <%= s.vat_rate %>%</span><span id="sumVat">—</span></div>
+      <p class="muted" id="customsNote" hidden style="font-size:13px;margin-top:10px"><%= t('Piegādei ārpus ES cena ir bez Latvijas PVN. Saņēmēja valstī var būt jāmaksā importa nodokļi un muitas maksas.') %></p>
       <button class="btn accent block" style="margin-top:18px" id="payBtn"><%= stripeOn ? t('Pasūtīt un apmaksāt') : t('Pasūtīt ar pienākumu maksāt') %></button>
       <div class="secure"><% if (stripeOn) { %><%- include('partials/icon', { name: 'lock', size: 14 }) %><% } %> <%= stripeOn ? t('🔒 Apmaksa drošajā Stripe lapā').replace('🔒 ', '') : t('Mēs sazināsimies ar jums par apmaksu') %></div>
     </aside>

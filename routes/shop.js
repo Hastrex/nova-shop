@@ -7,7 +7,7 @@ const { sendMail, shopInbox } = require('../src/mailer');
 const promo = require('../src/promo');
 const { markPaid, notifyCustomer, notifyShop } = require('../src/dropship');
 const { applyPriorPrice, vatIncluded, vatRateOf } = require('../src/pricing');
-const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE } = require('../src/countries');
+const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
 const PER_PAGE = 12;
@@ -133,7 +133,7 @@ router.get('/product/:slug', (req, res, next) => {
 router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
 
 // Пересчёт корзины на сервере (цены берутся только из БД)
-function priceCart(rawItems, { code, email } = {}) {
+function priceCart(rawItems, { code, email, country } = {}) {
   const s = settings();
   const items = [];
   const getP = db.prepare(`SELECT p.id, p.title, p.title_en, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku
@@ -150,15 +150,18 @@ function priceCart(rawItems, { code, email } = {}) {
   const pr = code && items.length ? promo.evaluate(code, { subtotal, email }) : { ok: false, discount: 0, freeShipping: false };
   const discount = pr.ok ? pr.discount : 0;
   const afterDiscount = subtotal - discount;
-  const freeFrom = parseInt(s.free_shipping_from, 10) || 0;
-  const shipping = items.length && !pr.freeShipping && !(freeFrom && afterDiscount >= freeFrom) ? parseInt(s.shipping_price, 10) || 0 : 0;
-  return { items, subtotal, discount, afterDiscount, shipping, total: afterDiscount + shipping, freeFrom, promo: pr };
+  const rule = shippingRule(country, s);
+  const freeFrom = rule.freeFrom;
+  const shipping = items.length && !pr.freeShipping && !(freeFrom && afterDiscount >= freeFrom) ? rule.cents : 0;
+  // За пределами ЕС латвийский НДС не начисляется (экспорт), импортные сборы платит получатель
+  const vatRate = rule.eu ? vatRateOf(s) : null;
+  return { items, subtotal, discount, afterDiscount, shipping, total: afterDiscount + shipping, freeFrom, promo: pr, vatRate, eu: rule.eu };
 }
 
 const promoMessage = (req, res, pr) => (pr && pr.error ? req.t(pr.error, pr.params && pr.params.sumCents ? { sum: res.locals.fmt(pr.params.sumCents) } : undefined) : null);
 
 router.post('/api/cart', (req, res) => {
-  const c = priceCart(req.body.items, { code: req.body.code });
+  const c = priceCart(req.body.items, { code: req.body.code, country: req.body.country });
   res.json({
     promo: req.body.code ? {
       ok: c.promo.ok, code: c.promo.ok ? c.promo.promo.code : promo.normalize(req.body.code),
@@ -170,7 +173,8 @@ router.post('/api/cart', (req, res) => {
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.total),
-    vat: vatRateOf(settings()) ? res.locals.fmt(vatIncluded(c.total, vatRateOf(settings()))) : null,
+    vat: c.vatRate ? res.locals.fmt(vatIncluded(c.total, c.vatRate)) : null,
+    outsideEu: !c.eu,
     toFree: c.freeFrom && !c.promo.freeShipping && c.afterDiscount < c.freeFrom ? res.locals.fmt(c.freeFrom - c.afterDiscount) : null,
     freePct: c.freeFrom ? Math.min(100, Math.round((c.afterDiscount / c.freeFrom) * 100)) : 100,
   });
@@ -190,7 +194,7 @@ router.post('/checkout', async (req, res, next) => {
     try { raw = JSON.parse(req.body.cart || '[]'); } catch { raw = []; }
     const email0 = String(req.body.email || '').trim().toLowerCase();
     const code = promo.normalize(req.body.promo);
-    const c = priceCart(raw, { code, email: email0 });
+    const c = priceCart(raw, { code, email: email0, country: String(req.body.country_code || '').trim().toUpperCase() });
     const f = {};
     for (const k of ['email', 'name', 'phone', 'address', 'city', 'zip', 'country_code', 'state']) f[k] = String(req.body[k] || '').trim().slice(0, 200);
     f.email = f.email.toLowerCase();
@@ -213,7 +217,7 @@ router.post('/checkout', async (req, res, next) => {
     const orderId = db.transaction(() => {
       const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents, vat_rate)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
-        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount, vatRateOf(s)).lastInsertRowid;
+        c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount, c.vatRate).lastInsertRowid;
       const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
       for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, res.locals.tf(i, 'title'), i.image, i.qty, i.price_cents, i.cost_cents);
       return id;
