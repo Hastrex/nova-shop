@@ -56,7 +56,7 @@ tbody tr:hover { background: #faf9f7; }
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: #efe9df; color: var(--ink-2); white-space: nowrap; }
 .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .st-paid, .st-processing, .st-queued, .st-manual { background: #fff1d6; color: #9a5b00; }
-.st-shipped, .st-sent { background: #e1ecff; color: #1f4fb8; }
+.st-scheduled-nl, .st-shipped, .st-sent { background: #e1ecff; color: #1f4fb8; }
 .st-delivered { background: #e2f5e8; color: #13693a; }
 .st-cancelled, .st-refunded, .st-failed { background: #fde8e3; color: #a3260a; }
 .muted { color: var(--muted); }

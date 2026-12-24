@@ -1,7 +1,8 @@
 <%- include('_head') %>
-<% const AUD = { all: 'Все подписчики', lv: 'Латышская версия', en: 'Английская версия' };
-   const ST = { sending: ['st-paid', 'Отправляется'], sent: ['st-delivered', 'Отправлена'], failed: ['st-cancelled', 'Ошибка'] }; %>
-<div class="top"><div><h1>Рассылки</h1><div class="sub">Письма подписчикам из подвала сайта · всего подписчиков: <b><%= counts.all %></b> (LV <%= counts.lv %> · EN <%= counts.en %>)</div></div>
+<% const AUD = { all: 'Все подписчики', lv: 'Латышская версия', en: 'Английская версия', ru: 'Русская версия' };
+   const ST = { scheduled: ['st-scheduled-nl', 'Запланирована'], sending: ['st-paid', 'Отправляется'], sent: ['st-delivered', 'Отправлена'], failed: ['st-cancelled', 'Ошибка'], cancelled: ['st-cancelled', 'Отменена'] };
+   const picked = (draft.product_ids || []).map(Number); %>
+<div class="top"><div><h1>Рассылки</h1><div class="sub">Письма подписчикам из подвала сайта · всего подписчиков: <b><%= counts.all %></b> (LV <%= counts.lv %> · EN <%= counts.en %> · RU <%= counts.ru %>)</div></div>
   <a href="/admin/users#subs" class="btn ghost">Подписчики →</a></div>
 <% if (!smtp) { %><div class="flash err">Почта (SMTP) не настроена — письма отправить нельзя. Добавьте в Render → Environment переменные SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS и MAIL_FROM (например, от Brevo или Zoho) и перезапустите сайт.</div><% } %>
 <div class="edit">
@@ -16,9 +17,16 @@
     <div class="field"><label>Тема</label><input name="subject" required maxlength="200" value="<%= draft.subject || '' %>" placeholder="Например: −15% на всё до воскресенья"></div>
     <div class="field"><label>Текст письма</label><textarea name="body" rows="12" required placeholder="Пустая строка — новый абзац. Ссылки станут кликабельными."><%= draft.body || '' %></textarea></div>
     <% if (promos.length) { %><div class="hint">Активные промокоды: <% promos.forEach((p, i) => { %><b><%= p.code %></b> (<%= p.type === 'percent' ? '−' + p.value + '%' : p.type === 'fixed' ? '−' + fmt(p.value) : 'доставка 0 €' %>)<%= i < promos.length - 1 ? ', ' : '' %><% }) %>. Ссылка с кодом: <%= baseUrl %>/?promo=КОД</div><% } %>
+    <div class="field"><label>Товары в письме (до 6)</label>
+      <div style="max-height:220px;overflow:auto;border:1px solid var(--line, #e4dccd);padding:8px 10px;display:grid;gap:4px">
+        <% products.forEach(p => { %><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-weight:400;margin:0"><input type="checkbox" name="product_ids" value="<%= p.id %>" style="width:auto;flex:none;margin:0" <%= picked.includes(p.id) ? 'checked' : '' %>> <%= p.title %> <span class="muted">· <%= fmt(p.price_cents) %></span></label><% }) %>
+      </div>
+      <div class="hint">Под текстом появятся карточки с фото, названием на языке подписчика и ценой. Ссылки помечены utm_source=newsletter, их видно в статистике.</div></div>
+    <div class="field"><label>Отправить позже (время в Риге)</label><input type="datetime-local" name="send_at" value="<%= draft.send_at || '' %>"><div class="hint">Заполните и нажмите «Запланировать». До отправки рассылку можно отменить в истории ниже.</div></div>
     <div class="inline">
       <button class="btn ghost" name="action" value="test">Отправить тест себе (<%= adminEmail %>)</button>
-      <button class="btn accent" name="action" value="send" data-confirm-send <%= smtp ? '' : 'disabled' %>>Отправить подписчикам</button>
+      <button class="btn ghost" name="action" value="schedule">Запланировать</button>
+      <button class="btn accent" name="action" value="send" data-confirm-send <%= smtp ? '' : 'disabled' %>>Отправить подписчикам сейчас</button>
     </div>
   </form>
   <div style="display:grid;gap:16px;align-content:start">
@@ -36,9 +44,10 @@
     <tbody><% campaigns.forEach(c => { const st = ST[c.status] || ['', c.status]; %>
       <tr><td class="muted"><%= new Date(c.created_at + 'Z').toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) %></td>
         <td><b><%= c.subject %></b><div class="muted"><%= c.body.length > 90 ? c.body.slice(0, 90) + '…' : c.body %></div></td>
-        <td><%= AUD[c.audience] || c.audience %></td>
+        <td><%= AUD[c.audience] || c.audience %><% if (c.send_at) { %><div class="muted" style="font-size:12px">на <%= utcToRiga(c.send_at) %></div><% } %></td>
         <td><%= c.sent %> / <%= c.total %><%= c.failed ? ' · ошибок: ' + c.failed : '' %><% if (c.error) { %><div class="muted" style="font-size:12px"><%= c.error %></div><% } %></td>
-        <td><span class="status <%= st[0] %>"><%= st[1] %></span></td></tr>
+        <td><span class="status <%= st[0] %>"><%= st[1] %></span>
+          <% if (c.status === 'scheduled') { %><form method="post" action="/admin/newsletter/<%= c.id %>/cancel" style="margin-top:6px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost" style="padding:4px 10px;font-size:12px">Отменить</button></form><% } %></td></tr>
     <% }) %></tbody>
   </table></div><% } %>
 </div>

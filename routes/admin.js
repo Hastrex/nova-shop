@@ -10,7 +10,7 @@ const { mailEnabled } = require('../src/mailer');
 const router = express.Router();
 router.use(requireAdmin);
 router.use((req, res, next) => {
-  res.locals.flash = req.query.ok ? 'Сохранено' : req.query.test ? 'Тестовое письмо отправлено — проверьте почту' : req.query.started ? `Рассылка запущена: ${parseInt(req.query.started, 10) || 0} писем. Обновите страницу, чтобы увидеть прогресс.` : (req.query.err || null);
+  res.locals.flash = req.query.ok ? 'Сохранено' : req.query.test ? 'Тестовое письмо отправлено — проверьте почту' : req.query.scheduled ? 'Рассылка запланирована, её видно в истории ниже' : req.query.cancelled ? 'Запланированная рассылка отменена' : req.query.started ? `Рассылка запущена: ${parseInt(req.query.started, 10) || 0} писем. Обновите страницу, чтобы увидеть прогресс.` : (req.query.err || null);
   res.locals.flashErr = !!req.query.err;
   res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
   res.locals.newWithdrawals = db.prepare("SELECT COUNT(*) c FROM withdrawals WHERE status = 'new'").get().c;
@@ -421,32 +421,65 @@ router.post('/discounts/:id/delete', (req, res) => {
 
 /* ---------- Рассылки ---------- */
 const newsletter = require('../src/newsletter');
+// Время в Риге ('YYYY-MM-DDTHH:MM') → UTC для SQLite ('YYYY-MM-DD HH:MM:SS'); null, если не разобрать
+function rigaToUtc(local) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(local || ''));
+  if (!m) return null;
+  const guess = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+  const tz = 'Europe/Riga';
+  const asRiga = (ms) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute);
+  };
+  const utc = guess - (asRiga(guess) - guess);
+  return new Date(utc).toISOString().slice(0, 19).replace('T', ' ');
+}
+const utcToRiga = (sql) => new Date(String(sql).replace(' ', 'T') + 'Z').toLocaleString('ru-RU', { timeZone: 'Europe/Riga', dateStyle: 'short', timeStyle: 'short' });
+
+const NL_AUD = ['all', 'lv', 'en', 'ru'];
 router.get('/newsletter', (req, res) => {
-  const counts = { all: newsletter.audienceList('all').length, lv: newsletter.audienceList('lv').length, en: newsletter.audienceList('en').length };
+  const counts = Object.fromEntries(NL_AUD.map((a) => [a, newsletter.audienceList(a).length]));
   const campaigns = db.prepare('SELECT * FROM campaigns ORDER BY id DESC LIMIT 50').all();
   const draft = (() => { try { return JSON.parse(settings().newsletter_draft || '{}'); } catch { return {}; } })();
   const promos = db.prepare("SELECT code, type, value FROM promo_codes WHERE active = 1 ORDER BY id DESC LIMIT 20").all();
-  res.render('admin/newsletter', { title: 'Рассылки', counts, campaigns, draft, promos, smtp: newsletter.mailEnabled(), adminEmail: req.user.email });
+  const products = db.prepare('SELECT id, title, price_cents FROM products WHERE active = 1 AND parent_id IS NULL ORDER BY title').all();
+  res.render('admin/newsletter', { title: 'Рассылки', counts, campaigns, draft, promos, products, utcToRiga, smtp: newsletter.mailEnabled(), adminEmail: req.user.email });
 });
 router.post('/newsletter', async (req, res) => {
   const subject = String(req.body.subject || '').trim().slice(0, 200);
   const body = String(req.body.body || '').trim().slice(0, 20000);
-  const audience = ['all', 'lv', 'en'].includes(req.body.audience) ? req.body.audience : 'all';
-  setSetting('newsletter_draft', JSON.stringify({ subject, body, audience }));
+  const audience = NL_AUD.includes(req.body.audience) ? req.body.audience : 'all';
+  const picked = [].concat(req.body.product_ids || []).map((x) => parseInt(x, 10)).filter(Number.isFinite).slice(0, 6);
+  const productIds = picked.join(',');
+  const sendAtLocal = String(req.body.send_at || '').trim();
+  setSetting('newsletter_draft', JSON.stringify({ subject, body, audience, product_ids: picked, send_at: sendAtLocal }));
   if (!subject || !body) return back(res, '/admin/newsletter', 'Заполните тему и текст письма');
   const baseUrl = res.locals.baseUrl;
   if (req.body.action === 'test') {
     try {
-      await newsletter.sendTest({ to: req.user.email, subject, body, lang: audience === 'en' ? 'en' : 'lv', baseUrl });
+      await newsletter.sendTest({ to: req.user.email, subject, body, lang: ['en', 'ru'].includes(audience) ? audience : 'lv', baseUrl, productIds });
       return res.redirect(`/admin/newsletter?test=1`);
     } catch (e) { return back(res, '/admin/newsletter', `Тест не отправлен: ${e.message}`); }
+  }
+  if (req.body.action === 'schedule') {
+    const sendAt = rigaToUtc(sendAtLocal);
+    if (!sendAt) return back(res, '/admin/newsletter', 'Укажите дату и время отправки');
+    if (new Date(sendAt.replace(' ', 'T') + 'Z') <= new Date()) return back(res, '/admin/newsletter', 'Время отправки уже прошло');
+    newsletter.startCampaign({ subject, body, audience, baseUrl, productIds, sendAt });
+    setSetting('newsletter_draft', '{}');
+    return res.redirect('/admin/newsletter?scheduled=1');
   }
   if (!newsletter.mailEnabled()) return back(res, '/admin/newsletter', 'Почта (SMTP) не настроена — рассылку отправить нельзя');
   const n = newsletter.audienceList(audience).length;
   if (!n) return back(res, '/admin/newsletter', 'В выбранной аудитории нет подписчиков');
-  newsletter.startCampaign({ subject, body, audience, baseUrl });
+  newsletter.startCampaign({ subject, body, audience, baseUrl, productIds });
   setSetting('newsletter_draft', '{}');
   res.redirect(`/admin/newsletter?started=${n}`);
+});
+router.post('/newsletter/:id/cancel', (req, res) => {
+  const ok = newsletter.cancelScheduled(parseInt(req.params.id, 10));
+  if (!ok) return back(res, '/admin/newsletter', 'Эту рассылку уже нельзя отменить');
+  res.redirect('/admin/newsletter?cancelled=1');
 });
 
 /* ---------- Сообщения с сайта ---------- */
