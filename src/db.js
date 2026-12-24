@@ -342,6 +342,7 @@ const DEFAULT_SETTINGS = {
   vat_enabled: '1',
   vat_rate: '21',
   shop_paused: '0',
+  theme_xmas: '0',
   pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',
   pause_message_en: 'The shop is closed for a short while. We will be taking orders again soon.',
   // Русская версия витрины

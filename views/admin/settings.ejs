@@ -90,6 +90,12 @@
       <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
     </div>
     <div class="card form">
+      <h3>Праздничное оформление</h3>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="theme_xmas" value="1" <%= s.theme_xmas === '1' ? 'checked' : '' %>> Рождество и Новый год</label>
+      <div class="hint" style="margin-bottom:10px">Тихий снег, зелёно-золотая полоса сверху и гирлянда под шапкой. Снег не показывается тем, у кого в системе выключена анимация. Текст полосы сверху меняется в поле «Объявление».</div>
+      <button class="btn accent" style="justify-content:center">Сохранить настройки</button>
+    </div>
+    <div class="card form">
       <h3>Пауза магазина</h3>
       <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="shop_paused" value="1" <%= s.shop_paused === '1' ? 'checked' : '' %>> Временно не принимать заказы</label>
       <div class="hint" style="margin-bottom:10px">Сайт работает, но оформить заказ нельзя, сверху видно сообщение. Удобно на время отпуска или проблем у поставщика.</div>

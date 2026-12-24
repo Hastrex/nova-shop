@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="/css/style.css?v=<%= v %>">
   <% if (typeof jsonLd !== 'undefined' && jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script><% } %>
 </head>
-<body>
+<body<%- s.theme_xmas === '1' ? ' class="xmas"' : '' %>>
 <% if (s.shop_paused === '1') { %><div class="announce announce-pause"><%= ts('pause_message') %></div><% } else if (ts('announcement')) { %><div class="announce"><%= ts('announcement') %></div><% } %>
 <header class="header" id="header">
   <div class="container">

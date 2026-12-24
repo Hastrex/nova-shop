@@ -529,3 +529,14 @@ html.policy-open { overflow: hidden; }
 
 .footer .sub-promo { margin: 14px 0 0; color: var(--gold-2, #d4b98a); font-size: 14px; }
 .footer .sub-promo b { color: var(--bg); font-weight: 500; }
+
+/* ---------- Seasonal: Christmas (settings.theme_xmas) ---------- */
+body.xmas .announce:not(.announce-pause) { background: linear-gradient(90deg, #0f2a1d, #163a28 50%, #0f2a1d); color: #e9d6a8; }
+body.xmas .announce:not(.announce-pause)::before,
+body.xmas .announce:not(.announce-pause)::after { content: '❄'; display: inline-block; margin: 0 .9em; opacity: .75; letter-spacing: 0; }
+body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #b3262e 2.2px, transparent 2.8px) 0 0 / 48px 6px repeat-x,
+              radial-gradient(circle at 50% 50%, #d4b98a 2.2px, transparent 2.8px) 16px 0 / 48px 6px repeat-x,
+              radial-gradient(circle at 50% 50%, #2f6b45 2.2px, transparent 2.8px) 32px 0 / 48px 6px repeat-x; }
+.snow { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
