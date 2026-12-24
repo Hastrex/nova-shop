@@ -661,6 +661,7 @@ router.post('/settings', (req, res) => {
   setSetting('free_shipping_from', toCents(req.body.free_shipping_from));
   setSetting('shipping_price', toCents(req.body.shipping_price));
   setSetting('shop_paused', req.body.shop_paused ? '1' : '0');
+  setSetting('theme_xmas', req.body.theme_xmas ? '1' : '0');
   setSetting('vat_enabled', req.body.vat_enabled ? '1' : '0');
   setSetting('abandoned_enabled', req.body.abandoned_enabled ? '1' : '0');
   setSetting('review_request_enabled', req.body.review_request_enabled ? '1' : '0');
