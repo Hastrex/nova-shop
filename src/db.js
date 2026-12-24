@@ -279,7 +279,9 @@ addColumn('users', 'totp_secret', 'TEXT');                           // 2FA (к�
 addColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('subscribers', 'confirmed', 'INTEGER NOT NULL DEFAULT 1'); // старые подписчики считаются подтверждёнными
 addColumn('subscribers', 'confirmed_at', 'TEXT');
-addColumn('subscribers', 'welcome_code', 'TEXT'); // личный промокод за подписку
+addColumn('subscribers', 'welcome_code', 'TEXT');
+addColumn('campaigns', 'send_at', 'TEXT');          // запланированная отправка (UTC, 'YYYY-MM-DD HH:MM:SS'); статус 'scheduled'
+addColumn('campaigns', 'product_ids', 'TEXT');      // товары в письме: '12,31,66' // личный промокод за подписку
 addColumn('orders', 'reminded_at', 'TEXT'); // когда отправлено напоминание о неоплаченном заказе
 addColumn('orders', 'shipped_at', 'TEXT');      // когда заказ впервые получил статус «отправлен»/«доставлен»
 addColumn('orders', 'review_asked_at', 'TEXT'); // когда отправлена просьба оставить отзыв
