@@ -12,6 +12,7 @@
   <link rel="canonical" href="<%= _canon %>">
   <meta name="csrf" content="<%= csrf %>">
   <% if (s.google_verification) { %><meta name="google-site-verification" content="<%= s.google_verification %>"><% } %>
+  <% if (s.pinterest_verification) { %><meta name="p:domain_verify" content="<%= s.pinterest_verification %>"><% } %>
   <meta property="og:title" content="<%= (typeof fullTitle !== 'undefined' && fullTitle) || title || s.store_name %>">
   <meta property="og:site_name" content="<%= s.store_name %>">
   <meta property="og:description" content="<%= _desc %>">

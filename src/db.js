@@ -334,6 +334,7 @@ const DEFAULT_SETTINGS = {
   processing_days: '1–3',
   delivery_days: '5–12',
   google_verification: '',
+  pinterest_verification: '',
   welcome_percent: '10', abandoned_enabled: '1', review_request_enabled: '1', review_request_days: '14',
   social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
