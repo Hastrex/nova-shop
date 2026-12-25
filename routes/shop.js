@@ -8,6 +8,8 @@ const promo = require('../src/promo');
 const giftcards = require('../src/giftcards');
 const { markPaid, notifyCustomer, notifyShop } = require('../src/dropship');
 const { applyPriorPrice, vatIncluded, vatRateOf } = require('../src/pricing');
+const aff = require('../src/affiliate');
+const { heroProducts } = require('../src/season');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
@@ -27,7 +29,7 @@ router.get('/', (req, res) => {
   // Если хитов ещё нет — показываем новинки, чтобы главная не была пустой
   applyPriorPrice(featured); applyPriorPrice(fresh);
   const highlight = featured.length ? featured : fresh;
-  res.render('index', { title: '', featured: highlight, fresh, hasFeatured: featured.length > 0,
+  res.render('index', { title: '', hero: heroProducts(highlight), featured: highlight, fresh, hasFeatured: featured.length > 0,
     fullTitle: res.locals.ts('seo_title') || '', metaDesc: res.locals.ts('seo_description') || '' });
 });
 
@@ -121,7 +123,7 @@ function colorLabel(label, lang) {
 }
 
 router.get('/product/:slug', (req, res, next) => {
-  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.name_ru AS cat_name_ru, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
+  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.name_ru AS cat_name_ru, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.method AS sup_method, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
   applyPriorPrice(p);
   if (p.parent_id) {
@@ -461,7 +463,7 @@ router.get('/sitemap.xml', (req, res) => {
   const paths = ['/', '/catalog', '/gift-card', ...Object.keys(PAGES).map((p) => `/page/${p}`)];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
-  if (settings().aff_enabled === '1') paths.push('/mode');
+  if (aff.inMenu()) paths.push('/mode');
   const esc = (u) => u.replace(/&/g, '&amp;');
   const url = (p, l) => esc(`${base}${p}${p.includes('?') ? '&' : '?'}lang=${l}`);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map((p) => ['lv', 'en', 'ru'].map((l) => `  <url><loc>${url(p, l)}</loc>${['lv', 'en', 'ru'].map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${url(p, a)}"/>`).join('')}</url>`).join('\n')).join('\n')}\n</urlset>`;

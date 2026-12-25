@@ -97,6 +97,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hero-side.one { grid-template-rows: 1fr; }
 .hero-tile { overflow: hidden; position: relative; background: #1a1815; display: block; min-height: 300px; }
 .hero-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.6s var(--ease), opacity .6s; opacity: .92; }
+.hero-tile.lift { background: #fff; }
+.hero-tile.lift img { top: -28px; object-position: bottom; opacity: 1; }
 .hero-tile:hover img { transform: scale(1.04); opacity: 1; }
 .hero-tile .tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 30px; display: flex; align-items: end; justify-content: space-between; gap: 16px; color: var(--bg); background: linear-gradient(0deg, rgba(13, 12, 10, .78), transparent); }
 .hero-tile .tag b { font-family: var(--display); font-size: 24px; font-weight: 400; display: block; line-height: 1.2; }
@@ -403,6 +405,7 @@ html.policy-open { overflow: hidden; }
   .hero-side { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
   .hero-side.one { grid-template-columns: 1fr; }
   .hero-tile { aspect-ratio: 4 / 5; min-height: 0; }
+  .hero-tile.lift img { top: -56px; }
   .hero-stats { gap: 30px; }
   .band { padding: 56px 34px; }
   .band::before { inset: 12px; }

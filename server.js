@@ -116,6 +116,7 @@ app.use(require('./src/stats').middleware);
 app.use((req, res, next) => {
   if (!req.path.startsWith('/admin')) {
     res.locals.categories = require('./src/db').db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1 AND p.parent_id IS NULL) AS cnt FROM categories c ORDER BY sort, name').all();
+    res.locals.modeInMenu = require('./src/affiliate').inMenu();
   }
   next();
 });

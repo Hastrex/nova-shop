@@ -649,7 +649,7 @@ router.post('/subscribers/:id/delete', (req, res) => {
 });
 
 /* ---------- Настройки ---------- */
-const SETTING_KEYS = ['policy_version', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
+const SETTING_KEYS = ['policy_version', 'hero_schedule', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
   'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification', 'pinterest_verification',
   'seo_title', 'seo_title_en', 'seo_description', 'seo_description_en',
   'store_tagline_ru', 'announcement_ru', 'pause_message_ru', 'seo_title_ru', 'seo_description_ru', 'social_facebook', 'social_instagram', 'social_tiktok', 'social_pinterest', 'social_youtube'];
@@ -662,7 +662,7 @@ router.get('/affiliate', (req, res) => {
   const totals = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(active = 1 AND in_stock = 1), 0) live, COALESCE(SUM(clicks), 0) clicks FROM affiliate_products').get();
   const edit = req.query.edit ? db.prepare('SELECT * FROM affiliate_products WHERE id = ?').get(parseInt(req.query.edit, 10) || 0) : null;
   let last = null; try { last = JSON.parse(settings().aff_last_sync || 'null'); } catch { /* нет */ }
-  res.render('admin/affiliate', { title: 'Партнёрские товары', done: /^[\d.]+$/.test(String(req.query.done || '')) ? String(req.query.done).split('.') : null, items, totals, q, edit, last, td: aff.tdEnabled(), feeds: aff.feedIds(), on: aff.isOn() });
+  res.render('admin/affiliate', { title: 'Партнёрские товары', done: /^[\d.]+$/.test(String(req.query.done || '')) ? String(req.query.done).split('.') : null, items, totals, q, edit, last, td: aff.tdEnabled(), feeds: aff.feedIds(), on: aff.isOn(), menuMin: aff.MENU_MIN });
 });
 router.post('/affiliate/settings', (req, res) => {
   setSetting('aff_enabled', req.body.aff_enabled ? '1' : '0');

@@ -6,17 +6,17 @@
   const DICT = {
     lv: {
       added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
-      less: 'Mazāk', more: 'Vairāk', qty: 'Daudzums', perPc: '/ gab.', remove: 'Dzēst', wait: 'Uzgaidiet…', inStock: 'Ir noliktavā',
+      less: 'Mazāk', more: 'Vairāk', qty: 'Daudzums', perPc: '/ gab.', remove: 'Dzēst', wait: 'Uzgaidiet…',
       left: '— atlikuši {n} gab.', out: 'Nav pieejams', subscribed: 'Paldies! Apstipriniet pierakstīšanos e-pastā ✦',
     },
     en: {
       added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
-      less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…', inStock: 'In stock',
+      less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…',
       left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! Please confirm via the email we sent ✦',
     },
     ru: {
       added: 'Добавлено в корзину', checkout: 'Оформить →', addedShort: 'Добавлено', toFree: 'Добавьте ещё на <b>{sum}</b> для бесплатной доставки',
-      less: 'Меньше', more: 'Больше', qty: 'Количество', perPc: '/ шт.', remove: 'Удалить', wait: 'Подождите…', inStock: 'В наличии',
+      less: 'Меньше', more: 'Больше', qty: 'Количество', perPc: '/ шт.', remove: 'Удалить', wait: 'Подождите…',
       left: '— осталось {n} шт.', out: 'Нет в наличии', subscribed: 'Спасибо! Подтвердите подписку в письме, которое мы отправили ✦',
     },
   };
@@ -179,7 +179,7 @@
     add.toggleAttribute('disabled', stock < 1);
     $('#variantName').textContent = b.dataset.label;
     $('#pdpPrice').innerHTML = `<b>${esc(b.dataset.price)}</b>${b.dataset.compare ? `<s>${esc(b.dataset.compare)}</s>` : ''}`;
-    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">${T('inStock')}${stock < 10 ? ' ' + T('left', { n: stock }) : ''}</span>` : `<span class="status st-cancelled">${T('out')}</span>`;
+    $('#stockLine').innerHTML = stock > 0 ? `<span class="stock-ok">${esc($('#stockLine').dataset.in)}${stock < 10 ? ' ' + T('left', { n: stock }) : ''}</span>` : `<span class="status st-cancelled">${T('out')}</span>`;
     const q = $('#qty'); if (q) { q.max = Math.max(1, Math.min(stock, 99)); q.value = Math.min(Number(q.value) || 1, Number(q.max)); }
     if (b.dataset.image) {
       $('#mainImg').src = b.dataset.image;

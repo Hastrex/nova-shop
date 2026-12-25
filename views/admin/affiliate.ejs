@@ -6,7 +6,7 @@
 <% if (done) { %><div class="flash">✓ Фид загружен: новых <%= done[0] %>, обновлено <%= done[1] %>, пропущено <%= done[2] %>, скрыто (нет в фиде) <%= done[3] %></div><% } %>
 
 <div class="kpis">
-  <div class="kpi dark"><span>Витрина</span><b><%= on ? 'Включена' : 'Выключена' %></b><small><%= on ? 'ссылка «Mode» в меню' : 'видна только вам' %></small></div>
+  <div class="kpi dark"><span>Витрина</span><b><%= on ? 'Включена' : 'Выключена' %></b><small><%= !on ? 'видна только вам' : totals.live >= menuMin ? 'ссылка «Mode» в меню' : 'в меню появится от ' + menuMin + ' товаров' %></small></div>
   <div class="kpi"><span>Товаров на витрине</span><b><%= totals.live %></b><small>всего <%= totals.n %></small></div>
   <div class="kpi"><span>Переходов к партнёру</span><b><%= totals.clicks %></b><small>за всё время</small></div>
   <div class="kpi"><span>Фид Tradedoubler</span><b><%= td ? 'Подключён' : 'Нет' %></b><small style="<%= td ? '' : 'color:#9a5b00' %>"><%= td ? 'фид ' + feeds.join(', ') : 'нужны переменные ниже' %></small></div>
@@ -17,7 +17,7 @@
     <form method="post" action="/admin/affiliate/settings" class="card form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <h3>Показ покупателям</h3>
-      <label class="toggle"><input type="checkbox" name="aff_enabled" value="1" <%= on ? 'checked' : '' %>> Показывать раздел «Mode» в меню и в карте сайта</label>
+      <label class="toggle"><input type="checkbox" name="aff_enabled" value="1" <%= on ? 'checked' : '' %>> Показывать раздел «Mode» покупателям (в меню и карте сайта — от <%= menuMin %> товаров)</label>
       <p class="muted" style="margin:0;font-size:13px">Включайте, когда программа одобрена и на витрине есть товары. На каждой странице раздела есть пометка, что ссылки партнёрские.</p>
       <button class="btn accent" style="justify-content:center">Сохранить</button>
     </form>

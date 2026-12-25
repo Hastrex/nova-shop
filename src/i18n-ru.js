@@ -140,6 +140,7 @@ module.exports = {
   "Foto": "Фото",
   "· pārbaudīta prece": "· проверенный товар",
   "Ir noliktavā": "В наличии",
+  "Var pasūtīt: izgatavosim {n} darba dienās": "Можно заказать: изготовим за {n} рабочих дней",
   "— atlikuši {n} gab.": "— осталось {n} шт.",
   "Ietaupījums": "Вы экономите",
   "Variants:": "Вариант:",

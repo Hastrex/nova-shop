@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <% const icons = { gadgets: '🎧', home: '🕯️', beauty: '✨', sport: '🧘', accessories: '👜' }; %>
 <section class="hero">
-  <div class="container hero-grid <%= featured.length ? '' : 'solo' %>">
+  <div class="container hero-grid <%= hero.length ? '' : 'solo' %>">
     <div class="hero-main">
       <div>
         <span class="eyebrow"><%= t('Latvju zīmes un vārdi') %></span>
@@ -19,9 +19,9 @@
         <div><b><%= COUNTRY_COUNT %></b><span><%= t('piegādes valstis') %></span></div>
       </div>
     </div>
-    <% if (featured.length) { %><div class="hero-side <%= featured.length === 1 ? 'one' : '' %>">
-      <% featured.slice(0, 2).forEach(p => { %>
-        <a href="/product/<%= p.slug %>" class="hero-tile">
+    <% if (hero.length) { %><div class="hero-side <%= hero.length === 1 ? 'one' : '' %>">
+      <% hero.forEach(p => { %>
+        <a href="/product/<%= p.slug %>" class="hero-tile<%= p.lift ? ' lift' : '' %>">
           <img src="<%= p.image %>" alt="<%= tf(p, 'title') %>">
           <div class="tag"><div><b><%= tf(p, 'title') %></b><span><%= fmt(p.price_cents) %></span></div><span class="arrow">→</span></div>
         </a>

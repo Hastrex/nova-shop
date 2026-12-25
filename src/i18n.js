@@ -133,6 +133,7 @@ const EN = {
   'Foto': 'Photo',
   '· pārbaudīta prece': '· verified product',
   'Ir noliktavā': 'In stock',
+  'Var pasūtīt: izgatavosim {n} darba dienās': 'Available to order: made in {n} business days',
   '— atlikuši {n} gab.': '— only {n} left',
   'Ietaupījums': 'You save',
   'Variants:': 'Variant:',
