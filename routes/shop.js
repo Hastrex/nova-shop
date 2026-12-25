@@ -121,7 +121,7 @@ function colorLabel(label, lang) {
 }
 
 router.get('/product/:slug', (req, res, next) => {
-  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
+  const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.name_ru AS cat_name_ru, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
   applyPriorPrice(p);
   if (p.parent_id) {

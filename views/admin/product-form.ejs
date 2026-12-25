@@ -36,10 +36,12 @@
       <div class="cols2">
         <div class="field"><label>Состав / материал (LV)</label><input name="composition" value="<%= p.composition || '' %>" placeholder="100% kokvilna"><div class="hint">Для одежды обязательно, в процентах (Регламент 1007/2011). Для другого — материал: «Keramika», «Papīrs».</div></div>
         <div class="field"><label>Состав (EN)</label><input name="composition_en" value="<%= p.composition_en || '' %>" placeholder="100% cotton"></div>
+        <div class="field"><label>Состав (RU)</label><input name="composition_ru" value="<%= p.composition_ru || '' %>" placeholder="100% хлопок"></div>
       </div>
       <div class="cols2">
         <div class="field"><label>Предупреждения и безопасность (LV)</label><textarea name="safety_info" rows="3" placeholder="Mazgāt 30 °C, negludināt apdruku. Nedot bērniem līdz 3 g. — sīkas daļas."><%= p.safety_info || '' %></textarea><div class="hint">Уход, предупреждения, ограничения по возрасту — если есть.</div></div>
         <div class="field"><label>Предупреждения (EN)</label><textarea name="safety_info_en" rows="3" placeholder="Wash at 30 °C, do not iron the print."><%= p.safety_info_en || '' %></textarea></div>
+        <div class="field"><label>Предупреждения (RU)</label><textarea name="safety_info_ru" rows="3" placeholder="Стирать при 30 °C, не гладить рисунок."><%= p.safety_info_ru || '' %></textarea></div>
       </div>
       <div class="hint">Производитель и контакт в ЕС берутся из карточки поставщика<% if (p.supplier_id) { %> — <a href="/admin/suppliers/<%= p.supplier_id %>" style="text-decoration:underline">открыть</a><% } %>.</div>
       <% } %>

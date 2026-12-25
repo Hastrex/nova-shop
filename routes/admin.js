@@ -128,6 +128,13 @@ router.get('/products/:id', (req, res, next) => {
   res.render('admin/product-form', { title: p.title, p, variants, share, ...formLists(p.id) });
 });
 
+// Русские поля карточки: пустое значение хранится как NULL, тогда витрина показывает латышский текст
+function saveRu(b, id) {
+  const fields = ['title_ru', 'description_ru', 'composition_ru', 'safety_info_ru'];
+  db.prepare(`UPDATE products SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`)
+    .run(...fields.map((f) => String(b[f] || '').trim() || null), id);
+}
+
 router.post('/products/:id/save', (req, res) => {
   const id = req.params.id === 'new' ? null : Number(req.params.id);
   const b = req.body;
@@ -153,13 +160,13 @@ router.post('/products/:id/save', (req, res) => {
   if (id) {
     const slug = uniqueSlug(db, 'products', b.slug || title, id);
     db.prepare(`UPDATE products SET title=?, description=?, price_cents=?, compare_at_cents=?, cost_cents=?, image=?, gallery=?, category_id=?, supplier_id=?, supplier_sku=?, supplier_url=?, stock=?, featured=?, active=?, parent_id=?, variant_label=?, title_en=?, description_en=?, composition=?, composition_en=?, safety_info=?, safety_info_en=?, slug=? WHERE id=?`).run(...vals, slug, id);
-    db.prepare('UPDATE products SET title_ru = ?, description_ru = ? WHERE id = ?').run(String(b.title_ru || '').trim() || null, String(b.description_ru || '').trim() || null, id);
+    saveRu(b, id);
     refreshParent(vals[14]); if (oldParent !== vals[14]) refreshParent(oldParent);
     return back(res, `/admin/products/${id}`);
   }
   const slug = uniqueSlug(db, 'products', title);
   const nid = db.prepare(`INSERT INTO products(title, description, price_cents, compare_at_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, supplier_url, stock, featured, active, parent_id, variant_label, title_en, description_en, composition, composition_en, safety_info, safety_info_en, slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, slug).lastInsertRowid;
-  db.prepare('UPDATE products SET title_ru = ?, description_ru = ? WHERE id = ?').run(String(b.title_ru || '').trim() || null, String(b.description_ru || '').trim() || null, nid);
+  saveRu(b, nid);
   refreshParent(vals[14]);
   back(res, `/admin/products/${nid}`);
 });

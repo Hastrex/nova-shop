@@ -252,6 +252,14 @@ addColumn('categories', 'name_en', 'TEXT');
 addColumn('categories', 'name_ru', 'TEXT');
 addColumn('products', 'title_ru', 'TEXT');       // русская витрина; пусто — латышское название
 addColumn('products', 'description_ru', 'TEXT');
+addColumn('products', 'composition_ru', 'TEXT');
+addColumn('products', 'safety_info_ru', 'TEXT');
+db.transaction(() => {
+  for (const [col, texts] of Object.entries(require('./composition-ru'))) {
+    const fill = db.prepare(`UPDATE products SET ${col}_ru = ? WHERE ${col} = ? AND ${col}_ru IS NULL`);
+    for (const [lv, ru] of Object.entries(texts)) fill.run(ru, lv);
+  }
+})();
 addColumn('orders', 'lang', "TEXT DEFAULT 'lv'");
 addColumn('orders', 'promo_code', 'TEXT');
 addColumn('orders', 'discount_cents', 'INTEGER NOT NULL DEFAULT 0');
