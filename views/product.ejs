@@ -1,6 +1,6 @@
 <%- include('partials/head', { metaDesc: (tf(p, 'description') || '').slice(0, 160) }) %>
 <div class="container">
-  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/catalog"><%= t('Katalogs') %></a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= lang === 'en' && p.cat_name_en ? p.cat_name_en : p.cat_name %></a><% } %></div>
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/catalog"><%= t('Katalogs') %></a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= tf(p, 'cat_name') %></a><% } %></div>
   <div class="pdp">
     <div class="gallery">
       <div class="gallery-main"><img id="mainImg" src="<%= (selected && selected.image) || gallery[0] || '/img/placeholder.svg' %>" alt="<%= tf(p, 'title') %>"></div>
