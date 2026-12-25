@@ -4,18 +4,18 @@
   <div class="container hero-grid <%= featured.length ? '' : 'solo' %>">
     <div class="hero-main">
       <div>
-        <span class="eyebrow"><%= t('Jaunā kolekcija') %> <%= new Date().getFullYear() %></span>
-        <h1><%= t('Gudras lietas') %><br><em><%= t('labākai') %></em><br><%= t('dzīvei.') %></h1>
-        <p class="lead"><%= t('Sīkrīki, mājīgums un rūpes par sevi — pārbaudītas preces ar ātru piegādi un godīgu atgriešanu.') %></p>
+        <span class="eyebrow"><%= t('Latvju zīmes un vārdi') %></span>
+        <h1><%= t('Latvija') %><br><em><%= t('ikdienas') %></em><br><%= t('lietās.') %></h1>
+        <p class="lead"><%= t('Pašu zīmēti dizaini ar latvju zīmēm un vārdiem uz krekliem, cepurēm, krūzēm, plakātiem un somām. Katru preci izgatavojam pēc pasūtījuma.') %></p>
         <div class="hero-cta">
           <a href="/catalog" class="btn accent"><%= t('Skatīt katalogu') %>
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h10M10 5l4 4-4 4"/></svg></a>
-          <a href="/catalog?sort=popular" class="btn light"><%= t('Pārdotākās') %></a>
+          <a href="/page/about" class="btn light"><%= t('Par mums') %></a>
         </div>
       </div>
       <div class="hero-stats">
         <div><b><%= t('14 dienas') %></b><span><%= t('atgriešanai') %></span></div>
-        <div><b>2–5</b><span><%= t('darba dienas izgatavošanai') %></span></div>
+        <div><b><%= s.processing_days %></b><span><%= t('darba dienas izgatavošanai') %></span></div>
         <div><b><%= COUNTRY_COUNT %></b><span><%= t('piegādes valstis') %></span></div>
       </div>
     </div>
@@ -56,7 +56,7 @@
 
 <section class="section">
   <div class="container">
-    <div class="sec-head reveal"><div><h2><%= hasFeatured ? t('Pārdotākās preces') : t('Mūsu preces') %></h2><p><%= hasFeatured ? t('To, ko pērk visbiežāk') : t('Izvēlieties savu favorītu') %></p></div><a class="link-arrow" href="/catalog?sort=popular"><%= t('Visi hiti →') %></a></div>
+    <div class="sec-head reveal"><div><h2><%= hasFeatured ? t('Izceltās preces') : t('Mūsu preces') %></h2><p><%= hasFeatured ? t('Mūsu iecienītākie dizaini') : t('Izvēlieties savu favorītu') %></p></div><a class="link-arrow" href="/catalog"><%= t('Viss katalogs →') %></a></div>
     <div class="grid">
       <% featured.forEach(p => { %><%- include('partials/card', { p }) %><% }) %>
     </div>
