@@ -6,7 +6,7 @@
     <% if (lang === 'ru') { %>
     <% if (slug === 'shipping') { %>
       <h2>Доставка</h2>
-      <p>Товары отправляются прямо со складов и производств наших партнёров. Обработка заказа занимает <%= s.processing_days %> рабочих дня, доставка обычно <%= s.delivery_days %> рабочих дней в зависимости от товара и страны. Срок доставки каждого товара указан на его странице. Товарам, которые изготавливаются под заказ, нужно ещё 2–5 рабочих дней на производство.</p>
+      <p>Каждый товар изготавливается под заказ на производстве нашего партнёра Printful в ЕС (для Латвии обычно в Риге) и отправляется оттуда прямо вам. Изготовление занимает <%= s.processing_days %> рабочих дней, доставка по ЕС обычно <%= s.delivery_days %> рабочих дней, за пределы ЕС дольше. Срок доставки каждого товара указан на его странице.</p>
       <p>Доставка стоит <%= fmt(parseInt(s.shipping_price, 10)) %>, при заказе от <%= fmt(parseInt(s.free_shipping_from, 10)) %> — бесплатно. Товары из одного заказа могут прийти разными посылками.</p>
       <p>За пределы ЕС: США <%= fmt(490) %> (бесплатно от <%= fmt(parseInt(s.free_shipping_from, 10)) %>), Австралия, Новая Зеландия и Япония <%= fmt(790) %>, Канада <%= fmt(890) %>, Норвегия, Швейцария и Исландия <%= fmt(990) %>, другие страны <%= fmt(1590) %>. Цены для этих стран без латвийского НДС; при получении могут взиматься импортные налоги и таможенные сборы, их платит получатель. В Великобританию мы не отправляем.</p>
       <p>Когда заказ отправлен, вы получите номер отслеживания на e-mail и в своём аккаунте.</p>
@@ -37,6 +37,8 @@
       <h2>Реквизиты</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
+    <% } else if (slug === 'about') { %>
+      <%- include('partials/about') %>
     <% } else if (slug === 'zimes') { %>
       <%- include('partials/zimes') %>
     <% } else if (slug === 'business') { %>
@@ -57,7 +59,7 @@
     <% } else if (lang === 'en') { %>
     <% if (slug === 'shipping') { %>
       <h2>Shipping</h2>
-      <p>Products are shipped directly from our partners’ warehouses and production facilities. Order processing takes <%= s.processing_days %> business days, and delivery usually takes <%= s.delivery_days %> business days depending on the product and destination. The delivery time for each product is shown on its page. Made-to-order products may need an extra 2–5 business days for production.</p>
+      <p>Every item is made to order at the EU facility of our print-on-demand partner Printful (for Latvia usually in Riga) and shipped from there directly to you. Production takes <%= s.processing_days %> business days, and delivery within the EU usually takes <%= s.delivery_days %> business days; outside the EU it takes longer. The delivery time for each product is shown on its page.</p>
       <p>Shipping costs <%= fmt(parseInt(s.shipping_price, 10)) %> and is free on orders over <%= fmt(parseInt(s.free_shipping_from, 10)) %>. Items from one order may arrive in separate parcels.</p>
       <p>Outside the EU: USA <%= fmt(490) %> (free over <%= fmt(parseInt(s.free_shipping_from, 10)) %>), Australia, New Zealand and Japan <%= fmt(790) %>, Canada <%= fmt(890) %>, Norway, Switzerland and Iceland <%= fmt(990) %>, other countries <%= fmt(1590) %>. Prices for these countries exclude Latvian VAT; import taxes and customs fees may be charged on delivery and are paid by the recipient. We do not ship to the United Kingdom.</p>
       <p>Once your order ships, you’ll receive a tracking number by email and in your account.</p>
@@ -90,6 +92,8 @@
       <h2>Company details</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
+    <% } else if (slug === 'about') { %>
+      <%- include('partials/about') %>
     <% } else if (slug === 'zimes') { %>
       <%- include('partials/zimes') %>
     <% } else if (slug === 'business') { %>
@@ -110,7 +114,7 @@
     <% } else { %>
     <% if (slug === 'shipping') { %>
       <h2>Piegāde</h2>
-      <p>Preces tiek nosūtītas tieši no mūsu partneru noliktavām un ražotnēm. Pasūtījuma apstrāde aizņem <%= s.processing_days %> darba dienas, piegāde — parasti <%= s.delivery_days %> darba dienas atkarībā no preces un valsts. Konkrētās preces piegādes laiks ir norādīts tās lapā. Preces, kas tiek izgatavotas pēc pasūtījuma, ražošanai var būt nepieciešamas papildu 2–5 darba dienas.</p>
+      <p>Katru preci izgatavo pēc pasūtījuma mūsu drukas partnera Printful ražotnē ES (Latvijai parasti Rīgā) un nosūta no turienes tieši jums. Izgatavošana aizņem <%= s.processing_days %> darba dienas, piegāde ES — parasti <%= s.delivery_days %> darba dienas, ārpus ES ilgāk. Konkrētās preces piegādes laiks ir norādīts tās lapā.</p>
       <p>Piegādes cena — <%= fmt(parseInt(s.shipping_price, 10)) %>, pasūtot no <%= fmt(parseInt(s.free_shipping_from, 10)) %> — bez maksas. Viena pasūtījuma preces var pienākt atsevišķos sūtījumos.</p>
       <p>Ārpus ES: ASV <%= fmt(490) %> (bez maksas no <%= fmt(parseInt(s.free_shipping_from, 10)) %>), Austrālija, Jaunzēlande un Japāna <%= fmt(790) %>, Kanāda <%= fmt(890) %>, Norvēģija, Šveice un Islande <%= fmt(990) %>, citas valstis <%= fmt(1590) %>. Šo valstu cenās nav iekļauts Latvijas PVN; saņemot sūtījumu, var būt jāmaksā importa nodokļi un muitas maksas, ko sedz saņēmējs. Uz Lielbritāniju nesūtām.</p>
       <p>Pēc nosūtīšanas jūs saņemsiet izsekošanas numuru pa e-pastu un savā kontā.</p>
@@ -143,6 +147,8 @@
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
+    <% } else if (slug === 'about') { %>
+      <%- include('partials/about') %>
     <% } else if (slug === 'zimes') { %>
       <%- include('partials/zimes') %>
     <% } else if (slug === 'business') { %>

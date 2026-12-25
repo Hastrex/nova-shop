@@ -4,7 +4,7 @@
     <div class="footer-top">
       <div>
         <div class="logo"><img class="logo-mark" src="/img/brand/mark-light.svg" alt="" width="30" height="34"><%= s.store_name %></div>
-        <p style="max-width:340px;margin:0"><%= ts('store_tagline') %>. <%= t('Rūpīgi atlasām preces un piegādājam tās tieši no partneru noliktavām.') %></p>
+        <p style="max-width:340px;margin:0"><%= ts('store_tagline') %>. <%= t('Pašu zīmēti dizaini, ko izgatavojam pēc pasūtījuma Eiropas Savienībā.') %></p>
         <% const wp = parseInt(s.welcome_percent, 10); if (wp > 0) { %><p class="sub-promo"><%= t('Pierakstieties jaunumiem un saņemiet') %> <b>−<%= wp %>%</b> <%= t('pirmajam pasūtījumam.') %></p><% } %>
         <form class="sub-form" id="subForm" action="/subscribe" method="post">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -19,7 +19,7 @@
         <h4><%= t('Veikals') %></h4>
         <ul>
           <li><a href="/catalog"><%= t('Visas preces') %></a></li>
-          <li><a href="/catalog?sort=popular"><%= t('Pārdotākās') %></a></li>
+          <li><a href="/catalog?sort=new"><%= t('Jaunumi') %></a></li>
           <li><a href="/catalog?sort=new"><%= t('Jaunumi') %></a></li>
           <li><a href="/gift-card"><%= t('Dāvanu karte') %></a></li>
         </ul>
@@ -34,6 +34,7 @@
           <li><a href="/account"><%= t('Mani pasūtījumi') %></a></li>
           <li><a href="/page/zimes"><%= t('Latvju zīmju nozīme') %></a></li>
           <li><a href="/page/business"><%= t('Dāvanas uzņēmumiem') %></a></li>
+          <li><a href="/page/about"><%= t('Par mums') %></a></li>
           <li><a href="/page/contacts"><%= t('Kontakti') %></a></li>
         </ul>
       </div>

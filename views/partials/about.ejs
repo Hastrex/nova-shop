@@ -1,0 +1,43 @@
+<%
+const L = (lv, en, ru) => (lang === 'ru' ? ru : lang === 'en' ? en : lv);
+%>
+<p><%= L(
+  'Topbaltic ir neliels Latvijas interneta veikals. To veido Jevgenijs Sims no Rugājiem, Balvu novadā. Mēs zīmējam paši savus dizainus ar latvju zīmēm un latviešu vārdiem un liekam tos uz lietām, ko lieto katru dienu: krekliem, hūdijiem, cepurēm, krūzēm, plakātiem un auduma somām.',
+  'Topbaltic is a small Latvian online shop run by Jevgenijs Sims from Rugāji, in Balvi municipality, Latvia. We draw our own designs with Latvian folk signs and Latvian words and put them on things you use every day: t-shirts, hoodies, hats, mugs, posters and tote bags.',
+  'Topbaltic — небольшой латвийский интернет-магазин. Его ведёт Евгений Симс (Jevgenijs Sims) из Ругайи, Балвский край. Мы сами рисуем дизайны с латышскими знаками и словами и наносим их на вещи на каждый день: футболки, худи, шапки, кружки, постеры и сумки.'
+) %></p>
+
+<h2><%= L('Kāpēc', 'Why we do it', 'Зачем') %></h2>
+<p><%= L(
+  'Gribējām dāvanas un suvenīrus no Latvijas, kas nav plastmasas magnēti. Auseklis, Jumis, Māra, “Labdien”, “Mīlu tevi”, rupjmaize un dzintars — tas ir tas, ko atpazīst katrs latvietis, arī tie, kas dzīvo ārzemēs. Par zīmju nozīmi varat izlasīt lapā',
+  'We wanted gifts and souvenirs from Latvia that are not plastic fridge magnets. Auseklis, Jumis, Māra, “Labdien”, “Mīlu tevi”, rye bread and amber are things every Latvian recognises, including those living abroad. You can read about the meaning of the signs on the page',
+  'Нам хотелось подарков и сувениров из Латвии, которые не похожи на пластиковые магниты. Аусеклис, Юмис, Мара, «Labdien», «Mīlu tevi», ржаной хлеб и янтарь узнает каждый латыш, в том числе живущий за границей. О значении знаков можно прочитать на странице'
+) %> <a href="/page/zimes"><%= t('Latvju zīmju nozīme') %></a>.</p>
+
+<h2><%= L('Kā tiek izgatavotas preces', 'How our products are made', 'Как делаются товары') %></h2>
+<p><%= L(
+  'Mums nav noliktavas ar gataviem krājumiem. Katru preci izgatavo tikai pēc jūsu pasūtījuma mūsu drukas partneris Printful. Pasūtījumus Latvijai un citām ES valstīm parasti izgatavo Printful ražotnē Rīgā vai citā tuvākajā ražotnē ES un nosūta tieši jums ar izsekošanas numuru.',
+  'We do not keep a warehouse of ready stock. Every item is made only after you order it, by our print-on-demand partner Printful. Orders for Latvia and other EU countries are usually produced at Printful’s facility in Riga or another nearby EU facility and shipped straight to you with a tracking number.',
+  'У нас нет склада с готовыми запасами. Каждый товар изготавливает только после вашего заказа наш партнёр по печати Printful. Заказы для Латвии и других стран ЕС обычно делают на производстве Printful в Риге или на другом ближайшем производстве в ЕС и отправляют прямо вам с номером отслеживания.'
+) %></p>
+<ul>
+  <li><%= L('Izgatavošana', 'Production', 'Изготовление') %>: <%= s.processing_days %> <%= L('darba dienas', 'business days', 'рабочих дней') %>.</li>
+  <li><%= L('Piegāde ES', 'Delivery within the EU', 'Доставка по ЕС') %>: <%= s.delivery_days %> <%= L('darba dienas', 'business days', 'рабочих дней') %>. <a href="/page/shipping"><%= t('Piegāde un apmaksa') %></a></li>
+  <li><%= L('Atgriešana 14 dienu laikā', '14-day returns', 'Возврат в течение 14 дней') %>: <a href="/page/returns"><%= t('Atgriešana un maiņa') %></a></li>
+</ul>
+<p><%= L(
+  'Pie katras preces ir norādīts tās sastāvs, ražotājs un drošības informācija.',
+  'Each product page lists its materials, manufacturer and safety information.',
+  'На странице каждого товара указаны состав, производитель и информация о безопасности.'
+) %></p>
+
+<h2><%= L('Kas ir pārdevējs', 'Who you are buying from', 'Кто продавец') %></h2>
+<p><%= s.company_info %></p>
+<p><%= L('E-pasts', 'Email', 'E-mail') %>: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><% if (s.company_phone) { %>, <%= L('tālrunis', 'phone', 'телефон') %>: <a href="tel:<%= String(s.company_phone).replace(/\s+/g, '') %>"><%= s.company_phone %></a><% } %>. <%= L('Atbildam vienas darba dienas laikā.', 'We reply within one business day.', 'Отвечаем в течение одного рабочего дня.') %> <a href="/page/contacts"><%= t('Kontakti') %></a></p>
+
+<h2><%= L('Atsauksmes', 'Reviews', 'Отзывы') %></h2>
+<p><%= L(
+  'Veikals ir jauns, tāpēc atsauksmju vēl ir maz. Atsauksmes var atstāt tikai pircēji, un mēs publicējam gan pozitīvās, gan negatīvās.',
+  'The shop is new, so there are few reviews yet. Only customers can leave a review, and we publish both positive and negative ones.',
+  'Магазин новый, поэтому отзывов пока мало. Оставить отзыв могут только покупатели, и мы публикуем и положительные, и отрицательные.'
+) %></p>

@@ -314,7 +314,7 @@ db.exec('INSERT INTO price_history(product_id, price_cents) SELECT id, price_cen
 
 const DEFAULT_SETTINGS = {
   store_name: 'Topbaltic',
-  store_tagline: 'Lietas, kas padara dzīvi vieglāku',
+  store_tagline: 'Latvju zīmes un vārdi uz ikdienas lietām',
   currency: 'EUR',
   locale: 'lv-LV',
   default_markup: '2.2',
@@ -324,24 +324,24 @@ const DEFAULT_SETTINGS = {
   company_info: 'SIA «Jūsu uzņēmums», reģ. Nr. 40000000000, adrese: ...',
   allow_cod: '0',
   announcement: 'Bezmaksas piegāde no 49 € · Atgriešana 14 dienu laikā',
-  store_tagline_en: 'Things that make life easier',
+  store_tagline_en: 'Latvian signs and words on everyday things',
   policy_version: '2026-12-20',
   announcement_en: 'Free shipping over €49 · 14-day returns',
   // Реквизиты по полям (если заполнено название — строка company_info собирается из них)
   company_name: '', company_reg_no: '', company_vat: '', company_address: '', company_phone: '',
   return_address: '',
   notify_email: '',
-  processing_days: '1–3',
-  delivery_days: '5–12',
+  processing_days: '2–5',
+  delivery_days: '3–7',
   google_verification: '',
   pinterest_verification: '',
   welcome_percent: '10', abandoned_enabled: '1', review_request_enabled: '1', review_request_days: '14',
   social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
-  seo_title: 'Topbaltic — hūdiji, džemperi un cepures ar izšuvumu un apdruku',
-  seo_title_en: 'Topbaltic — embroidered and printed hoodies, sweatshirts and beanies',
-  seo_description: 'Unisex hūdiji, džemperi un izšūtas cepures, izgatavoti tieši jums pēc pasūtījuma. Droša apmaksa, piegāde uz Latviju un visu ES.',
-  seo_description_en: 'Unisex hoodies, sweatshirts and embroidered beanies, made to order just for you. Secure checkout, delivery across Latvia and the EU.',
+  seo_title: 'Topbaltic — krekli, cepures, krūzes un dāvanas ar latvju zīmēm',
+  seo_title_en: 'Topbaltic — t-shirts, hats, mugs and gifts with Latvian folk signs',
+  seo_description: 'Pašu zīmēti dizaini ar latvju zīmēm un vārdiem: krekli, hūdiji, cepures, krūzes, plakāti un somas. Izgatavojam pēc pasūtījuma, piegāde uz Latviju un visu ES.',
+  seo_description_en: 'Our own designs with Latvian folk signs and words: t-shirts, hoodies, hats, mugs, posters and tote bags. Made to order, delivery across Latvia and the EU.',
   vat_enabled: '1',
   vat_rate: '21',
   shop_paused: '0',
@@ -374,6 +374,24 @@ for (const [k, old] of Object.entries(OLD_RU)) {
   const row = getSetting.get(k);
   if (row && row.value === old) setSettingStmt.run(k, DEFAULT_SETTINGS[k]);
 }
+
+// Новая витрина (латышские дизайны): заменяем прежние значения по умолчанию, если их не меняли вручную
+const OLD_DEFAULTS = {
+  store_tagline: 'Lietas, kas padara dzīvi vieglāku',
+  store_tagline_en: 'Things that make life easier',
+  processing_days: '1–3',
+  delivery_days: '5–12',
+  seo_title: 'Topbaltic — hūdiji, džemperi un cepures ar izšuvumu un apdruku',
+  seo_title_en: 'Topbaltic — embroidered and printed hoodies, sweatshirts and beanies',
+  seo_description: 'Unisex hūdiji, džemperi un izšūtas cepures, izgatavoti tieši jums pēc pasūtījuma. Droša apmaksa, piegāde uz Latviju un visu ES.',
+  seo_description_en: 'Unisex hoodies, sweatshirts and embroidered beanies, made to order just for you. Secure checkout, delivery across Latvia and the EU.',
+};
+for (const [k, old] of Object.entries(OLD_DEFAULTS)) {
+  const row = getSetting.get(k);
+  if (row && row.value === old) setSettingStmt.run(k, DEFAULT_SETTINGS[k]);
+}
+// Срок Printful на странице товара = изготовление 2–5 + доставка по ЕС 3–7 рабочих дней
+db.prepare("UPDATE suppliers SET shipping_days = '5–12' WHERE method = 'printful' AND shipping_days = '5–10'").run();
 
 // Латышские названия товаров Printful для витрины LV (английские уходят в title_en).
 // Срабатывает, только пока название не меняли вручную; адреса (slug) не трогаем.
