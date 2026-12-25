@@ -19,6 +19,7 @@
         <div class="field"><label>Строка объявления (EN)</label><input name="announcement_en" value="<%= s.announcement_en || '' %>"></div>
         <div class="field"><label>Строка объявления (RU)</label><input name="announcement_ru" value="<%= s.announcement_ru || '' %>"></div>
       </div>
+      <div class="field"><label>Товары первого экрана по сезону</label><textarea name="hero_schedule" rows="5" spellcheck="false"><%= s.hero_schedule || '' %></textarea><div class="hint">По строке на период: <b>ММ-ДД..ММ-ДД</b> и адреса двух товаров (конец ссылки после /product/). Если рисунок на снимке закрыт подписью, допишите к адресу <b>:низ</b>. В остальные дни показывается обычная подборка.</div></div>
       <div class="field"><label>Версия политики (окно согласия)</label><input name="policy_version" value="<%= s.policy_version || '' %>"><div class="hint">Покупатель видит окно с политикой, пока не нажмёт «Принять». Измените значение (например, на сегодняшнюю дату) после правки документов — окно снова покажется всем.</div></div>
     </div>
     <div class="card form">

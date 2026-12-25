@@ -353,6 +353,13 @@ const DEFAULT_SETTINGS = {
   vat_enabled: '1',
   vat_rate: '21',
   shop_paused: '0',
+  // Товары первого экрана по сезону, формат — в src/season.js
+  hero_schedule: [
+    '01-01..02-14 kruze-milu-tevi t-krekls-milu-tevi',
+    '05-20..06-24 kruze-ligo-jani t-krekls-latvju-zimes',
+    '10-20..11-18 kruze-18-xi-sveika-latvija t-krekls-tevzemei-un-brivibai',
+    '11-19..12-31 cepure-ar-bumbuli-latvju-zimes:низ hudijs-auseklis',
+  ].join('\n'),
   theme_xmas: '0',
   pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',
   pause_message_en: 'The shop is closed for a short while. We will be taking orders again soon.',

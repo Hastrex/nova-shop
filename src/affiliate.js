@@ -48,6 +48,10 @@ const clip = (v, n) => String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, 
 const isOn = () => settings().aff_enabled === '1';
 const count = () => db.prepare('SELECT COUNT(*) c FROM affiliate_products WHERE active = 1 AND in_stock = 1').get().c;
 
+// Пока товаров мало, раздел открывается по прямой ссылке, но в меню и карту сайта не попадает
+const MENU_MIN = 10;
+const inMenu = () => isOn() && count() >= MENU_MIN;
+
 /** Один товар фида Tradedoubler → строка таблицы (поля из документации Products API; лишнее игнорируем) */
 function fromTradedoubler(p) {
   const offer = (p.offers || [])[0] || {};
@@ -152,4 +156,4 @@ function startAutoSync() {
   timer.unref();
 }
 
-module.exports = { isOn, count, tdEnabled, feedIds, syncTradedoubler, saveManual, startAutoSync, fromTradedoubler, isHttps };
+module.exports = { isOn, inMenu, MENU_MIN, count, tdEnabled, feedIds, syncTradedoubler, saveManual, startAutoSync, fromTradedoubler, isHttps };

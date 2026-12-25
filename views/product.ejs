@@ -12,7 +12,7 @@
     </div>
     <div class="pdp-info">
       <h1><%= tf(p, 'title') %></h1>
-      <% const st = (selected || p).stock; %><span id="stockLine"><% if (st > 0) { %><span class="stock-ok"><%= t('Ir noliktavā') %><%= st < 10 ? ' ' + t('— atlikuši {n} gab.', { n: st }) : '' %></span><% } else { %><span class="status st-cancelled"><%= t('Nav pieejams') %></span><% } %></span>
+      <% const st = (selected || p).stock; const inStock = p.sup_method === 'printful' ? t('Var pasūtīt: izgatavosim {n} darba dienās', { n: s.processing_days }) : t('Ir noliktavā'); %><span id="stockLine" data-in="<%= inStock %>"><% if (st > 0) { %><span class="stock-ok"><%= inStock %><%= st < 10 ? ' ' + t('— atlikuši {n} gab.', { n: st }) : '' %></span><% } else { %><span class="status st-cancelled"><%= t('Nav pieejams') %></span><% } %></span>
       <% const cur = selected || p; %>
       <div class="pdp-price" id="pdpPrice">
         <b><%= fmt(cur.price_cents) %></b>
