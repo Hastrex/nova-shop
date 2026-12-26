@@ -491,6 +491,21 @@ router.get('/feed/google.xml', (req, res) => {
     FROM products p LEFT JOIN products par ON par.id = p.parent_id LEFT JOIN categories c ON c.id = COALESCE(p.category_id, par.category_id)
     WHERE p.active = 1 AND (p.parent_id IS NULL OR par.active = 1) AND NOT EXISTS (SELECT 1 FROM products v WHERE v.parent_id = p.id AND v.active = 1)`).all();
   const price = (c) => `${(c / 100).toFixed(2)} ${s.currency}`;
+  // Категория Google (google_product_category): по категории магазина, для «мелочей» — по названию товара.
+  // Пусто, если подходящей категории нет (например, наклейки).
+  const GPC = [
+    [/apģērb|cloth|одежд|krekl|t-shirt|hūdij|hoodie|džemper|sweatshirt|topiņ|tank/i, 'Apparel & Accessories > Clothing > Shirts & Tops'],
+    [/cepur|hat|beanie|cap|шапк/i, 'Apparel & Accessories > Clothing Accessories > Hats'],
+    [/krūz|mug|круж/i, 'Home & Garden > Kitchen & Dining > Tableware > Drinkware > Mugs'],
+    [/plakāt|poster|постер/i, 'Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork'],
+    [/som|bag|tote|сумк/i, 'Luggage & Bags > Shopping Totes'],
+    [/kartīt|card|открытк/i, 'Arts & Entertainment > Party & Celebration > Gift Giving > Greeting & Note Cards'],
+  ];
+  const gpcOf = (p) => {
+    const name = `${p.ptitle || p.title || ''}`;
+    const hit = GPC.find(([re]) => re.test(name)) || GPC.slice(0, 5).find(([re]) => re.test(p.cat || ''));
+    return hit ? hit[1] : '';
+  };
   const items = rows.map((p) => {
     const parts = String(p.title || '').split(' / ');
     const variantPart = p.parent_id && parts.length > 1 ? parts.slice(1).join(' / ') : '';
@@ -513,7 +528,7 @@ ${p.img && /^https?:/.test(p.img) ? `<g:image_link>${x(p.img)}</g:image_link>` :
 <g:availability>${p.stock > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
 ${p.compare_at_cents ? `<g:price>${price(p.compare_at_cents)}</g:price><g:sale_price>${price(p.price_cents)}</g:sale_price>` : `<g:price>${price(p.price_cents)}</g:price>`}
 <g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:brand>${x(s.store_name)}</g:brand>
-${p.cat ? `<g:product_type>${x(p.cat)}</g:product_type>` : ''}${color ? `<g:color>${x(color)}</g:color>` : ''}${size ? `<g:size>${x(size)}</g:size>` : ''}
+${p.cat ? `<g:product_type>${x(p.cat)}</g:product_type>` : ''}${gpcOf(p) ? `<g:google_product_category>${x(gpcOf(p))}</g:google_product_category>` : ''}${color ? `<g:color>${x(color)}</g:color>` : ''}${size ? `<g:size>${x(size)}</g:size>` : ''}
 </item>`;
   });
   res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
