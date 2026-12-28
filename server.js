@@ -109,6 +109,7 @@ app.use((req, res, next) => {
   res.locals.title = '';
   next();
 });
+app.use(require('./src/legacy-redirects'));
 app.use(require('./src/i18n').middleware);
 app.use(loadUser);
 app.use(csrf);
