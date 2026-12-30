@@ -3,6 +3,20 @@
  * Если фразы здесь нет, показывается латышский текст.
  */
 module.exports = {
+  "Vēl domājat?": "Ещё думаете?",
+  "Atstājiet e-pastu, un pēc dažām stundām nosūtīsim vienu atgādinājumu ar šo grozu.": "Оставьте e-mail, и через несколько часов мы пришлём одно напоминание с этой корзиной.",
+  "Atgādināt": "Напомнить",
+  "Jaunumiem jūs netiksiet pierakstīts.": "На новости это вас не подписывает.",
+  "Pārāk daudz mēģinājumu. Pamēģiniet vēlāk.": "Слишком много попыток. Попробуйте позже.",
+  "Atgādinājumi izslēgti": "Напоминания отключены",
+  "Atgādinājumus par grozu vairs nesūtīsim.": "Мы больше не будем присылать напоминания о корзине.",
+  "Jūs saņemat šo e-pastu, jo grozā lūdzāt atgādinājumu.": "Вы получили это письмо, потому что попросили в корзине напомнить о ней.",
+  "Jūsu grozā palika preces. Mēs tās saglabājām, lai varat turpināt, kad ērti.": "В вашей корзине остались товары. Мы сохранили их, чтобы вы могли продолжить, когда удобно.",
+  "Preces grozā nav rezervētas, cena var mainīties.": "Товары в корзине не зарезервированы, цена может измениться.",
+  "jūsu grozs jūs gaida": "ваша корзина ждёт вас",
+  "Atvērt grozu": "Открыть корзину",
+  "Vairs nesūtīt atgādinājumus par grozu": "Не присылать напоминания о корзине",
+  "Pierakstoties saņemsiet arī atgādinājumu, ja savā kontā atstāsiet preces grozā.": "Подписчикам мы также напоминаем о товарах, оставленных в корзине после входа в аккаунт.",
   "Paldies, ka pierakstījāties.": "Спасибо за подписку.",
   "Jūsu atlaide pirmajam pasūtījumam": "Ваша скидка на первый заказ",
   "Derīgs līdz": "Действует до",

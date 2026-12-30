@@ -150,7 +150,35 @@ router.get('/product/:slug', (req, res, next) => {
     jsonLd, ogType: 'product', ogImage: gallery[0] });
 });
 
-router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled }));
+const cartRemind = () => { const sc = require('../src/saved-carts'); return sc.enabled() && settings().shop_paused !== '1'; };
+router.get('/cart', (req, res) => res.render('cart', { title: req.t('Grozs'), cancelled: !!req.query.cancelled, remindOn: cartRemind() && !res.locals.cartSync }));
+
+/* ---------- Напоминание о корзине по e-mail (src/saved-carts.js) ---------- */
+const remindLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, handler: (req, res) => res.status(429).json({ ok: false, error: req.t('Pārāk daudz mēģinājumu. Pamēģiniet vēlāk.') }) });
+const syncLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 200, standardHeaders: true, legacyHeaders: false, handler: (req, res) => res.status(429).json({ ok: false }) });
+router.post('/api/cart/remind', remindLimiter, (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
+  if (!cartRemind()) return res.status(400).json({ ok: false });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: req.t('Norādiet derīgu e-pasta adresi.') });
+  const token = require('../src/saved-carts').request({ email, lang: req.lang, items: req.body.items });
+  if (!token) return res.status(400).json({ ok: false, error: req.t('Grozs ir tukšs.') });
+  res.json({ ok: true, token });
+});
+router.post('/api/cart/sync', syncLimiter, (req, res) => {
+  res.json({ ok: true, ...require('../src/saved-carts').sync({ token: req.body.token, user: req.user, lang: req.lang, items: req.body.items }) });
+});
+// Содержимое корзины по ссылке из письма: только id и количество, без e-mail
+router.get('/api/cart/saved/:token', syncLimiter, (req, res) => {
+  const sc = require('../src/saved-carts');
+  const row = sc.byToken(req.params.token);
+  res.set('Cache-Control', 'no-store').json({ items: row ? sc.liveItems(row).map((i) => ({ id: i.id, qty: i.qty })) : [] });
+});
+router.get('/cart/stop', (req, res) => {
+  const ok = require('../src/saved-carts').stop(req.query.e, req.query.t);
+  res.status(ok ? 200 : 400).render('error', ok
+    ? { mark: req.t('Paldies.'), title: req.t('Atgādinājumi izslēgti'), message: req.t('Atgādinājumus par grozu vairs nesūtīsim.') }
+    : { title: req.t('Saite nav derīga'), message: req.t('Lūdzu, rakstiet mums, un mēs jūs atrakstīsim manuāli.') });
+});
 
 // Пересчёт корзины на сервере (цены берутся только из БД)
 function priceCart(rawItems, { code, email, country } = {}) {

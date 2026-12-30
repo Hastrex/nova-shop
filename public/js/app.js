@@ -8,16 +8,19 @@
       added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
       less: 'Mazāk', more: 'Vairāk', qty: 'Daudzums', perPc: '/ gab.', remove: 'Dzēst', wait: 'Uzgaidiet…',
       left: '— atlikuši {n} gab.', out: 'Nav pieejams', subscribed: 'Paldies! Apstipriniet pierakstīšanos e-pastā ✦',
+      remindOk: 'Paldies! Ja pasūtījums netiks noformēts, pēc dažām stundām atgādināsim.', remindErr: 'Neizdevās. Pamēģiniet vēlreiz.',
     },
     en: {
       added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
       less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…',
       left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! Please confirm via the email we sent ✦',
+      remindOk: 'Thank you! If you don’t order, we’ll remind you in a few hours.', remindErr: 'Something went wrong. Please try again.',
     },
     ru: {
       added: 'Добавлено в корзину', checkout: 'Оформить →', addedShort: 'Добавлено', toFree: 'Добавьте ещё на <b>{sum}</b> для бесплатной доставки',
       less: 'Меньше', more: 'Больше', qty: 'Количество', perPc: '/ шт.', remove: 'Удалить', wait: 'Подождите…',
       left: '— осталось {n} шт.', out: 'Нет в наличии', subscribed: 'Спасибо! Подтвердите подписку в письме, которое мы отправили ✦',
+      remindOk: 'Спасибо! Если заказ не будет оформлен, напомним через несколько часов.', remindErr: 'Не получилось. Попробуйте ещё раз.',
     },
   };
   const T = (k, p = {}) => Object.entries(p).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), DICT[LANG][k]);
@@ -26,7 +29,29 @@
   /* ---------- Корзина (localStorage) ---------- */
   const KEY = 'cart_v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
-  const save = (c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* приватный режим */ } updateCount(); };
+  const save = (c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* приватный режим */ } updateCount(); queueSync(); };
+
+  /* Напоминание о корзине: сервер узнаёт о корзине, только если покупатель попросил напомнить
+     или вошёл в аккаунт и подписан на новости (тогда у body есть data-cart-sync) */
+  const RKEY = 'cart_remind';
+  const remindToken = () => { try { return localStorage.getItem(RKEY) || ''; } catch { return ''; } };
+  const setRemindToken = (v) => { try { v ? localStorage.setItem(RKEY, v) : localStorage.removeItem(RKEY); } catch { /* noop */ } };
+  const post = (url, body) => fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(body) });
+  let syncT;
+  function queueSync() {
+    const token = remindToken();
+    if (!token && !document.body.hasAttribute('data-cart-sync')) return;
+    clearTimeout(syncT);
+    syncT = setTimeout(sendSync, 800);
+  }
+  function sendSync() {
+    syncT = null;
+    const token = remindToken();
+    post('/api/cart/sync', { token, items: load() }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d && token && !d.known && remindToken() === token) setRemindToken('');
+    }).catch(() => {});
+  }
+  addEventListener('pagehide', () => { if (syncT) { clearTimeout(syncT); sendSync(); } });
   function updateCount() {
     const n = load().reduce((a, i) => a + i.qty, 0);
     const b = $('#cartCount');
@@ -263,8 +288,33 @@
     }
   }
 
+  $('#remindForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#remindMsg'); const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await post('/api/cart/remind', { email: $('#remindEmail').value, items: load() });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { msg.textContent = d.error || T('remindErr'); msg.className = 'promo-msg err'; btn.disabled = false; return; }
+      setRemindToken(d.token);
+      e.target.hidden = true; $('#remindText').hidden = true;
+      msg.textContent = T('remindOk'); msg.className = 'promo-msg';
+    } catch { msg.textContent = T('remindErr'); msg.className = 'promo-msg err'; btn.disabled = false; }
+  });
+
+  // Ссылка из письма /cart?restore=…: добавляем недостающие товары к тому, что уже в корзине
+  async function restoreCart() {
+    const u = new URL(location.href); const token = u.searchParams.get('restore');
+    if (!token || !$('#cartWrap')) return;
+    u.searchParams.delete('restore'); history.replaceState(null, '', u.pathname + u.search);
+    const r = await fetch(`/api/cart/saved/${encodeURIComponent(token)}`);
+    if (!r.ok) return;
+    const c = load();
+    for (const i of (await r.json()).items) if (!c.some((x) => x.id === i.id)) c.push(i);
+    save(c);
+  }
+
   updateCount();
-  renderCart().catch(() => {});
+  restoreCart().catch(() => {}).then(renderCart).catch(() => {});
   renderCheckout().catch(() => {});
 })();
 
