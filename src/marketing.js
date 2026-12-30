@@ -9,13 +9,15 @@
  * покупателю уходит одно письмо со ссылкой «оплатить» (новая сессия Stripe для того же
  * заказа). Письмо одно на заказ и только если этот покупатель с тех пор ничего не оплатил.
  *
+ * Магазину: если заказ не оплачен картой в течение часа, приходит одно письмо с контактами.
+ *
  * Просьба об отзыве: через N дней после отправки заказа (настройка review_request_days,
  * по умолчанию 14 — это примерно 10 дней после доставки) покупателю уходит одно письмо
  * со ссылками на товары. Ссылка подписана и сама заполняет номер заказа и e-mail в форме отзыва.
  */
 const crypto = require('crypto');
 const { db, settings, setSetting } = require('./db');
-const { sendMail, mailEnabled } = require('./mailer');
+const { sendMail, mailEnabled, shopInbox } = require('./mailer');
 const i18n = require('./i18n');
 
 const base = () => String(process.env.BASE_URL || '').replace(/\/$/, '');
@@ -140,6 +142,56 @@ async function sendReminder(order) {
   await sendMail({ to: order.email, subject: `${s.store_name}: ${t('jūsu pasūtījums gaida apmaksu')}`, text });
 }
 
+/* ---------- Письмо магазину о неоплаченном заказе ---------- */
+
+const NOTICE_AFTER_MIN = 60;
+
+function dueUnpaidNotices() {
+  return db.prepare(`SELECT o.* FROM orders o
+    WHERE o.status = 'pending' AND o.payment_method = 'stripe' AND o.unpaid_notified_at IS NULL
+      AND o.created_at <= datetime('now', ?) AND o.created_at >= datetime('now', ?)
+      AND NOT EXISTS (SELECT 1 FROM orders p WHERE p.email = o.email AND p.id <> o.id
+        AND p.status NOT IN ('pending', 'cancelled') AND p.created_at >= o.created_at)
+    ORDER BY o.id`).all(`-${NOTICE_AFTER_MIN} minutes`, `-${REMIND_WINDOW_H} hours`);
+}
+
+async function sendUnpaidNotice(order, to) {
+  const s = settings();
+  const items = db.prepare('SELECT title, qty, price_cents FROM order_items WHERE order_id = ?').all(order.id);
+  const created = new Date(`${order.created_at.replace(' ', 'T')}Z`).toLocaleString('ru-RU', { timeZone: 'Europe/Riga', dateStyle: 'short', timeStyle: 'short' });
+  const reminder = order.reminded_at ? 'Покупателю уже отправлено напоминание со ссылкой на оплату.'
+    : s.abandoned_enabled === '1' ? `Покупателю само уйдёт напоминание со ссылкой на оплату примерно через ${REMIND_AFTER_H} часа после заказа.`
+      : 'Напоминание покупателю выключено в Настройках.';
+  const text = [
+    `Заказ ${order.number} оформлен ${created}, но не оплачен.`,
+    '',
+    ...items.map((i) => `• ${i.title} × ${i.qty} — ${money(i.price_cents * i.qty, 'ru')}`),
+    `Итого: ${money(order.total_cents - (order.gift_cents || 0), 'ru')}`,
+    '',
+    `Покупатель: ${order.name}, ${order.email}${order.phone ? `, ${order.phone}` : ''}`,
+    reminder,
+    '',
+    `Открыть в админке: ${base()}/admin/orders/${order.id}`,
+  ].join('\n');
+  await sendMail({ to, replyTo: order.email, subject: `${s.store_name}: заказ ${order.number} не оплачен — ${money(order.total_cents - (order.gift_cents || 0), 'ru')}`, text });
+}
+
+let noticeRunning = false;
+async function runUnpaidNotices() {
+  const to = shopInbox(settings());
+  if (noticeRunning || settings().unpaid_notice_enabled !== '1' || !mailEnabled() || !to) return 0;
+  noticeRunning = true;
+  let n = 0;
+  try {
+    for (const o of dueUnpaidNotices()) {
+      db.prepare("UPDATE orders SET unpaid_notified_at = datetime('now') WHERE id = ? AND unpaid_notified_at IS NULL").run(o.id);
+      try { await sendUnpaidNotice(o, to); n++; } catch (e) { console.error('Письмо магазину о неоплаченном заказе', o.number, e.message); }
+    }
+    if (n) console.log(`✉️ Магазину: писем о неоплаченных заказах ${n}`);
+  } finally { noticeRunning = false; }
+  return n;
+}
+
 /* ---------- Просьба об отзыве ---------- */
 
 const reviewToken = (number) => crypto.createHmac('sha256', secret()).update(`review:${number}`).digest('hex').slice(0, 24);
@@ -222,6 +274,7 @@ async function runReminders() {
       db.prepare("UPDATE orders SET reminded_at = datetime('now') WHERE id = ? AND reminded_at IS NULL").run(o.id);
       try { await sendReminder(o); n++; } catch (e) { console.error('Напоминание о заказе', o.number, e.message); }
     }
+    if (n) console.log(`✉️ Напоминаний об оплате отправлено: ${n}`);
   } finally { running = false; }
   return n;
 }
@@ -229,6 +282,7 @@ async function runReminders() {
 function startReminders() {
   const tick = () => {
     runReminders().catch((e) => console.error('Напоминания:', e.message));
+    runUnpaidNotices().catch((e) => console.error('Неоплаченные заказы:', e.message));
     require('./saved-carts').run().catch((e) => console.error('Напоминания о корзине:', e.message));
     runReviewRequests().catch((e) => console.error('Просьбы об отзыве:', e.message));
   };
@@ -236,5 +290,5 @@ function startReminders() {
   setInterval(tick, 30 * 60 * 1000).unref();
 }
 
-module.exports = { welcomePercent, issueWelcome, checkPayToken, payUrl, runReminders, startReminders, dueReminders,
+module.exports = { welcomePercent, issueWelcome, checkPayToken, payUrl, runReminders, startReminders, dueReminders, dueUnpaidNotices, runUnpaidNotices,
   checkReviewToken, reviewUrl, dueReviewRequests, runReviewRequests };

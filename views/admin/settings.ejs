@@ -68,6 +68,7 @@
     <div class="card form">
       <h3>Уведомления</h3>
       <div class="field"><label>Email для уведомлений магазину</label><input name="notify_email" type="email" value="<%= s.notify_email || '' %>" placeholder="Например, ваш личный email"><div class="hint">Сюда приходят новые заказы, сообщения с сайта и отказы от договора. Пусто — на email поддержки.</div></div>
+      <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="unpaid_notice_enabled" value="1" <%= s.unpaid_notice_enabled === '1' ? 'checked' : '' %>> Сообщать о неоплаченных заказах</label><div class="hint">Если заказ оформлен, но не оплачен картой в течение часа, на этот адрес придёт одно письмо с товарами и контактами покупателя.</div></div>
     </div>
   </div>
   <div style="display:grid;gap:16px;align-content:start">
