@@ -308,6 +308,7 @@ addColumn('subscribers', 'welcome_code', 'TEXT');
 addColumn('campaigns', 'send_at', 'TEXT');          // запланированная отправка (UTC, 'YYYY-MM-DD HH:MM:SS'); статус 'scheduled'
 addColumn('campaigns', 'product_ids', 'TEXT');      // товары в письме: '12,31,66' // личный промокод за подписку
 addColumn('orders', 'reminded_at', 'TEXT'); // когда отправлено напоминание о неоплаченном заказе
+addColumn('orders', 'unpaid_notified_at', 'TEXT'); // когда магазину сообщили о неоплаченном заказе
 addColumn('orders', 'shipped_at', 'TEXT');      // когда заказ впервые получил статус «отправлен»/«доставлен»
 addColumn('orders', 'review_asked_at', 'TEXT'); // когда отправлена просьба оставить отзыв
 // Дату отправки ставит триггер — статус меняют и вебхук Printful, и админка
@@ -360,7 +361,7 @@ const DEFAULT_SETTINGS = {
   delivery_days: '3–7',
   google_verification: '',
   pinterest_verification: '',
-  welcome_percent: '10', abandoned_enabled: '1', cart_reminder_enabled: '1', review_request_enabled: '1', review_request_days: '14',
+  welcome_percent: '10', abandoned_enabled: '1', cart_reminder_enabled: '1', unpaid_notice_enabled: '1', review_request_enabled: '1', review_request_days: '14',
   social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
   seo_title: 'Topbaltic — krekli, cepures, krūzes un dāvanas ar latvju zīmēm',

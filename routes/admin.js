@@ -704,6 +704,7 @@ router.post('/settings', (req, res) => {
   setSetting('theme_xmas', req.body.theme_xmas ? '1' : '0');
   setSetting('vat_enabled', req.body.vat_enabled ? '1' : '0');
   setSetting('abandoned_enabled', req.body.abandoned_enabled ? '1' : '0');
+  setSetting('unpaid_notice_enabled', req.body.unpaid_notice_enabled ? '1' : '0');
   setSetting('cart_reminder_enabled', req.body.cart_reminder_enabled ? '1' : '0');
   setSetting('review_request_enabled', req.body.review_request_enabled ? '1' : '0');
   { const d = parseInt(req.body.review_request_days, 10); setSetting('review_request_days', String(Number.isFinite(d) ? Math.min(Math.max(d, 3), 60) : 14)); }
