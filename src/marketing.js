@@ -229,6 +229,7 @@ async function runReminders() {
 function startReminders() {
   const tick = () => {
     runReminders().catch((e) => console.error('Напоминания:', e.message));
+    require('./saved-carts').run().catch((e) => console.error('Напоминания о корзине:', e.message));
     runReviewRequests().catch((e) => console.error('Просьбы об отзыве:', e.message));
   };
   setTimeout(tick, 60 * 1000).unref();

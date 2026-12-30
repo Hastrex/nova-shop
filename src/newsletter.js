@@ -26,7 +26,7 @@ async function sendConfirm({ email, lang, baseUrl }) {
   const t = i18n.translator(lang);
   const url = `${baseUrl}/subscribe/confirm?e=${encodeURIComponent(email)}&t=${confirmToken(email)}&lang=${lang}`;
   return sendMail({ to: email, subject: `${s.store_name}: ${t('apstipriniet pierakstīšanos')}`,
-    text: `${t('Labdien')}!\n\n${t('Lai saņemtu mūsu jaunumus un atlaides, apstipriniet savu e-pastu:')}\n${url}\n\n${t('Ja jūs nepierakstījāties, vienkārši ignorējiet šo e-pastu.')}\n\n${t('Ar cieņu')},\n${s.store_name}` });
+    text: `${t('Labdien')}!\n\n${t('Lai saņemtu mūsu jaunumus un atlaides, apstipriniet savu e-pastu:')}\n${url}\n\n${t('Pierakstoties saņemsiet arī atgādinājumu, ja savā kontā atstāsiet preces grozā.')}\n\n${t('Ja jūs nepierakstījāties, vienkārši ignorējiet šo e-pastu.')}\n\n${t('Ar cieņu')},\n${s.store_name}` });
 }
 
 function confirm(email, token) {
@@ -59,14 +59,14 @@ function productsHtml(products, { lang, baseUrl, campaign, currency }) {
     return `<td width="50%" valign="top" style="padding:8px"><a href="${url}" style="text-decoration:none;color:#0d0c0a">`
       + (img ? `<img src="${escapeHtml(img)}" width="250" alt="${title}" style="display:block;width:100%;max-width:250px;height:auto;background:#f7f3ec;border:0">` : '')
       + `<div style="font-family:Georgia,serif;font-size:16px;margin:10px 0 4px">${title}</div>`
-      + `<div style="font-size:13px;color:#8c6c3c">${escapeHtml(money(p.price_cents, currency, LOCALE[lang]))}</div></a></td>`;
+      + `<div style="font-size:13px;color:#8c6c3c">${escapeHtml(money(p.price_cents, currency, LOCALE[lang]))}${p.qty > 1 ? ` × ${p.qty}` : ''}</div></a></td>`;
   });
   const rows = [];
   for (let i = 0; i < cells.length; i += 2) rows.push(`<tr>${cells[i]}${cells[i + 1] || '<td width="50%"></td>'}</tr>`);
   return `<tr><td style="padding:0 28px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows.join('')}</table></td></tr>`;
 }
 
-function renderHtml(body, { storeName, unsubUrl, lang, baseUrl, products = [], campaign, currency = 'EUR' }) {
+function renderHtml(body, { storeName, unsubUrl, lang, baseUrl, products = [], campaign, currency = 'EUR', reason, unsubLabel, cta }) {
   const t = i18n.translator(lang);
   const paras = String(body).trim().split(/\n{2,}/).map((p) => {
     const html = escapeHtml(p).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#8c6c3c">$1</a>').replace(/\n/g, '<br>');
@@ -78,8 +78,8 @@ function renderHtml(body, { storeName, unsubUrl, lang, baseUrl, products = [], c
 <tr><td style="background:#0d0c0a;padding:26px 36px;text-align:center"><a href="${baseUrl}/?lang=${lang}" style="color:#d4b98a;text-decoration:none;font-family:Georgia,serif;font-size:24px;letter-spacing:6px;text-transform:uppercase">${escapeHtml(storeName)}</a></td></tr>
 <tr><td style="padding:36px 36px 20px;font-size:15px">${paras}</td></tr>
 ${productsHtml(products, { lang, baseUrl, campaign, currency })}
-<tr><td style="padding:0 36px 30px"><a href="${escapeHtml(utm(`${baseUrl}/catalog?lang=${lang}`, campaign))}" style="display:inline-block;background:#0d0c0a;color:#d4b98a;text-decoration:none;padding:14px 26px;font-size:12px;letter-spacing:3px;text-transform:uppercase">${escapeHtml(t('Skatīt katalogu'))}</a></td></tr>
-<tr><td style="padding:18px 36px;border-top:1px solid #e4dccd;font-size:12px;color:#8a8174">${escapeHtml(t('Jūs saņemat šo e-pastu, jo pierakstījāties jaunumiem.'))} <a href="${unsubUrl}" style="color:#8a8174">${escapeHtml(t('Atrakstīties'))}</a></td></tr>
+<tr><td style="padding:0 36px 30px"><a href="${escapeHtml(cta ? cta.url : utm(`${baseUrl}/catalog?lang=${lang}`, campaign))}" style="display:inline-block;background:#0d0c0a;color:#d4b98a;text-decoration:none;padding:14px 26px;font-size:12px;letter-spacing:3px;text-transform:uppercase">${escapeHtml(cta ? cta.label : t('Skatīt katalogu'))}</a></td></tr>
+<tr><td style="padding:18px 36px;border-top:1px solid #e4dccd;font-size:12px;color:#8a8174">${escapeHtml(reason || t('Jūs saņemat šo e-pastu, jo pierakstījāties jaunumiem.'))} <a href="${escapeHtml(unsubUrl)}" style="color:#8a8174">${escapeHtml(unsubLabel || t('Atrakstīties'))}</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -175,4 +175,6 @@ function unsubscribe(email, token) {
   return true;
 }
 
-module.exports = { sendConfirm, confirm, startCampaign, runDue, startScheduler, cancelScheduled, productsFor, sendTest, unsubscribe, audienceList, mailEnabled, buildMessage, unsubToken };
+const price = (cents, currency, lang) => money(cents, currency || 'EUR', LOCALE[lang]);
+
+module.exports = { price, renderHtml, sendConfirm, confirm, startCampaign, runDue, startScheduler, cancelScheduled, productsFor, sendTest, unsubscribe, audienceList, mailEnabled, buildMessage, unsubToken };

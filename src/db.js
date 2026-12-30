@@ -280,6 +280,23 @@ CREATE TABLE IF NOT EXISTS gift_cards (
   expires_at TEXT                               -- YYYY-MM-DD включительно
 );
 `);
+// Корзины для напоминания по e-mail (src/saved-carts.js); cart_mails — журнал отправок на 30 дней
+db.exec(`
+CREATE TABLE IF NOT EXISTS saved_carts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL,
+  lang TEXT,
+  items TEXT NOT NULL,                         -- JSON [{id, qty}]
+  source TEXT NOT NULL,                        -- request | account
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  sent_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_saved_carts_email ON saved_carts(email);
+CREATE TABLE IF NOT EXISTS cart_mails (email TEXT NOT NULL, sent_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS cart_optouts (email TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+`);
 addColumn('orders', 'gift_card_code', 'TEXT');
 addColumn('orders', 'gift_cents', 'INTEGER NOT NULL DEFAULT 0'); // оплачено сертификатом (входит в total_cents)
 addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');   // +1 = выход со всех устройств
@@ -343,7 +360,7 @@ const DEFAULT_SETTINGS = {
   delivery_days: '3–7',
   google_verification: '',
   pinterest_verification: '',
-  welcome_percent: '10', abandoned_enabled: '1', review_request_enabled: '1', review_request_days: '14',
+  welcome_percent: '10', abandoned_enabled: '1', cart_reminder_enabled: '1', review_request_enabled: '1', review_request_days: '14',
   social_facebook: '', social_instagram: '', social_tiktok: '', social_pinterest: '', social_youtube: '',
   // Заголовок и описание главной для поисковиков (пусто — берётся слоган)
   seo_title: 'Topbaltic — krekli, cepures, krūzes un dāvanas ar latvju zīmēm',

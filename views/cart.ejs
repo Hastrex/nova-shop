@@ -17,6 +17,18 @@
       <div class="row vat" id="sumVatRow"<%= (s.vat_enabled === '1' && Number(s.vat_rate) > 0) ? '' : ' hidden' %>><span><%= t('t.sk. PVN') %> <%= s.vat_rate %>%</span><span id="sumVat">—</span></div>
       <a href="/checkout" class="btn accent block" style="margin-top:18px"><%= t('Noformēt pasūtījumu') %></a>
       <% if (stripeOn) { %>      <div class="secure"><%- include('partials/icon', { name: 'lock', size: 14 }) %> <%= t('🔒 Droša apmaksa ar Stripe').replace('🔒 ', '') %></div><% } %>
+      <% if (remindOn) { %>
+      <div class="cart-remind" id="cartRemind">
+        <p id="remindText"><b><%= t('Vēl domājat?') %></b> <%= t('Atstājiet e-pastu, un pēc dažām stundām nosūtīsim vienu atgādinājumu ar šo grozu.') %></p>
+        <form class="promo-form" id="remindForm" novalidate>
+          <label class="sr" for="remindEmail"><%= t('E-pasts') %></label>
+          <input id="remindEmail" type="email" required maxlength="200" autocomplete="email" placeholder="<%= t('E-pasts') %>" value="<%= user ? user.email : '' %>">
+          <button class="promo-apply"><%= t('Atgādināt') %></button>
+        </form>
+        <div class="promo-msg" id="remindMsg" role="status" aria-live="polite"></div>
+        <p class="note"><%= t('Jaunumiem jūs netiksiet pierakstīts.') %> <a href="/page/privacy"><%= t('Privātuma politika') %></a></p>
+      </div>
+      <% } %>
     </aside>
   </div>
 </div>

@@ -57,6 +57,7 @@ router.get('/export', (req, res) => {
     account: user,
     orders,
     newsletter: db.prepare('SELECT email, lang, confirmed, created_at, confirmed_at FROM subscribers WHERE email = ?').get(user.email) || null,
+    saved_carts: db.prepare('SELECT items, source, created_at, updated_at, sent_at FROM saved_carts WHERE email = ?').all(user.email),
     contact_messages: db.prepare('SELECT subject, order_number, message, created_at FROM contact_messages WHERE user_id = ? OR email = ?').all(uid, user.email),
     withdrawals: db.prepare('SELECT id, order_number, items, created_at FROM withdrawals WHERE user_id = ? OR email = ?').all(uid, user.email),
   };
@@ -74,6 +75,8 @@ router.post('/delete', (req, res) => {
     db.prepare('UPDATE withdrawals SET user_id = NULL WHERE user_id = ?').run(u.id);
     db.prepare('DELETE FROM contact_messages WHERE user_id = ?').run(u.id);
     db.prepare('DELETE FROM subscribers WHERE email = ?').run(u.email);
+    db.prepare('DELETE FROM saved_carts WHERE email = ?').run(u.email);
+    db.prepare('DELETE FROM cart_mails WHERE email = ?').run(u.email);
     db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
   })();
   signOut(res);

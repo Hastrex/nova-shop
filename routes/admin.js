@@ -686,7 +686,7 @@ router.post('/affiliate/:id/delete', (req, res) => {
   back(res, '/admin/affiliate');
 });
 
-router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки', baseUrl: (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '') }));
+router.get('/settings', (req, res) => res.render('admin/settings', { title: 'Настройки', cartStats: require('../src/saved-carts').stats(), baseUrl: (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '') }));
 router.post('/settings', (req, res) => {
   for (const k of ['support_email', 'notify_email']) {
     const v = String(req.body[k] || '').trim();
@@ -704,6 +704,7 @@ router.post('/settings', (req, res) => {
   setSetting('theme_xmas', req.body.theme_xmas ? '1' : '0');
   setSetting('vat_enabled', req.body.vat_enabled ? '1' : '0');
   setSetting('abandoned_enabled', req.body.abandoned_enabled ? '1' : '0');
+  setSetting('cart_reminder_enabled', req.body.cart_reminder_enabled ? '1' : '0');
   setSetting('review_request_enabled', req.body.review_request_enabled ? '1' : '0');
   { const d = parseInt(req.body.review_request_days, 10); setSetting('review_request_days', String(Number.isFinite(d) ? Math.min(Math.max(d, 3), 60) : 14)); }
   { const w = parseInt(req.body.welcome_percent, 10); setSetting('welcome_percent', String(Number.isFinite(w) ? Math.min(Math.max(w, 0), 50) : 0)); }

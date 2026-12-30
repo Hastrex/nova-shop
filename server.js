@@ -89,6 +89,11 @@ app.post('/unsubscribe', express.urlencoded({ extended: false }), (req, res) => 
   res.status(ok ? 200 : 400).send(ok ? 'ok' : 'invalid');
 });
 
+app.post('/cart/stop', (req, res) => {
+  const ok = require('./src/saved-carts').stop(req.query.e, req.query.t);
+  res.status(ok ? 200 : 400).send(ok ? 'ok' : 'invalid');
+});
+
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
@@ -118,6 +123,7 @@ app.use(require('./src/stats').middleware);
 app.use((req, res, next) => {
   if (!req.path.startsWith('/admin')) {
     res.locals.categories = require('./src/db').db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.active = 1 AND p.parent_id IS NULL) AS cnt FROM categories c ORDER BY sort, name').all();
+    res.locals.cartSync = require('./src/saved-carts').autoSync(req.user);
     res.locals.modeInMenu = require('./src/affiliate').inMenu();
   }
   next();
