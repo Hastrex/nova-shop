@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1194.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@sentry/node": "^11.28.0",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.7.0",
@@ -22,6 +23,7 @@
     "ejs": "^3.1.10",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "fontkit": "^3.1.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^10.6.8",

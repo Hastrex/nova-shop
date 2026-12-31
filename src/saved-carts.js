@@ -29,12 +29,12 @@ const checkStop = (email, t) => {
 
 const enabled = () => settings().cart_reminder_enabled === '1' && mailEnabled();
 
-/** Только id и количество: цены и названия всегда берём из каталога при отправке */
+/** Только id, количество и имя на товаре: цены и названия всегда берём из каталога при отправке */
 function cleanItems(raw) {
   const out = [];
   for (const r of Array.isArray(raw) ? raw.slice(0, 50) : []) {
     const id = Number(r && r.id); const qty = parseInt(r && r.qty, 10);
-    if (Number.isInteger(id) && id > 0 && qty > 0) out.push({ id, qty: Math.min(qty, 99) });
+    if (Number.isInteger(id) && id > 0 && qty > 0) out.push({ id, qty: Math.min(qty, 99), ...(r.text ? { text: String(r.text).slice(0, 40) } : {}) });
   }
   return out;
 }
@@ -88,7 +88,7 @@ function liveItems(row) {
     WHERE p.id = ? AND p.active = 1 AND p.stock > 0 AND NOT EXISTS (SELECT 1 FROM products c WHERE c.parent_id = p.id AND c.active = 1)`);
   let items = [];
   try { items = cleanItems(JSON.parse(row.items)); } catch { /* повреждённая запись */ }
-  return items.map((i) => { const p = get.get(i.id); return p ? { ...p, qty: Math.min(i.qty, p.stock) } : null; }).filter(Boolean);
+  return items.map((i) => { const p = get.get(i.id); return p ? { ...p, qty: Math.min(i.qty, p.stock), text: i.text } : null; }).filter(Boolean);
 }
 
 function due() {
@@ -110,7 +110,7 @@ function buildMail(row, items) {
   const reason = row.source === 'request' ? t('Jūs saņemat šo e-pastu, jo grozā lūdzāt atgādinājumu.') : t('Jūs saņemat šo e-pastu, jo pierakstījāties jaunumiem.');
   const intro = [`${t('Labdien')}!`, t('Jūsu grozā palika preces. Mēs tās saglabājām, lai varat turpināt, kad ērti.')].join('\n\n');
   const outro = `${t('Preces grozā nav rezervētas, cena var mainīties.')} ${t('Jautājumi?')} ${s.support_email}`;
-  const lines = items.map((i) => `• ${i18n.field(lang, i, 'title')} × ${i.qty}: ${newsletter.price(i.price_cents * i.qty, s.currency, lang)}`);
+  const lines = items.map((i) => `• ${i18n.field(lang, i, 'title')}${i.text ? ` (${t('vārds')}: ${i.text})` : ''} × ${i.qty}: ${newsletter.price(i.price_cents * i.qty, s.currency, lang)}`);
   return {
     to: row.email,
     subject: `${s.store_name}: ${t('jūsu grozs jūs gaida')}`,

@@ -568,3 +568,18 @@ body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; b
               radial-gradient(circle at 50% 50%, #2f6b45 2.2px, transparent 2.8px) 32px 0 / 48px 6px repeat-x; }
 .snow { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+
+/* Имя на товаре */
+.own { margin: 18px 0; font-size: 14px; }
+.own label { display: block; margin-bottom: 8px; }
+.own .input { font-size: 16px; }
+.own input[aria-invalid] { border-color: #b3261e; }
+.own .own-err { color: #b3261e; margin: 6px 0 0; }
+.own .own-err:empty { display: none; }
+.own #ownHint { font-size: 13px; margin: 10px 0 0; }
+.own-preview { position: relative; margin-top: 12px; border-radius: 14px; overflow: hidden; }
+.own-preview[hidden] { display: none; }
+.own-preview img { display: block; width: 100%; height: auto; }
+.own-preview #ownLayer { position: absolute; inset: 0; }
+.own-line { display: block; font-size: 14px; }
+.own-note { font-size: 13px; color: var(--ink-2); margin: 14px 0; }

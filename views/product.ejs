@@ -44,6 +44,15 @@
       </details>
       <% } %>
       <div class="desc"><%= tf(p, 'description') %></div>
+      <% if (own) { %>
+      <div class="own panel">
+        <label for="ownText"><b><%= t('Pievienojiet vārdu') %></b> <span class="muted"><%= t('bez piemaksas, pēc izvēles') %></span></label>
+        <input class="input" id="ownText" maxlength="<%= ownMax %>" autocomplete="off" placeholder="<%= t('Piemēram, Anna vai Jānis & Līga') %>" data-url="/personal/<%= p.personal %>.svg" aria-describedby="ownHint ownError">
+        <p class="own-err" id="ownError" role="alert"></p>
+        <div class="own-preview" id="ownPreview" hidden><img src="<%= own.photo %>" alt="<%= t('Priekšskatījums ar jūsu vārdu') %>" width="720" height="720"><img id="ownLayer" alt=""></div>
+        <p class="muted" id="ownHint"><%= t('Līdz {n} rakstzīmēm. Drukāsim tieši tā, kā ierakstīts, ar lielajiem burtiem. Preci ar vārdu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.', { n: ownMax }) %></p>
+      </div>
+      <% } %>
       <div class="buy">
         <div class="qty"><button type="button" data-q="-1" aria-label="<%= t('Mazāk') %>">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min((selected || p).stock, 99)) %>" aria-label="<%= t('Daudzums') %>"><button type="button" data-q="1" aria-label="<%= t('Vairāk') %>">+</button></div>
         <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>><%= t('Pievienot grozam') %></button>

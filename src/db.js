@@ -230,6 +230,9 @@ addColumn('products', 'pf_hidden', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('products', 'variant_label', 'TEXT');
 addColumn('products', 'title_en', 'TEXT');
 addColumn('products', 'size_guide', 'TEXT'); // замеры из каталога Printful (src/sizes.js)
+addColumn('products', 'personal', 'TEXT');   // шаблон печати с именем покупателя (src/personal.js)
+addColumn('order_items', 'personal', 'TEXT');     // текст покупателя
+addColumn('order_items', 'personal_tpl', 'TEXT'); // шаблон на момент заказа
 addColumn('products', 'photos', 'TEXT');     // свои фото, первыми в галерее; синхронизация их не трогает
 addColumn('products', 'description_en', 'TEXT');
 // GPSR (Regula 2023/988) и состав ткани (Regula 1007/2011)
@@ -458,6 +461,9 @@ if (!getSetting.get('photos_filled')) {
     setSettingStmt.run('photos_filled', '1');
   })();
 }
+
+// Имя на кружке «Mīlu tevi»: включаем один раз, дальше — в карточке товара в админке
+if (!getSetting.get('personal_filled') && db.prepare("UPDATE products SET personal = 'milu-tevi-mug' WHERE slug = 'kruze-milu-tevi' AND parent_id IS NULL").run().changes) setSettingStmt.run('personal_filled', '1');
 
 function settings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();

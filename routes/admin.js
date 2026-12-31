@@ -10,7 +10,7 @@ const { mailEnabled } = require('../src/mailer');
 const router = express.Router();
 router.use(requireAdmin);
 router.use((req, res, next) => {
-  res.locals.flash = req.query.ok ? 'Сохранено' : req.query.test ? 'Тестовое письмо отправлено — проверьте почту' : req.query.scheduled ? 'Рассылка запланирована, её видно в истории ниже' : req.query.cancelled ? 'Запланированная рассылка отменена' : req.query.started ? `Рассылка запущена: ${parseInt(req.query.started, 10) || 0} писем. Обновите страницу, чтобы увидеть прогресс.` : (req.query.err || null);
+  res.locals.flash = req.query.ok ? 'Сохранено' : /^\d+$/.test(req.query.draft || '') ? `Черновик №${req.query.draft} создан в Printful. Посмотрите его там и удалите.` : req.query.test ? 'Тестовое письмо отправлено — проверьте почту' : req.query.scheduled ? 'Рассылка запланирована, её видно в истории ниже' : req.query.cancelled ? 'Запланированная рассылка отменена' : req.query.started ? `Рассылка запущена: ${parseInt(req.query.started, 10) || 0} писем. Обновите страницу, чтобы увидеть прогресс.` : (req.query.err || null);
   res.locals.flashErr = !!req.query.err;
   res.locals.unreadMessages = db.prepare('SELECT COUNT(*) c FROM contact_messages WHERE is_read = 0').get().c;
   res.locals.newWithdrawals = db.prepare("SELECT COUNT(*) c FROM withdrawals WHERE status = 'new'").get().c;
@@ -93,6 +93,7 @@ function refreshParent(parentId) {
 }
 
 const formLists = (selfId) => ({
+  TEMPLATES: require('../src/personal').TEMPLATES,
   parents: db.prepare('SELECT id, title FROM products WHERE parent_id IS NULL AND id IS NOT ? ORDER BY title').all(selfId || null),
   cats: db.prepare('SELECT * FROM categories ORDER BY sort, name').all(),
   sups: db.prepare('SELECT * FROM suppliers ORDER BY name').all(),
@@ -130,7 +131,8 @@ router.get('/products/:id', (req, res, next) => {
 
 // Русские поля карточки: пустое значение хранится как NULL, тогда витрина показывает латышский текст
 function saveRu(b, id) {
-  const fields = ['title_ru', 'description_ru', 'composition_ru', 'safety_info_ru', 'photos'];
+  const fields = ['title_ru', 'description_ru', 'composition_ru', 'safety_info_ru', 'photos', 'personal'];
+  if (!require('../src/personal').template(b.personal)) b.personal = '';
   b.photos = String(b.photos || '').split(/\s+/).filter((u) => /^\/img\/[\w./-]+$/.test(u) || (u && isSafeUrl(u))).join('\n');
   db.prepare(`UPDATE products SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`)
     .run(...fields.map((f) => String(b[f] || '').trim() || null), id);
@@ -177,6 +179,22 @@ router.post('/products/:id/delete', (req, res) => {
   db.prepare('DELETE FROM products WHERE id = ? OR parent_id = ?').run(req.params.id, req.params.id);
   if (pr) refreshParent(pr.parent_id);
   back(res, '/admin/products');
+});
+
+// Бесплатный черновик в Printful: увидеть именной товар так, как его получит производство. Не подтверждается и не оплачивается.
+router.post('/products/:id/personal-draft', async (req, res) => {
+  const url = `/admin/products/${Number(req.params.id)}`;
+  try {
+    const p = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
+    const v = p && (db.prepare('SELECT * FROM products WHERE parent_id = ? AND active = 1 ORDER BY id LIMIT 1').get(p.id) || p);
+    const r = require('../src/personal').check(p && p.personal, req.body.text);
+    if (r.error) return back(res, url, r.error);
+    const s = settings();
+    const o = await printful.createOrder(
+      { number: `TEST-${Date.now()}`, name: `${s.store_name} TEST`, address: 'Ojāra Vācieša iela 6B', city: 'Rīga', zip: 'LV-1004', country_code: 'LV', email: s.support_email, currency: s.currency, shipping_cents: 0 },
+      [{ ...v, qty: 1, personal: r.text, personal_tpl: p.personal }], { draft: true });
+    res.redirect(`${url}?draft=${o.id}`);
+  } catch (e) { back(res, url, e.message); }
 });
 
 router.post('/products/bulk-markup', (req, res) => {

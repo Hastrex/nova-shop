@@ -5,19 +5,19 @@
   const LANG = ['en', 'ru'].includes(document.documentElement.lang) ? document.documentElement.lang : 'lv';
   const DICT = {
     lv: {
-      added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
+      own: 'Vārds', added: 'Pievienots grozam', checkout: 'Noformēt →', addedShort: 'Pievienots', toFree: 'Pievienojiet vēl <b>{sum}</b>, lai piegāde būtu bez maksas',
       less: 'Mazāk', more: 'Vairāk', qty: 'Daudzums', perPc: '/ gab.', remove: 'Dzēst', wait: 'Uzgaidiet…',
       left: '— atlikuši {n} gab.', out: 'Nav pieejams', subscribed: 'Paldies! Apstipriniet pierakstīšanos e-pastā ✦',
       remindOk: 'Paldies! Ja pasūtījums netiks noformēts, pēc dažām stundām atgādināsim.', remindErr: 'Neizdevās. Pamēģiniet vēlreiz.',
     },
     en: {
-      added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
+      own: 'Name', added: 'Added to cart', checkout: 'Checkout →', addedShort: 'Added', toFree: 'Add <b>{sum}</b> more for free shipping',
       less: 'Less', more: 'More', qty: 'Quantity', perPc: '/ pc.', remove: 'Remove', wait: 'Please wait…',
       left: '— only {n} left', out: 'Out of stock', subscribed: 'Thank you! Please confirm via the email we sent ✦',
       remindOk: 'Thank you! If you don’t order, we’ll remind you in a few hours.', remindErr: 'Something went wrong. Please try again.',
     },
     ru: {
-      added: 'Добавлено в корзину', checkout: 'Оформить →', addedShort: 'Добавлено', toFree: 'Добавьте ещё на <b>{sum}</b> для бесплатной доставки',
+      own: 'Имя', added: 'Добавлено в корзину', checkout: 'Оформить →', addedShort: 'Добавлено', toFree: 'Добавьте ещё на <b>{sum}</b> для бесплатной доставки',
       less: 'Меньше', more: 'Больше', qty: 'Количество', perPc: '/ шт.', remove: 'Удалить', wait: 'Подождите…',
       left: '— осталось {n} шт.', out: 'Нет в наличии', subscribed: 'Спасибо! Подтвердите подписку в письме, которое мы отправили ✦',
       remindOk: 'Спасибо! Если заказ не будет оформлен, напомним через несколько часов.', remindErr: 'Не получилось. Попробуйте ещё раз.',
@@ -57,10 +57,10 @@
     const b = $('#cartCount');
     if (b) { b.textContent = n; b.classList.toggle('show', n > 0); }
   }
-  function add(id, qty = 1) {
+  function add(id, qty = 1, text = '') {
     const c = load();
-    const it = c.find((i) => i.id === id);
-    if (it) it.qty = Math.min(99, it.qty + qty); else c.push({ id, qty });
+    const it = c.find((i) => i.id === id && (i.text || '') === text);
+    if (it) it.qty = Math.min(99, it.qty + qty); else c.push(text ? { id, qty, text } : { id, qty });
     save(c);
   }
 
@@ -74,12 +74,39 @@
     toastT = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
-  document.addEventListener('click', (e) => {
+  /* ---------- Имя на товаре: проверка и предпросмотр ---------- */
+  const own = $('#ownText');
+  let ownSeq = 0;
+  async function checkOwn() {
+    const seq = ++ownSeq;
+    const text = own.value.trim();
+    const box = $('#ownPreview'); const err = $('#ownError');
+    if (!text) { box.hidden = true; err.textContent = ''; own.removeAttribute('aria-invalid'); return ''; }
+    const url = `${own.dataset.url}?text=${encodeURIComponent(text)}`;
+    let msg = '';
+    try { const r = await fetch(url); if (!r.ok) msg = (await r.json().catch(() => ({}))).error || T('remindErr'); } catch { msg = T('remindErr'); }
+    if (seq === ownSeq) {
+      err.textContent = msg;
+      own.toggleAttribute('aria-invalid', !!msg);
+      box.hidden = !!msg;
+      if (!msg) $('#ownLayer').src = url;
+    }
+    return msg ? null : text.normalize('NFC').replace(/\s+/g, ' ').toLocaleUpperCase('lv');
+  }
+  if (own) {
+    let t;
+    own.addEventListener('input', () => { clearTimeout(t); t = setTimeout(checkOwn, 350); });
+    if (own.value) checkOwn(); // браузер вернул текст после «Назад»
+  }
+
+  document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-add]');
     if (!btn) return;
     e.preventDefault();
+    const text = btn.id === 'addBtn' && own ? await checkOwn() : '';
+    if (text === null) { own.focus(); return; }
     const qty = btn.id === 'addBtn' ? Math.max(1, parseInt($('#qty')?.value, 10) || 1) : 1;
-    add(Number(btn.dataset.add), qty);
+    add(Number(btn.dataset.add), qty, text);
     toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>${T('added')}</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">${T('checkout')}</a>`);
     if (btn.classList.contains('quick')) {
       const lbl = btn.querySelector('.lbl');
@@ -130,7 +157,9 @@
   $('#promoInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#promoApply').click(); } });
   $('#promoRemove')?.addEventListener('click', async () => { setPromo(''); $('#promoInput').value = ''; await refreshTotals().catch(() => {}); });
 
+  const ownLine = (i) => (i.text ? `<span class="own-line">${T('own')}: <b>${esc(i.text)}</b></span>` : '');
   function fillSummary(d) {
+    if ($('#ownNote')) $('#ownNote').hidden = !d.personal;
     if ($('#sumSub')) $('#sumSub').textContent = d.subtotal;
     if ($('#sumShip')) $('#sumShip').textContent = d.shipping;
     if ($('#sumTotal')) $('#sumTotal').textContent = d.total;
@@ -148,17 +177,17 @@
     if (!wrap) return;
     const d = await quote();
     // синхронизируем с сервером (удалённые товары, остатки)
-    save(d.items.map((i) => ({ id: i.id, qty: i.qty })));
+    save(d.items.map((i) => (i.text ? { id: i.id, qty: i.qty, text: i.text } : { id: i.id, qty: i.qty })));
     $('#cartEmpty').hidden = d.items.length > 0;
     wrap.hidden = d.items.length === 0;
-    $('#cartLines').innerHTML = d.items.map((i) => `
+    $('#cartLines').innerHTML = d.items.map((i, n) => `
       <div class="line">
         <a href="/product/${esc(i.slug)}"><img src="${esc(i.image)}" alt=""></a>
-        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a><span class="p">${esc(i.price)} ${T('perPc')}</span></div>
+        <div><a class="t" href="/product/${esc(i.slug)}">${esc(i.title)}</a>${ownLine(i)}<span class="p">${esc(i.price)} ${T('perPc')}</span></div>
         <div class="r">
-          <div class="qty"><button data-cq="${i.id}" data-d="-1" aria-label="${T('less')}">−</button><input value="${i.qty}" readonly aria-label="${T('qty')}"><button data-cq="${i.id}" data-d="1" aria-label="${T('more')}">+</button></div>
+          <div class="qty"><button data-cq="${n}" data-d="-1" aria-label="${T('less')}">−</button><input value="${i.qty}" readonly aria-label="${T('qty')}"><button data-cq="${n}" data-d="1" aria-label="${T('more')}">+</button></div>
           <b>${esc(i.line)}</b>
-          <button class="rm" data-rm="${i.id}">${T('remove')}</button>
+          <button class="rm" data-rm="${n}">${T('remove')}</button>
         </div>
       </div>`).join('');
     fillSummary(d);
@@ -171,9 +200,9 @@
     if (!q && !rm) return;
     let c = load();
     if (q) {
-      const it = c.find((i) => i.id === Number(q.dataset.cq));
+      const it = c[Number(q.dataset.cq)]; // строки корзины идут в том же порядке
       if (it) it.qty = Math.max(1, Math.min(99, it.qty + Number(q.dataset.d)));
-    } else c = c.filter((i) => i.id !== Number(rm.dataset.rm));
+    } else c = c.filter((i, n) => n !== Number(rm.dataset.rm));
     save(c);
     renderCart();
   });
@@ -185,7 +214,7 @@
     if (!d.items.length) { location.href = '/cart'; return; }
     $('#cartField').value = JSON.stringify(load());
     if (!getPromo() && $('#promoField')?.value) setPromo($('#promoField').value);
-    $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br><span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
+    $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br>${i.text ? `<span>${T('own')}: <b>${esc(i.text)}</b></span><br>` : ''}<span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
     fillSummary(d);
     renderPromo(d);
     form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = T('wait'); });
@@ -317,7 +346,7 @@
     const r = await fetch(`/api/cart/saved/${encodeURIComponent(token)}`);
     if (!r.ok) return;
     const c = load();
-    for (const i of (await r.json()).items) if (!c.some((x) => x.id === i.id)) c.push(i);
+    for (const i of (await r.json()).items) if (!c.some((x) => x.id === i.id && (x.text || '') === (i.text || ''))) c.push(i);
     save(c);
   }
 
