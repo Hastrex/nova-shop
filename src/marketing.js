@@ -194,6 +194,13 @@ async function runUnpaidNotices() {
 
 /* ---------- Просьба об отзыве ---------- */
 
+// Ссылка «Отследить заказ» из письма открывает заказ сразу. Без «&»: некоторые почтовые программы обрывают на нём ссылку.
+const trackToken = (number) => crypto.createHmac('sha256', secret()).update(`track:${number}`).digest('hex').slice(0, 24);
+const checkTrackToken = (number, t) => {
+  const a = Buffer.from(trackToken(number)); const b = Buffer.from(String(t || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+const trackUrl = (order) => `${base()}/track/${encodeURIComponent(order.number)}/${trackToken(order.number)}?lang=${langOf(order.lang)}`;
 const reviewToken = (number) => crypto.createHmac('sha256', secret()).update(`review:${number}`).digest('hex').slice(0, 24);
 const checkReviewToken = (number, t) => {
   const a = Buffer.from(reviewToken(number)); const b = Buffer.from(String(t || ''));
@@ -290,5 +297,5 @@ function startReminders() {
   setInterval(tick, 30 * 60 * 1000).unref();
 }
 
-module.exports = { welcomePercent, issueWelcome, checkPayToken, payUrl, runReminders, startReminders, dueReminders, dueUnpaidNotices, runUnpaidNotices,
+module.exports = { trackUrl, checkTrackToken, welcomePercent, issueWelcome, checkPayToken, payUrl, runReminders, startReminders, dueReminders, dueUnpaidNotices, runUnpaidNotices,
   checkReviewToken, reviewUrl, dueReviewRequests, runReviewRequests };

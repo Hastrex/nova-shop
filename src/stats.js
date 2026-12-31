@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const { db } = require('./db');
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|uptime|curl|wget|python|node-fetch|axios|go-http/i;
-const SKIP = /^\/(admin|api|healthz|stripe|printful|invoice|fonts|css|js|img|favicon|robots\.txt|sitemap\.xml|feed|subscribe|unsubscribe|logout)/;
+const SKIP = /^\/(admin|api|healthz|stripe|printful|invoice|fonts|css|js|img|favicon|robots\.txt|sitemap\.xml|feed|subscribe|unsubscribe|logout|track\/.)/;
 
 let day = null; let salt = null; let seen = new Set();
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' }); // YYYY-MM-DD

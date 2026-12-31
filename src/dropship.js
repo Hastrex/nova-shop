@@ -121,7 +121,7 @@ async function notifyCustomer(orderId) {
       console.error('PDF условий не создан:', e.message);
     }
   }
-  text += `\n\n${t('Sekot pasūtījumam')}: ${base}/track?order=${encodeURIComponent(order.number)}&lang=${lang}\n\n${t('Ar cieņu')},\n${s.store_name}`;
+  text += `\n\n${t('Sekot pasūtījumam')}: ${require('./marketing').trackUrl(order)}\n\n${t('Ar cieņu')},\n${s.store_name}`;
   try {
     await sendMail({ to: order.email, subject: `${s.store_name}: ${t('pasūtījums')} ${order.number} — ${st}`, text, attachments });
   } catch (e) {
