@@ -483,4 +483,13 @@ module.exports = {
   "Dāvanu karte nosūtīta uz": "Сертификат отправлен на",
   "jūsu dāvanu karte": "ваш подарочный сертификат",
   "Pārsūtiet šo e-pastu vai kodu tam, kam karte paredzēta.": "Перешлите это письмо или код тому, кому предназначен сертификат.",
+  "Izmēru tabula": "Таблица размеров",
+  "Izmērs": "Размер",
+  "Mērīts pašam apģērbam, noliktam uz līdzenas virsmas. Salīdziniet ar līdzīgu apģērbu no sava skapja. Iespējama līdz 5 cm atšķirība.": "Замеры самой вещи, разложенной на ровной поверхности. Сравните с похожей вещью из своего шкафа. Возможна разница до 5 см.",
+  "Dāvanu komplekti": "Подарочные наборы",
+  "Vairākas lietas ar vienu dizainu, ko grozā ieliksiet ar vienu pogu.": "Несколько вещей с одним рисунком, в корзину одной кнопкой.",
+  "Pievienot komplektu grozam": "Добавить набор в корзину",
+  "Visi komplekti →": "Все наборы →",
+  "Dāvanu komplekti ar latviešu dizainu: krūzes, krekli, somas un kartītes. Izgatavojam pēc pasūtījuma.": "Подарочные наборы с латышским дизайном: кружки, футболки, сумки и открытки. Делаем под заказ.",
+  "Dāvana ar diviem klikšķiem": "Подарок в два клика",
 };

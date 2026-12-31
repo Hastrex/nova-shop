@@ -113,6 +113,20 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
     return cents;
   }
 
+  // Таблица размеров одна на товар каталога; при ошибке остаётся прежняя
+  const sizeCache = new Map();
+  async function sizeGuide(productId) {
+    if (!productId) return null;
+    if (!sizeCache.has(productId)) {
+      let g = null;
+      try { g = require('./sizes').parse(await pf('GET', `/products/${productId}/sizes?unit=cm`)); } catch (e) {
+        if (e.status !== 404) console.warn(`Printful: таблица размеров ${productId}: ${e.message}`);
+      }
+      sizeCache.set(productId, g && JSON.stringify(g));
+    }
+    return sizeCache.get(productId);
+  }
+
   const bySku = db.prepare('SELECT id FROM products WHERE supplier_id = ? AND supplier_sku = ?');
   let added = 0; let updated = 0; let skipped = 0; const errors = []; const report = [];
   const keepSkus = new Set();
@@ -206,6 +220,10 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
       parent = { id };
       added++; entry.status = entry.note ? 'warn' : 'added';
     } else { entry.status = 'kept'; }
+    if (rows.length > 1) {
+      const guide = await sizeGuide(variants[0].product?.product_id);
+      if (guide) db.prepare('UPDATE products SET size_guide = ? WHERE id = ?').run(guide, parent.id);
+    }
 
     for (const r of rows) {
       const ex = bySku.get(supplier.id, r.sku);

@@ -229,6 +229,8 @@ addColumn('products', 'parent_id', 'INTEGER');
 addColumn('products', 'pf_hidden', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('products', 'variant_label', 'TEXT');
 addColumn('products', 'title_en', 'TEXT');
+addColumn('products', 'size_guide', 'TEXT'); // замеры из каталога Printful (src/sizes.js)
+addColumn('products', 'photos', 'TEXT');     // свои фото, первыми в галерее; синхронизация их не трогает
 addColumn('products', 'description_en', 'TEXT');
 // GPSR (Regula 2023/988) и состав ткани (Regula 1007/2011)
 addColumn('products', 'composition', 'TEXT');
@@ -377,6 +379,13 @@ const DEFAULT_SETTINGS = {
     '05-20..06-24 kruze-ligo-jani t-krekls-latvju-zimes',
     '10-20..11-18 kruze-18-xi-sveika-latvija t-krekls-tevzemei-un-brivibai',
     '11-19..12-31 cepure-ar-bumbuli-latvju-zimes:низ hudijs-auseklis',
+  ].join('\n'),
+  // Подарочные наборы, формат — в src/sets.js
+  gift_sets: [
+    'kruze-milu-tevi + apsveikuma-kartite-milu-tevi | Krūze un kartīte «Mīlu tevi» | “Mīlu tevi” mug and card | Кружка и открытка «Mīlu tevi»',
+    '2*kruze-milu-tevi + apsveikuma-kartite-milu-tevi | Divas krūzes un kartīte diviem | Two mugs and a card for a couple | Две кружки и открытка для пары',
+    't-krekls-milu-tevi + kruze-milu-tevi + apsveikuma-kartite-milu-tevi | Lielā dāvana «Mīlu tevi» | The big “Mīlu tevi” gift | Большой подарок «Mīlu tevi»',
+    't-krekls-milu-tevi + auduma-soma-milu-tevi | T-krekls un auduma soma | T-shirt and tote bag | Футболка и сумка',
   ].join('\n'),
   theme_xmas: '0',
   pause_message: 'Veikals uz īsu brīdi ir slēgts. Pasūtījumus pieņemsim drīz.',

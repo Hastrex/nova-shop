@@ -1,0 +1,17 @@
+<div class="sets">
+  <% sets.forEach((g, gi) => { %>
+  <article class="set">
+    <div class="set-imgs"><% g.items.forEach(i => { %><a href="/product/<%= i.slug %>"><img src="<%= i.image || '/img/placeholder.svg' %>" alt="<%= tf(i, 'title') %>" loading="lazy"><% if (i.qty > 1) { %><span class="set-qty">× <%= i.qty %></span><% } %></a><% }) %></div>
+    <h3 class="card-title"><%= tf(g, 'title') %></h3>
+    <p class="set-list"><%= g.items.map(i => (i.qty > 1 ? i.qty + ' × ' : '') + tf(i, 'title')).join(' + ') %></p>
+    <% g.items.forEach((i, n) => { %>
+      <% if (i.options.length > 1) { %>
+      <label class="set-opt"><span><%= tf(i, 'title') %></span>
+        <select data-set-item data-qty="<%= i.qty %>"><% i.options.forEach(o => { %><option value="<%= o.id %>"<%= o.id === i.pick.id ? ' selected' : '' %>><%= colorLabel(o.variant_label, lang) %></option><% }) %></select></label>
+      <% } else { %><input type="hidden" data-set-item data-qty="<%= i.qty %>" value="<%= i.pick.id %>"><% } %>
+    <% }) %>
+    <div class="price"><b><%= g.from ? t('no ') : '' %><%= fmt(g.total) %></b><span class="set-free"<%= g.free ? '' : ' hidden' %>><%= t('Bezmaksas piegāde') %></span></div>
+    <button type="button" class="btn accent" data-add-set data-title="<%= tf(g, 'title') %>" data-image="<%= g.items[0].image %>"><%= t('Pievienot komplektu grozam') %></button>
+  </article>
+  <% }) %>
+</div>

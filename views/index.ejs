@@ -38,6 +38,15 @@
   </div>
 </div>
 
+<% if (sets.length) { %>
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><h2><%= t('Dāvanu komplekti') %></h2><p><%= t('Dāvana ar diviem klikšķiem') %></p></div><a class="link-arrow" href="/sets"><%= t('Visi komplekti →') %></a></div>
+    <%- include('partials/sets', { sets }) %>
+  </div>
+</section>
+<% } %>
+
 <% if (categories.length) { %>
 <section class="section">
   <div class="container">
