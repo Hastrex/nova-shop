@@ -354,6 +354,17 @@ async function copyProduct({ sku, name, file, price, color }) {
   });
 }
 
+/** Меняет файл для печати у всех вариантов товара (размеры, цвета и цены остаются) */
+async function replaceFile({ sku, file }) {
+  if (!isHttps(file)) throw new Error('Нужна ссылка https на файл для печати');
+  const { sync_variants: variants } = await syncProduct(sku);
+  for (const v of variants) {
+    const type = ((v.files || []).find((f) => f.type !== 'preview') || {}).type || 'default';
+    await pf('PUT', `/store/variants/${v.id}`, { files: [{ type, url: file }] });
+  }
+  return { variants: variants.length };
+}
+
 /** Стили фото, которые Printful умеет делать для этого товара */
 async function mockupOptions(sku) {
   const v = (await syncProduct(sku)).sync_variants[0];
@@ -368,7 +379,9 @@ async function mockupOptions(sku) {
 async function mockupTask({ sku, file, width, height, groups, options }) {
   if (!isHttps(file)) throw new Error('Нужна ссылка https на файл для печати');
   const o = await mockupOptions(sku);
-  const { width: W, height: H } = o.area;
+  // Постеры: Printful описывает область лёжа, но печатает файл так, как он стоит
+  const turn = o.area.can_rotate && (width > height) !== (o.area.width > o.area.height);
+  const [W, H] = turn ? [o.area.height, o.area.width] : [o.area.width, o.area.height];
   const k = Math.min(W / width, H / height);
   const w = Math.round(width * k); const h = Math.round(height * k);
   return pf('POST', `/mockup-generator/create-task/${o.product}`, {
@@ -403,4 +416,4 @@ async function webhookInfo() {
   try { return await pf('GET', '/webhooks'); } catch { return null; }
 }
 
-module.exports = { copyProduct, syncProduct, mockupOptions, mockupTask, mockupResult, enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };
+module.exports = { copyProduct, replaceFile, syncProduct, mockupOptions, mockupTask, mockupResult, enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };

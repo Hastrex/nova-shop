@@ -369,6 +369,7 @@ const pfJson = (fn) => async (req, res) => {
 };
 const list = (x) => String(x || '').split(',').map((v) => v.trim()).filter(Boolean);
 router.post('/printful/copy', pfJson((req) => printful.copyProduct({ sku: parentSku(req.body.source), name: req.body.name, file: req.body.file, price: parseFloat(req.body.price) || null, color: req.body.color })));
+router.post('/printful/file/:id', pfJson((req) => printful.replaceFile({ sku: parentSku(req.params.id), file: req.body.file })));
 router.get('/printful/product/:id', pfJson((req) => printful.syncProduct(parentSku(req.params.id))));
 router.get('/printful/mockups/:id', pfJson((req) => printful.mockupOptions(parentSku(req.params.id))));
 router.post('/printful/mockups/:id', pfJson((req) => printful.mockupTask({ sku: parentSku(req.params.id), file: req.body.file, width: Number(req.body.width), height: Number(req.body.height), groups: list(req.body.groups), options: list(req.body.options) })));
