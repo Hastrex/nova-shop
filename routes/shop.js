@@ -110,7 +110,7 @@ const COLORS_LV = {
   'blue': 'Zils', 'royal': 'Karaliski zils', 'royal blue': 'Karaliski zils', 'light blue': 'Gaiši zils', 'sky blue': 'Debeszils',
   'green': 'Zaļš', 'forest green': 'Tumši zaļš', 'military green': 'Haki', 'olive': 'Olīvu', 'khaki': 'Haki',
   'yellow': 'Dzeltens', 'gold': 'Zeltains', 'orange': 'Oranžs', 'pink': 'Rozā', 'light pink': 'Gaiši rozā', 'purple': 'Violets',
-  'brown': 'Brūns', 'beige': 'Bēšs', 'sand': 'Smilšu', 'cream': 'Krēmkrāsas', 'natural': 'Naturāls', 'oatmeal': 'Auzu', 'off white': 'Pienbalts',
+  'brown': 'Brūns', 'beige': 'Bēšs', 'sand': 'Smilšu', 'cream': 'Krēmkrāsas', 'soft cream': 'Krēmkrāsas', 'natural': 'Naturāls', 'oatmeal': 'Auzu', 'off white': 'Pienbalts',
   'dark green': 'Tumši zaļš', 'spruce': 'Tumši zaļš', 'solid white blend': 'Balts', 'oyster': 'Naturāls', 'one size': 'Viens izmērs',
 };
 const COLORS_RU = {
@@ -120,7 +120,7 @@ const COLORS_RU = {
   'blue': 'Синий', 'royal': 'Ярко-синий', 'royal blue': 'Ярко-синий', 'light blue': 'Голубой', 'sky blue': 'Небесно-голубой',
   'green': 'Зелёный', 'forest green': 'Тёмно-зелёный', 'military green': 'Хаки', 'olive': 'Оливковый', 'khaki': 'Хаки',
   'yellow': 'Жёлтый', 'gold': 'Золотистый', 'orange': 'Оранжевый', 'pink': 'Розовый', 'light pink': 'Светло-розовый', 'purple': 'Фиолетовый',
-  'brown': 'Коричневый', 'beige': 'Бежевый', 'sand': 'Песочный', 'cream': 'Кремовый', 'natural': 'Натуральный', 'oatmeal': 'Овсяный', 'off white': 'Молочный',
+  'brown': 'Коричневый', 'beige': 'Бежевый', 'sand': 'Песочный', 'cream': 'Кремовый', 'soft cream': 'Кремовый', 'natural': 'Натуральный', 'oatmeal': 'Овсяный', 'off white': 'Молочный',
   'dark green': 'Тёмно-зелёный', 'spruce': 'Тёмно-зелёный', 'solid white blend': 'Белый', 'oyster': 'Натуральный', 'one size': 'Один размер',
 };
 function colorLabel(label, lang) {
