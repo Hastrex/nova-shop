@@ -11,6 +11,19 @@ const RU_FEW = { preces: 'товара', varianti: 'варианта' };
 const DEFAULT_LANG = 'lv';
 
 const EN = {
+  'Pievienojiet vārdu': 'Add a name',
+  'bez piemaksas, pēc izvēles': 'no extra charge, optional',
+  'Piemēram, Anna vai Jānis & Līga': 'For example, Anna or John & Lisa',
+  'Priekšskatījums ar jūsu vārdu': 'Preview with your name',
+  'Līdz {n} rakstzīmēm. Drukāsim tieši tā, kā ierakstīts, ar lielajiem burtiem. Preci ar vārdu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.': 'Up to {n} characters. We print it exactly as typed, in capital letters. An item with a name can’t be returned within 14 days, but we will replace a damaged one.',
+  'Preci ar jūsu vārdu 14 dienu laikā atgriezt nevar, jo tā ir izgatavota tieši jums. Pārbaudiet, vai vārds ierakstīts pareizi.': 'An item with your name can’t be returned within 14 days because it is made just for you. Please check the spelling.',
+  'vārds': 'name',
+  'Ierakstiet vārdu.': 'Enter a name.',
+  'Teksts ir pārāk garš.': 'The text is too long.',
+  'Šai precei vārdu pievienot nevar.': 'A name can’t be added to this product.',
+  'Izmantojiet tikai burtus, ciparus un vienkāršas pieturzīmes.': 'Use only letters, numbers and simple punctuation.',
+  'Precēm ar jūsu tekstu 14 dienu atteikuma tiesības neattiecas. Ja prece ir bojāta vai tekstā ir mūsu kļūda, nomainīsim to vai atmaksāsim naudu.': 'The 14-day right of withdrawal does not apply to items with your text. If an item is damaged or we made a mistake in the text, we will replace it or refund you.',
+  'Pārējām precēm:': 'For the other items:',
   'Dāvanu komplekti': 'Gift sets',
   'Vairākas lietas ar vienu dizainu, ko grozā ieliksiet ar vienu pogu.': 'Several items with one design, added to your cart with one button.',
   'Pievienot komplektu grozam': 'Add set to cart',

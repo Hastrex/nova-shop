@@ -15,6 +15,7 @@
       <div class="row"><span><%= t('Piegāde') %></span><span id="sumShip">—</span></div>
       <div class="row total"><span><%= t('Kopā apmaksai') %></span><span id="sumTotal">—</span></div>
       <div class="row vat" id="sumVatRow"<%= (s.vat_enabled === '1' && Number(s.vat_rate) > 0) ? '' : ' hidden' %>><span><%= t('t.sk. PVN') %> <%= s.vat_rate %>%</span><span id="sumVat">—</span></div>
+      <p class="own-note" id="ownNote" hidden><%= t('Preci ar jūsu vārdu 14 dienu laikā atgriezt nevar, jo tā ir izgatavota tieši jums. Pārbaudiet, vai vārds ierakstīts pareizi.') %></p>
       <a href="/checkout" class="btn accent block" style="margin-top:18px"><%= t('Noformēt pasūtījumu') %></a>
       <% if (stripeOn) { %>      <div class="secure"><%- include('partials/icon', { name: 'lock', size: 14 }) %> <%= t('🔒 Droša apmaksa ar Stripe').replace('🔒 ', '') %></div><% } %>
       <% if (remindOn) { %>

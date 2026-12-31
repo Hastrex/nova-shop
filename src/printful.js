@@ -277,8 +277,19 @@ function startAutoSync() {
   setInterval(() => runSync('schedule'), hours * 3600 * 1000).unref();
 }
 
+/** Позиция с именем: тот же товар каталога, но со своим файлом для печати вместо файла из магазина Printful */
+async function personalItem(i) {
+  const personal = require('./personal');
+  const base = String(process.env.BASE_URL || '');
+  if (!/^https:/.test(base)) throw new Error('Для именных товаров нужен BASE_URL с https: Printful забирает файл для печати с сайта');
+  personal.printPng(i.personal_tpl, i.personal); // ошибка рисунка должна остановить заказ здесь, а не в Printful
+  const { sync_variant: v } = await pf('GET', `/store/variants/${encodeURIComponent(i.supplier_sku)}`);
+  const file = (v.files || []).find((f) => f.type !== 'preview');
+  return { variant_id: Number(v.variant_id), name: i.title, files: [{ type: (file && file.type) || 'default', url: personal.printUrl(i.personal_tpl, i.personal) }] };
+}
+
 /** Создание заказа в Printful для части заказа, относящейся к Printful */
-async function createOrder(order, items) {
+async function createOrder(order, items, { draft = false } = {}) {
   const recipient = {
     name: order.name,
     address1: order.address,
@@ -293,15 +304,15 @@ async function createOrder(order, items) {
   const body = {
     external_id: order.number.replace(/[^A-Za-z0-9_-]/g, ''),
     recipient,
-    items: items.map((i) => ({
-      sync_variant_id: Number(i.supplier_sku),
+    items: await Promise.all(items.map(async (i) => ({
+      ...(i.personal ? await personalItem(i) : { sync_variant_id: Number(i.supplier_sku) }),
       quantity: i.qty,
       retail_price: (i.price_cents / 100).toFixed(2),
-    })),
+    }))),
     retail_costs: { currency: order.currency, shipping: (order.shipping_cents / 100).toFixed(2) },
   };
-  if (body.items.some((i) => !Number.isFinite(i.sync_variant_id))) throw new Error('У товара нет ID варианта Printful (SKU)');
-  const res = await pf('POST', `/orders${confirmOrders() ? '?confirm=1' : ''}`, body);
+  if (body.items.some((i) => !Number.isFinite(i.sync_variant_id ?? i.variant_id))) throw new Error('У товара нет ID варианта Printful (SKU)');
+  const res = await pf('POST', `/orders${confirmOrders() && !draft ? '?confirm=1' : ''}`, body);
   return res;
 }
 

@@ -11,6 +11,7 @@ const { applyPriorPrice, vatIncluded, vatRateOf } = require('../src/pricing');
 const aff = require('../src/affiliate');
 const { heroProducts } = require('../src/season');
 const { giftSets } = require('../src/sets');
+const personal = require('../src/personal');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
@@ -156,8 +157,23 @@ router.get('/product/:slug', (req, res, next) => {
     const o = db.prepare('SELECT number, email, name FROM orders WHERE number = ?').get(String(req.query.ro));
     if (o) reviewPrefill = { order_number: o.number, email: o.email, name: String(o.name || '').split(/\s+/)[0] };
   }
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, guide, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill, sets: giftSets({ slug: p.slug }), colorLabel,
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, guide, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill, sets: giftSets({ slug: p.slug }), colorLabel, own: personal.template(p.personal), ownMax: personal.MAX,
     jsonLd, ogType: 'product', ogImage: gallery[0] });
+});
+
+/* ---------- Имя на товаре (src/personal.js) ---------- */
+const personalLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 400, standardHeaders: true, legacyHeaders: false, handler: (req, res) => res.status(429).json({ error: req.t('Pārāk daudz mēģinājumu. Pamēģiniet vēlāk.') }) });
+router.get('/personal/:tpl.svg', personalLimiter, (req, res, next) => {
+  if (!personal.template(req.params.tpl)) return next();
+  const r = personal.check(req.params.tpl, req.query.text);
+  if (r.error) return res.status(400).json({ error: req.t(r.error) });
+  res.type('image/svg+xml').set('Cache-Control', 'private, max-age=3600').send(personal.overlaySvg(req.params.tpl, r.text));
+});
+// Файл для печати: ссылку с подписью получает только Printful
+router.get('/print/:tpl/:enc([A-Za-z0-9_-]+)-:sig([a-f0-9]{24}).png', personalLimiter, (req, res, next) => {
+  const text = personal.readPrintUrl(req.params.tpl, req.params.enc, req.params.sig);
+  if (!text) return next();
+  res.type('png').set({ 'Cache-Control': 'private, max-age=3600', 'X-Robots-Tag': 'noindex' }).send(personal.printPng(req.params.tpl, text));
 });
 
 const cartRemind = () => { const sc = require('../src/saved-carts'); return sc.enabled() && settings().shop_paused !== '1'; };
@@ -181,7 +197,7 @@ router.post('/api/cart/sync', syncLimiter, (req, res) => {
 router.get('/api/cart/saved/:token', syncLimiter, (req, res) => {
   const sc = require('../src/saved-carts');
   const row = sc.byToken(req.params.token);
-  res.set('Cache-Control', 'no-store').json({ items: row ? sc.liveItems(row).map((i) => ({ id: i.id, qty: i.qty })) : [] });
+  res.set('Cache-Control', 'no-store').json({ items: row ? sc.liveItems(row).map((i) => ({ id: i.id, qty: i.qty, ...(i.text ? { text: i.text } : {}) })) : [] });
 });
 router.get('/cart/stop', (req, res) => {
   const ok = require('../src/saved-carts').stop(req.query.e, req.query.t);
@@ -194,7 +210,7 @@ router.get('/cart/stop', (req, res) => {
 function priceCart(rawItems, { code, email, country } = {}) {
   const s = settings();
   const items = [];
-  const getP = db.prepare(`SELECT p.id, p.title, p.title_en, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku
+  const getP = db.prepare(`SELECT p.id, p.title, p.title_en, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku, COALESCE(par.personal, p.personal) AS personal_tpl
     FROM products p LEFT JOIN products par ON par.id = p.parent_id
     WHERE p.id = ? AND p.active = 1 AND NOT EXISTS (SELECT 1 FROM products c WHERE c.parent_id = p.id AND c.active = 1)`);
   for (const r of Array.isArray(rawItems) ? rawItems.slice(0, 50) : []) {
@@ -202,7 +218,10 @@ function priceCart(rawItems, { code, email, country } = {}) {
     if (!p) continue;
     const qty = Math.min(Math.max(1, parseInt(r.qty, 10) || 1), 99, Math.max(p.stock, 0));
     if (qty < 1) continue;
-    items.push({ ...p, qty, line_cents: p.price_cents * qty });
+    // Имя не проходит проверку — товар без имени молча не продаём
+    const own = r.text ? personal.check(p.personal_tpl, r.text) : null;
+    if (own && own.error) continue;
+    items.push({ ...p, personal: own ? own.text : null, qty, line_cents: p.price_cents * qty });
   }
   const subtotal = items.reduce((a, i) => a + i.line_cents, 0);
   // Поле «Promokods» принимает и код подарочного сертификата (TB-XXXX-XXXX)
@@ -220,6 +239,9 @@ function priceCart(rawItems, { code, email, country } = {}) {
   const gift = gc && gc.ok ? giftcards.applicable(gc.card.balance_cents, total) : 0;
   return { items, subtotal, discount, afterDiscount, shipping, total, gift, giftCard: gc, payable: total - gift, freeFrom, promo: pr, vatRate, eu: rule.eu };
 }
+
+// Название в заказе: имя покупателя видно в письмах, счёте, Stripe и админке
+const itemTitle = (req, res, i) => `${res.locals.tf(i, 'title')}${i.personal ? ` (${req.t('vārds')}: ${i.personal})` : ''}`;
 
 const promoMessage = (req, res, pr) => (pr && pr.error ? req.t(pr.error, pr.params && pr.params.sumCents ? { sum: res.locals.fmt(pr.params.sumCents) } : undefined) : null);
 
@@ -242,12 +264,13 @@ router.post('/api/cart', (req, res) => {
       discount: c.discount ? `−${res.locals.fmt(c.discount)}` : null,
       error: promoMessage(req, res, c.promo),
     } : null,
-    items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
+    items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), text: i.personal || undefined, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.payable),
     vat: c.vatRate ? res.locals.fmt(vatIncluded(c.total, c.vatRate)) : null,
     outsideEu: !c.eu,
+    personal: c.items.some((i) => i.personal),
     toFree: c.freeFrom && !c.promo.freeShipping && c.afterDiscount < c.freeFrom ? res.locals.fmt(c.freeFrom - c.afterDiscount) : null,
     freePct: c.freeFrom ? Math.min(100, Math.round((c.afterDiscount / c.freeFrom) * 100)) : 100,
   });
@@ -293,8 +316,8 @@ router.post('/checkout', async (req, res, next) => {
       const id = db.prepare(`INSERT INTO orders(number, user_id, email, name, phone, address, city, zip, country, country_code, state, subtotal_cents, shipping_cents, total_cents, cost_cents, currency, payment_method, lang, promo_code, discount_cents, vat_rate, gift_card_code, gift_cents)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(number, req.user ? req.user.id : null, f.email, f.name, f.phone, f.address, f.city, f.zip, f.country, f.country_code, f.state || null,
         c.subtotal, c.shipping, c.total, cost, s.currency, method, req.lang, c.promo.ok ? c.promo.promo.code : null, c.discount, c.vatRate, gift ? c.giftCard.card.code : null, gift).lastInsertRowid;
-      const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents) VALUES(?,?,?,?,?,?,?,?,?)');
-      for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, res.locals.tf(i, 'title'), i.image, i.qty, i.price_cents, i.cost_cents);
+      const ins = db.prepare('INSERT INTO order_items(order_id, product_id, supplier_id, supplier_sku, title, image, qty, price_cents, cost_cents, personal, personal_tpl) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+      for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, itemTitle(req, res, i), i.image, i.qty, i.price_cents, i.cost_cents, i.personal, i.personal ? i.personal_tpl : null);
       return id;
     })();
 
@@ -307,7 +330,7 @@ router.post('/checkout', async (req, res, next) => {
     if (stripe) {
       const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
       const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
-      const session = await createCheckout({ order, items: c.items.map((i) => ({ ...i, title: res.locals.tf(i, 'title') })), baseUrl, lang: req.lang });
+      const session = await createCheckout({ order, items: c.items.map((i) => ({ ...i, title: itemTitle(req, res, i) })), baseUrl, lang: req.lang });
       return res.redirect(303, session.url);
     }
     // Ручной заказ: письмо покупателю и магазину (в фоне, чтобы не задерживать ответ)
@@ -493,7 +516,7 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
 const baseUrlOf = (req) => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 router.get('/robots.txt', (req, res) => res.type('text/plain')
-  .send(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /cart\nDisallow: /order\n\nSitemap: ${baseUrlOf(req)}/sitemap.xml\n`));
+  .send(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /cart\nDisallow: /order\nDisallow: /print\n\nSitemap: ${baseUrlOf(req)}/sitemap.xml\n`));
 
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
