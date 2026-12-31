@@ -33,6 +33,16 @@
           </div>
         </div>
       <% } %>
+      <% if (guide) { %>
+      <details class="panel size-guide">
+        <summary><%= t('Izmēru tabula') %></summary>
+        <div class="size-scroll"><table>
+          <thead><tr><th scope="col"><%= t('Izmērs') %></th><% guide.heads.forEach(h => { %><th scope="col"><%= h %>, cm</th><% }) %></tr></thead>
+          <tbody><% guide.rows.forEach(r => { %><tr data-size="<%= r.size %>"><th scope="row"><%= r.size %></th><% r.cells.forEach(c => { %><td><%= c %></td><% }) %></tr><% }) %></tbody>
+        </table></div>
+        <p class="muted"><%= t('Mērīts pašam apģērbam, noliktam uz līdzenas virsmas. Salīdziniet ar līdzīgu apģērbu no sava skapja. Iespējama līdz 5 cm atšķirība.') %></p>
+      </details>
+      <% } %>
       <div class="desc"><%= tf(p, 'description') %></div>
       <div class="buy">
         <div class="qty"><button type="button" data-q="-1" aria-label="<%= t('Mazāk') %>">−</button><input id="qty" type="number" value="1" min="1" max="<%= Math.max(1, Math.min((selected || p).stock, 99)) %>" aria-label="<%= t('Daudzums') %>"><button type="button" data-q="1" aria-label="<%= t('Vairāk') %>">+</button></div>
@@ -70,6 +80,13 @@
       <% } %>
     </div>
   </div>
+
+  <% if (sets.length) { %>
+  <section class="section" style="padding-top:20px">
+    <div class="sec-head"><h2><%= t('Dāvanu komplekti') %></h2></div>
+    <%- include('partials/sets', { sets }) %>
+  </section>
+  <% } %>
 
   <section class="section reviews" id="reviews" style="padding-top:20px">
     <div class="sec-head"><h2><%= t('Atsauksmes') %><% if (avg) { %> <span class="stars" aria-label="<%= avg %> / 5"><%= '★'.repeat(Math.round(avg)) %><%= '☆'.repeat(5 - Math.round(avg)) %></span> <small class="muted"><%= avg %> · <%= reviews.length %></small><% } %></h2></div>

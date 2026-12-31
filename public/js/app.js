@@ -89,6 +89,14 @@
     }
   });
 
+  /* ---------- Подарочные наборы ---------- */
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add-set]');
+    if (!btn) return;
+    $$('[data-set-item]', btn.closest('.set')).forEach((i) => add(Number(i.value), Number(i.dataset.qty) || 1));
+    toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>${T('added')}</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">${T('checkout')}</a>`);
+  });
+
   /* ---------- Промокод ---------- */
   const PKEY = 'promo_v1';
   const getPromo = () => { try { return localStorage.getItem(PKEY) || ''; } catch { return ''; } };

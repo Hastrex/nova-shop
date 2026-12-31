@@ -1,0 +1,8 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Dāvanu komplekti') %></span></div>
+  <h1 class="page-title"><%= t('Dāvanu komplekti') %></h1>
+  <p class="muted" style="margin:10px 0 28px"><%= t('Vairākas lietas ar vienu dizainu, ko grozā ieliksiet ar vienu pogu.') %></p>
+  <%- include('partials/sets', { sets }) %>
+</div>
+<%- include('partials/foot') %>

@@ -20,6 +20,7 @@
         <div class="field"><label>Строка объявления (RU)</label><input name="announcement_ru" value="<%= s.announcement_ru || '' %>"></div>
       </div>
       <div class="field"><label>Товары первого экрана по сезону</label><textarea name="hero_schedule" rows="5" spellcheck="false"><%= s.hero_schedule || '' %></textarea><div class="hint">По строке на период: <b>ММ-ДД..ММ-ДД</b> и адреса двух товаров (конец ссылки после /product/). Если рисунок на снимке закрыт подписью, допишите к адресу <b>:низ</b>. В остальные дни показывается обычная подборка.</div></div>
+      <div class="field"><label>Подарочные наборы</label><textarea name="gift_sets" rows="6" spellcheck="false"><%= s.gift_sets || '' %></textarea><div class="hint">По строке на набор: <b>адрес + 2*адрес | название LV | EN | RU</b>. Цена считается сама, это сумма товаров. Чтобы убрать набор, удалите строку.</div></div>
       <div class="field"><label>Версия политики (окно согласия)</label><input name="policy_version" value="<%= s.policy_version || '' %>"><div class="hint">Покупатель видит окно с политикой, пока не нажмёт «Принять». Измените значение (например, на сегодняшнюю дату) после правки документов — окно снова покажется всем.</div></div>
     </div>
     <div class="card form">

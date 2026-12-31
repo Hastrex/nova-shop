@@ -10,6 +10,7 @@ const { markPaid, notifyCustomer, notifyShop } = require('../src/dropship');
 const { applyPriorPrice, vatIncluded, vatRateOf } = require('../src/pricing');
 const aff = require('../src/affiliate');
 const { heroProducts } = require('../src/season');
+const { giftSets } = require('../src/sets');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
@@ -20,6 +21,7 @@ const categories = () => db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products 
 // Категории для меню — на всех страницах витрины (в т.ч. вход, кабинет)
 router.use((req, res, next) => {
   if (!res.locals.categories) res.locals.categories = categories();
+  if (res.locals.hasSets === undefined) res.locals.hasSets = giftSets().length > 0;
   next();
 });
 
@@ -29,7 +31,7 @@ router.get('/', (req, res) => {
   // Если хитов ещё нет — показываем новинки, чтобы главная не была пустой
   applyPriorPrice(featured); applyPriorPrice(fresh);
   const highlight = featured.length ? featured : fresh;
-  res.render('index', { title: '', hero: heroProducts(highlight), featured: highlight, fresh, hasFeatured: featured.length > 0,
+  res.render('index', { title: '', sets: giftSets(), colorLabel, hero: heroProducts(highlight), featured: highlight, fresh, hasFeatured: featured.length > 0,
     fullTitle: res.locals.ts('seo_title') || '', metaDesc: res.locals.ts('seo_description') || '' });
 });
 
@@ -122,6 +124,13 @@ function colorLabel(label, lang) {
   return String(label).split(' / ').map((part) => map[part.trim().toLowerCase()] || part).join(' / ');
 }
 
+router.get('/sets', (req, res) => {
+  const sets = giftSets();
+  if (!sets.length) return res.redirect(302, '/catalog');
+  res.render('sets', { title: req.t('Dāvanu komplekti'), sets, colorLabel, ogImage: sets[0].items[0].image,
+    metaDesc: req.t('Dāvanu komplekti ar latviešu dizainu: krūzes, krekli, somas un kartītes. Izgatavojam pēc pasūtījuma.') });
+});
+
 router.get('/product/:slug', (req, res, next) => {
   const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.name_ru AS cat_name_ru, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.method AS sup_method, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
@@ -135,7 +144,8 @@ router.get('/product/:slug', (req, res, next) => {
     .map((v) => ({ ...v, title: res.locals.tf(v, 'title'), image: v.image || p.image, label: colorLabel(v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title, req.lang) }));
   const related = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL AND p.id != ? AND (p.category_id IS ? OR p.featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
   applyPriorPrice(related);
-  const gallery = [...new Set([p.image, ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
+  const guide = require('../src/sizes').view(p.size_guide, [...new Set(variants.map((v) => String(v.variant_label || '').split(' / ').pop().trim()))], req.lang);
+  const gallery = [...new Set([p.image, ...String(p.photos || '').split(/\s+/), ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
   const reviews = db.prepare("SELECT name, rating, body, reply, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
   const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
@@ -146,7 +156,7 @@ router.get('/product/:slug', (req, res, next) => {
     const o = db.prepare('SELECT number, email, name FROM orders WHERE number = ?').get(String(req.query.ro));
     if (o) reviewPrefill = { order_number: o.number, email: o.email, name: String(o.name || '').split(/\s+/)[0] };
   }
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill,
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, guide, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill, sets: giftSets({ slug: p.slug }), colorLabel,
     jsonLd, ogType: 'product', ogImage: gallery[0] });
 });
 
@@ -488,7 +498,7 @@ router.get('/robots.txt', (req, res) => res.type('text/plain')
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrlOf(req);
-  const paths = ['/', '/catalog', '/gift-card', ...Object.keys(PAGES).map((p) => `/page/${p}`)];
+  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`)];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
   if (aff.inMenu()) paths.push('/mode');
@@ -515,7 +525,7 @@ router.get('/feed/google.xml', (req, res) => {
   const en = lang !== 'lv';
   const x = (v) => String(v ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
   const strip = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4900);
-  const rows = db.prepare(`SELECT p.*, par.slug AS pslug, par.title AS ptitle, par.title_en AS ptitle_en, par.title_ru AS ptitle_ru, par.description AS pdesc, par.description_en AS pdesc_en, par.description_ru AS pdesc_ru, COALESCE(NULLIF(p.image, ''), par.image) AS img, c.name AS cat
+  const rows = db.prepare(`SELECT p.*, par.slug AS pslug, COALESCE(p.photos, par.photos) AS photo_list, par.title AS ptitle, par.title_en AS ptitle_en, par.title_ru AS ptitle_ru, par.description AS pdesc, par.description_en AS pdesc_en, par.description_ru AS pdesc_ru, COALESCE(NULLIF(p.image, ''), par.image) AS img, c.name AS cat
     FROM products p LEFT JOIN products par ON par.id = p.parent_id LEFT JOIN categories c ON c.id = COALESCE(p.category_id, par.category_id)
     WHERE p.active = 1 AND (p.parent_id IS NULL OR par.active = 1) AND NOT EXISTS (SELECT 1 FROM products v WHERE v.parent_id = p.id AND v.active = 1)`).all();
   const price = (c) => `${(c / 100).toFixed(2)} ${s.currency}`;
@@ -552,7 +562,7 @@ router.get('/feed/google.xml', (req, res) => {
 <g:title>${x(title.slice(0, 150))}</g:title>
 <g:description>${x(desc)}</g:description>
 <g:link>${x(link)}</g:link>
-${p.img && /^https?:/.test(p.img) ? `<g:image_link>${x(p.img)}</g:image_link>` : p.img ? `<g:image_link>${x(base + p.img)}</g:image_link>` : ''}
+${p.img && /^https?:/.test(p.img) ? `<g:image_link>${x(p.img)}</g:image_link>` : p.img ? `<g:image_link>${x(base + p.img)}</g:image_link>` : ''}${String(p.photo_list || '').split(/\s+/).filter(Boolean).slice(0, 10).map((u) => `<g:additional_image_link>${x(/^https?:/.test(u) ? u : base + u)}</g:additional_image_link>`).join('')}
 <g:availability>${p.stock > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
 ${p.compare_at_cents ? `<g:price>${price(p.compare_at_cents)}</g:price><g:sale_price>${price(p.price_cents)}</g:sale_price>` : `<g:price>${price(p.price_cents)}</g:price>`}
 <g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:brand>${x(s.store_name)}</g:brand>

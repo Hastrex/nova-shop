@@ -130,7 +130,8 @@ router.get('/products/:id', (req, res, next) => {
 
 // Русские поля карточки: пустое значение хранится как NULL, тогда витрина показывает латышский текст
 function saveRu(b, id) {
-  const fields = ['title_ru', 'description_ru', 'composition_ru', 'safety_info_ru'];
+  const fields = ['title_ru', 'description_ru', 'composition_ru', 'safety_info_ru', 'photos'];
+  b.photos = String(b.photos || '').split(/\s+/).filter((u) => /^\/img\/[\w./-]+$/.test(u) || (u && isSafeUrl(u))).join('\n');
   db.prepare(`UPDATE products SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`)
     .run(...fields.map((f) => String(b[f] || '').trim() || null), id);
 }
@@ -649,7 +650,7 @@ router.post('/subscribers/:id/delete', (req, res) => {
 });
 
 /* ---------- Настройки ---------- */
-const SETTING_KEYS = ['policy_version', 'hero_schedule', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
+const SETTING_KEYS = ['policy_version', 'hero_schedule', 'gift_sets', 'store_name', 'store_tagline', 'store_tagline_en', 'announcement', 'announcement_en', 'currency', 'locale', 'support_email', 'company_info', 'default_markup',
   'company_name', 'company_reg_no', 'company_vat', 'company_address', 'company_phone', 'return_address', 'notify_email', 'processing_days', 'delivery_days', 'pause_message', 'pause_message_en', 'google_verification', 'pinterest_verification',
   'seo_title', 'seo_title_en', 'seo_description', 'seo_description_en',
   'store_tagline_ru', 'announcement_ru', 'pause_message_ru', 'seo_title_ru', 'seo_description_ru', 'social_facebook', 'social_instagram', 'social_tiktok', 'social_pinterest', 'social_youtube'];

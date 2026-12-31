@@ -484,6 +484,26 @@ html.policy-open { overflow: hidden; }
 .rate-input input:focus-visible + label { outline: 2px solid var(--ink); }
 
 /* Состав и безопасность товара (GPSR) */
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 32px 24px; }
+.set { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.set .btn { margin-top: auto; }
+.set-imgs { display: flex; gap: 4px; aspect-ratio: 4 / 3; }
+.set-imgs a { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: #fff; }
+.set-imgs img { width: 100%; height: 100%; object-fit: contain; }
+.set-qty { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; background: #0d0c0a; color: #fff; font-size: 13px; }
+.set-list { margin: 0; font-size: 14px; color: var(--muted, #6b6b6b); }
+.set-opt { display: grid; gap: 4px; font-size: 13px; }
+.set-opt select { padding: 10px 12px; border: 1px solid rgba(0, 0, 0, .18); background: #fff; font: inherit; font-size: 15px; }
+.set .price { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.set-free { font-size: 13px; color: #2f6b3c; }
+.set-free[hidden] { display: none; }
+.size-guide { margin: 14px 0 18px; font-size: 14px; }
+.size-guide summary { cursor: pointer; font-weight: 600; }
+.size-scroll { overflow-x: auto; margin-top: 12px; }
+.size-guide table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.size-guide th, .size-guide td { padding: 8px 10px 8px 0; text-align: left; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.size-guide thead th { font-weight: 500; color: var(--muted, #6b6b6b); vertical-align: bottom; }
+.size-guide p { font-size: 13px; margin: 10px 0 0; }
 .product-safety { margin-top: 18px; font-size: 14px; }
 .product-safety summary { cursor: pointer; font-weight: 600; }
 .product-safety dl { margin: 12px 0 0; display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 16px; }

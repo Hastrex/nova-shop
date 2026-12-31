@@ -11,6 +11,15 @@ const RU_FEW = { preces: 'товара', varianti: 'варианта' };
 const DEFAULT_LANG = 'lv';
 
 const EN = {
+  'Dāvanu komplekti': 'Gift sets',
+  'Vairākas lietas ar vienu dizainu, ko grozā ieliksiet ar vienu pogu.': 'Several items with one design, added to your cart with one button.',
+  'Pievienot komplektu grozam': 'Add set to cart',
+  'Visi komplekti →': 'All sets →',
+  'Dāvanu komplekti ar latviešu dizainu: krūzes, krekli, somas un kartītes. Izgatavojam pēc pasūtījuma.': 'Gift sets with Latvian designs: mugs, t-shirts, tote bags and cards. Made to order.',
+  'Dāvana ar diviem klikšķiem': 'A present in two clicks',
+  'Izmēru tabula': 'Size chart',
+  'Izmērs': 'Size',
+  'Mērīts pašam apģērbam, noliktam uz līdzenas virsmas. Salīdziniet ar līdzīgu apģērbu no sava skapja. Iespējama līdz 5 cm atšķirība.': 'Measured on the garment itself, laid flat. Compare with a similar piece from your wardrobe. Measurements may vary by up to 5 cm.',
   // Партнёрская витрина (/mode)
   'Mode': 'Fashion',
   'Apģērbi, apavi un aksesuāri no partneru veikaliem. Pirkums notiek partnera vietnē.': 'Clothing, shoes and accessories from partner stores. You buy on the partner’s website.',
