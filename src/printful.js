@@ -318,6 +318,67 @@ async function createOrder(order, items, { draft = false } = {}) {
   return res;
 }
 
+/* ---------- Новый товар по образцу и фото к нему ---------- */
+const isHttps = (u) => /^https:\/\/[^\s"<>]+$/.test(String(u || ''));
+
+/** Товар магазина Printful (наш SKU «p123») вместе с вариантами */
+async function syncProduct(sku) {
+  const m = /^p(\d+)$/.exec(String(sku || ''));
+  if (!m) throw new Error('Образец должен быть товаром Printful');
+  return pf('GET', `/store/products/${m[1]}`);
+}
+
+/** Создаёт в магазине Printful такой же товар с другим рисунком: те же размеры, при желании другой цвет и цена.
+ *  Расположение рисунка обычное: по размеру области печати. */
+async function copyProduct({ sku, name, file, price, color }) {
+  if (!String(name || '').trim()) throw new Error('Укажите название');
+  if (!isHttps(file)) throw new Error('Нужна ссылка https на файл для печати');
+  const src = await syncProduct(sku);
+  let variants = src.sync_variants || [];
+  if (color) {
+    const cat = await pf('GET', `/products/${variants[0].product.product_id}`);
+    const inColor = cat.variants.filter((v) => String(v.color).toLowerCase() === String(color).trim().toLowerCase());
+    const sizes = [...new Set(variants.map((v) => v.size || (cat.variants.find((c) => c.id === v.variant_id) || {}).size))];
+    variants = sizes.map((size) => inColor.find((v) => v.size === size)).filter(Boolean)
+      .map((v) => ({ ...variants[Math.max(0, sizes.indexOf(v.size))], variant_id: v.id }));
+    if (!variants.length) throw new Error(`Нет цвета «${color}»`);
+  }
+  const type = (v) => ((v.files || []).find((f) => f.type !== 'preview') || {}).type || 'default';
+  return pf('POST', '/store/products', {
+    sync_product: { name: String(name).trim() },
+    sync_variants: variants.map((v) => ({
+      variant_id: v.variant_id,
+      retail_price: price ? Number(price).toFixed(2) : v.retail_price,
+      files: [{ type: type(v), url: file }],
+    })),
+  });
+}
+
+/** Стили фото, которые Printful умеет делать для этого товара */
+async function mockupOptions(sku) {
+  const v = (await syncProduct(sku)).sync_variants[0];
+  const info = await pf('GET', `/mockup-generator/printfiles/${v.product.product_id}`);
+  const vp = info.variant_printfiles.find((x) => x.variant_id === v.variant_id) || info.variant_printfiles[0];
+  const placement = vp.placements.front ? 'front' : Object.keys(vp.placements)[0];
+  const area = info.printfiles.find((x) => x.printfile_id === vp.placements[placement]);
+  return { product: v.product.product_id, variant: v.variant_id, placement, area, groups: info.option_groups, options: info.options };
+}
+
+/** Заказ фото: возвращает ключ задачи. width и height — размер файла печати, чтобы вписать его в область */
+async function mockupTask({ sku, file, width, height, groups, options }) {
+  if (!isHttps(file)) throw new Error('Нужна ссылка https на файл для печати');
+  const o = await mockupOptions(sku);
+  const { width: W, height: H } = o.area;
+  const k = Math.min(W / width, H / height);
+  const w = Math.round(width * k); const h = Math.round(height * k);
+  return pf('POST', `/mockup-generator/create-task/${o.product}`, {
+    variant_ids: [o.variant], format: 'jpg', width: 1200,
+    ...(groups && groups.length ? { option_groups: groups } : {}), ...(options && options.length ? { options } : {}),
+    files: [{ placement: o.placement, image_url: file, position: { area_width: W, area_height: H, width: w, height: h, top: Math.round((H - h) / 2), left: Math.round((W - w) / 2) } }],
+  });
+}
+const mockupResult = (key) => pf('GET', `/mockup-generator/task?task_key=${encodeURIComponent(key)}`);
+
 async function confirmOrder(printfulOrderId) {
   return pf('POST', `/orders/${encodeURIComponent(printfulOrderId)}/confirm`);
 }
@@ -342,4 +403,4 @@ async function webhookInfo() {
   try { return await pf('GET', '/webhooks'); } catch { return null; }
 }
 
-module.exports = { enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };
+module.exports = { copyProduct, syncProduct, mockupOptions, mockupTask, mockupResult, enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };

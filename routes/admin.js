@@ -362,6 +362,18 @@ router.post('/printful/import', async (req, res) => {
   } catch (e) { back(res, '/admin/printful', e.message); }
 });
 
+// Новый товар по образцу: ответ JSON, после создания товар приходит на сайт обычной синхронизацией
+const parentSku = (id) => { const p = db.prepare("SELECT p.supplier_sku FROM products p JOIN suppliers s ON s.id = p.supplier_id WHERE p.id = ? AND p.parent_id IS NULL AND s.method = 'printful'").get(Number(id)); return p && p.supplier_sku; };
+const pfJson = (fn) => async (req, res) => {
+  try { res.json({ ok: true, result: await fn(req) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+};
+const list = (x) => String(x || '').split(',').map((v) => v.trim()).filter(Boolean);
+router.post('/printful/copy', pfJson((req) => printful.copyProduct({ sku: parentSku(req.body.source), name: req.body.name, file: req.body.file, price: parseFloat(req.body.price) || null, color: req.body.color })));
+router.get('/printful/product/:id', pfJson((req) => printful.syncProduct(parentSku(req.params.id))));
+router.get('/printful/mockups/:id', pfJson((req) => printful.mockupOptions(parentSku(req.params.id))));
+router.post('/printful/mockups/:id', pfJson((req) => printful.mockupTask({ sku: parentSku(req.params.id), file: req.body.file, width: Number(req.body.width), height: Number(req.body.height), groups: list(req.body.groups), options: list(req.body.options) })));
+router.get('/printful/mockup-task', pfJson((req) => printful.mockupResult(String(req.query.key || ''))));
+
 router.post('/printful/webhook', async (req, res) => {
   try {
     await printful.registerWebhook(baseUrlOf(req));
