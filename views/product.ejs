@@ -44,13 +44,14 @@
       </details>
       <% } %>
       <div class="desc"><%= tf(p, 'description') %></div>
-      <% if (own) { %>
+      <% if (own) { const isCard = own.kind === 'card'; %>
       <div class="own panel">
-        <label for="ownText"><b><%= t('Pievienojiet vārdu') %></b> <span class="muted"><%= t('bez piemaksas, pēc izvēles') %></span></label>
-        <input class="input" id="ownText" maxlength="<%= ownMax %>" autocomplete="off" placeholder="<%= t('Piemēram, Anna vai Jānis & Līga') %>" data-url="/personal/<%= p.personal %>.svg" aria-describedby="ownHint ownError">
+        <label for="ownText"><b><%= isCard ? t('Jūsu teksts kartītes iekšpusē') : t('Pievienojiet vārdu') %></b> <span class="muted"><%= t('bez piemaksas, pēc izvēles') %></span></label>
+        <% if (isCard) { %><textarea class="input" id="ownText" rows="5" maxlength="<%= ownMax %>" placeholder="<%= t('Piemēram: Mīļā Anna! Paldies, ka esi. Tavs Jānis') %>" data-url="/personal/<%= p.personal %>.svg" aria-describedby="ownHint ownError"></textarea>
+        <% } else { %><input class="input" id="ownText" maxlength="<%= ownMax %>" autocomplete="off" placeholder="<%= t('Piemēram, Anna vai Jānis & Līga') %>" data-url="/personal/<%= p.personal %>.svg" aria-describedby="ownHint ownError"><% } %>
         <p class="own-err" id="ownError" role="alert"></p>
-        <div class="own-preview" id="ownPreview" hidden><img src="<%= own.photo %>" alt="<%= t('Priekšskatījums ar jūsu vārdu') %>" width="720" height="720"><img id="ownLayer" alt=""></div>
-        <p class="muted" id="ownHint"><%= t('Līdz {n} rakstzīmēm. Drukāsim tieši tā, kā ierakstīts, ar lielajiem burtiem. Preci ar vārdu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.', { n: ownMax }) %></p>
+        <div class="own-preview" id="ownPreview" hidden><img src="<%= own.photo %>" alt="<%= isCard ? t('Priekšskatījums ar jūsu tekstu') : t('Priekšskatījums ar jūsu vārdu') %>" width="720" height="720"><img id="ownLayer" alt=""></div>
+        <p class="muted" id="ownHint"><%= isCard ? t('Līdz {n} rakstzīmēm. Uzdrukāsim tieši tā, kā ierakstīts; ja lauku atstāsiet tukšu, iekšpuse būs balta. Kartīti ar tekstu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.', { n: ownMax }) : t('Līdz {n} rakstzīmēm. Drukāsim tieši tā, kā ierakstīts, ar lielajiem burtiem. Preci ar vārdu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.', { n: ownMax }) %></p>
       </div>
       <% } %>
       <div class="buy">
@@ -58,7 +59,7 @@
         <% const buy = selected || p; %><button class="btn accent" id="addBtn" data-add="<%= buy.id %>" data-title="<%= buy.title %>" data-image="<%= buy.image %>" <%= buy.stock < 1 ? 'disabled' : '' %>><%= t('Pievienot grozam') %></button>
       </div>
       <div class="facts">
-        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'truck' }) %></span><div><b><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : s.delivery_days + t(' dienās') %></b><span><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
+        <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'truck' }) %></span><div><b><% if (eta) { %><%= t('Saņemsiet aptuveni {d}', { d: eta }) %><% } else { %><%= t('Piegāde') %> <%= p.shipping_days ? p.shipping_days + t(' dienās') : s.delivery_days + t(' dienās') %><% } %></b><span><% if (eta) { %><%= t('Pasūtot šodien, Latvijā un ES. Izgatavosim {a} darba dienās, piegāde {b} darba dienās.', { a: s.processing_days, b: s.delivery_days }) %> <% } %><%= t('Bez maksas, pasūtot no') %> <%= fmt(parseInt(s.free_shipping_from, 10)) %>. <%= t('Izsekošanas numurs — jūsu kontā.') %></span></div></div>
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'return' }) %></span><div><b><%= t('Atgriešana 14 dienu laikā') %></b><span><%= t('Neder — atmaksāsim naudu.') %></span></div></div>
         <div class="fact"><span class="ico"><%- include('partials/icon', { name: 'lock' }) %></span><div><b><%= stripeOn ? t('Droša apmaksa') : t('Apmaksa') %></b><span><%= stripeOn ? t('Kartes datus apstrādā Stripe — mēs tos neglabājam.') : t('Pēc pasūtījuma sazināsimies ar jums par apmaksu.') %></span></div></div>
       </div>

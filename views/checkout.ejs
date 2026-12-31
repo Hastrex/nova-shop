@@ -29,7 +29,7 @@
           </select></div>
         <div class="field" id="stateField" data-need="<%= NEED_STATE.join(',') %>"><label for="state"><%= t('Štats / province') %></label><input id="state" name="state" value="<%= form.state || '' %>" autocomplete="address-level1" placeholder="<%= t('Tikai ASV, Kanādai, Austrālijai') %>" maxlength="3"></div>
       </div>
-      <p class="own-note" id="ownNote" hidden><%= t('Preci ar jūsu vārdu 14 dienu laikā atgriezt nevar, jo tā ir izgatavota tieši jums. Pārbaudiet, vai vārds ierakstīts pareizi.') %></p>
+      <p class="own-note" id="ownNote" hidden><%= t('Preci ar jūsu vārdu vai tekstu 14 dienu laikā atgriezt nevar, jo tā ir izgatavota tieši jums. Pārbaudiet, vai viss ierakstīts pareizi.') %></p>
       <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('Es piekrītu') %> <a href="/page/terms" target="_blank"><%= t('pārdošanas noteikumiem') %></a> <%= t('un') %> <a href="/page/privacy" target="_blank"><%= t('privātuma politikai') %></a> <%= t('un apstiprinu pasūtījumu ar pienākumu maksāt.') %></span></label>
     </div>
     <aside class="panel summary">

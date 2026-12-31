@@ -100,11 +100,12 @@
     </div>
   </div>
 </form>
-<% if (p.id && p.personal) { %>
+<% if (p.id && !p.parent_id) { %>
   <form method="post" action="/admin/products/<%= p.id %>/personal-draft" class="card form" style="margin-top:16px">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <h3>Проверить имя в Printful</h3>
-    <div class="field"><label>Имя</label><input name="text" maxlength="20" value="Anna" required><div class="hint">Создаст бесплатный черновик заказа: в нём видно, как имя ляжет на товар. В производство он не уходит. После просмотра удалите его в Printful.</div></div>
+    <div class="field"><label>Что проверяем</label><select name="tpl"><% Object.entries(TEMPLATES).forEach(([k, v]) => { %><option value="<%= k %>" <%= p.personal === k ? 'selected' : '' %>><%= v.label %></option><% }) %></select></div>
+    <div class="field"><label>Имя или текст</label><input name="text" maxlength="200" value="Anna" required><div class="hint">Создаст бесплатный черновик заказа: в нём видно, как имя ляжет на товар. В производство он не уходит. После просмотра удалите его в Printful.</div></div>
     <button class="btn">Создать черновик</button>
   </form>
 <% } %>

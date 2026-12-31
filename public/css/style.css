@@ -583,3 +583,15 @@ body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; b
 .own-preview #ownLayer { position: absolute; inset: 0; }
 .own-line { display: block; font-size: 14px; }
 .own-note { font-size: 13px; color: var(--ink-2); margin: 14px 0; }
+
+/* Подарки к 14 февраля */
+.val-last { margin: 18px 0 30px; padding: 14px 18px; background: #f7e9e6; border-left: 3px solid #9e3039; font-size: 15px; max-width: 700px; }
+.val-last a, .val-gift a { text-decoration: underline; }
+.val-item { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.val-own { font-size: 14px; color: #9e3039; text-decoration: underline; padding: 6px 0; text-align: center; }
+.val-gift { margin: 0 0 40px; }
+.val-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 30px 34px; background: #f7e9e6; }
+.val-band h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3vw, 40px); }
+.val-band p { margin: 0; font-size: 15px; }
+.own textarea.input { width: 100%; height: auto; min-height: 136px; padding: 12px; border: 1px solid rgba(0, 0, 0, .18); background: #fff; resize: vertical; line-height: 1.5; }
+.own-line b { white-space: pre-line; }

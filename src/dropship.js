@@ -105,7 +105,7 @@ async function notifyCustomer(orderId) {
   if (order.vat_rate) text += ` (${t('t.sk. PVN')} ${order.vat_rate}%: ${money(Math.round((order.total_cents * order.vat_rate) / (100 + order.vat_rate)), order.currency, lang === 'en' ? 'en-IE' : s.locale)})`;
   if (order.tracking_number) text += `\n${t('Izsekošanas numurs')}: ${order.tracking_number}${order.tracking_url ? ` (${order.tracking_url})` : ''}`;
   if (order.status === 'pending' && order.payment_method === 'manual') text += `\n\n${t('Mēs sazināsimies ar jums, lai apstiprinātu un apmaksātu pasūtījumu.')}`;
-  if (confirms && own.own) text += `\n\n${t('Pārbaudiet vārdu uz preces. Ja tajā ir kļūda, atbildiet uz šo e-pastu uzreiz, jo drīz sāksim ražošanu.')}`;
+  if (confirms && own.own) text += `\n\n${t('Pārbaudiet vārdu vai tekstu uz preces. Ja tajā ir kļūda, atbildiet uz šo e-pastu uzreiz, jo drīz sāksim ražošanu.')}`;
   if (order.status === 'paid' && own.own) text += `\n\n${t('Precēm ar jūsu tekstu 14 dienu atteikuma tiesības neattiecas. Ja prece ir bojāta vai tekstā ir mūsu kļūda, nomainīsim to vai atmaksāsim naudu.')}`;
   if (order.status === 'paid' && own.own < own.n) text += `\n\n${own.own ? `${t('Pārējām precēm:')} ` : ''}${t('Jums ir tiesības atteikties no pirkuma 14 dienu laikā no preces saņemšanas dienas, nenorādot iemeslu.')} ${t('Atteikties no līguma šeit')}: ${base}/withdraw?order=${encodeURIComponent(order.number)}&lang=${lang}`;
   if (require('./invoice').hasInvoice(order)) text += `\n\n${t('Rēķins (PDF)')}: ${require('./invoice').invoiceUrl(order.number)}${lang === 'en' ? '&lang=en' : ''}`;

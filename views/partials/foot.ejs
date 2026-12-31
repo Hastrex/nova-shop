@@ -21,6 +21,7 @@
           <li><a href="/catalog"><%= t('Visas preces') %></a></li>
           <li><a href="/catalog?sort=new"><%= t('Jaunumi') %></a></li>
           <li><a href="/gift-card"><%= t('Dāvanu karte') %></a></li>
+          <% if (typeof season !== 'undefined' && season) { %><li><a href="/valentindiena"><%= t('Dāvanas Valentīndienai') %></a></li><% } %>
           <% if (typeof hasSets !== 'undefined' && hasSets) { %><li><a href="/sets"><%= t('Dāvanu komplekti') %></a></li><% } %>
         </ul>
       </div>

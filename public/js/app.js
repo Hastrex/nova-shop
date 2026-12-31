@@ -91,7 +91,8 @@
       box.hidden = !!msg;
       if (!msg) $('#ownLayer').src = url;
     }
-    return msg ? null : text.normalize('NFC').replace(/\s+/g, ' ').toLocaleUpperCase('lv');
+    if (msg) return null;
+    return own.tagName === 'TEXTAREA' ? text.normalize('NFC').replace(/[^\S\n]+/g, ' ') : text.normalize('NFC').replace(/\s+/g, ' ').toLocaleUpperCase('lv');
   }
   if (own) {
     let t;
@@ -157,7 +158,7 @@
   $('#promoInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#promoApply').click(); } });
   $('#promoRemove')?.addEventListener('click', async () => { setPromo(''); $('#promoInput').value = ''; await refreshTotals().catch(() => {}); });
 
-  const ownLine = (i) => (i.text ? `<span class="own-line">${T('own')}: <b>${esc(i.text)}</b></span>` : '');
+  const ownLine = (i) => (i.text ? `<span class="own-line">${esc(i.textLabel || T('own'))}: <b>${esc(i.text)}</b></span>` : '');
   function fillSummary(d) {
     if ($('#ownNote')) $('#ownNote').hidden = !d.personal;
     if ($('#sumSub')) $('#sumSub').textContent = d.subtotal;
@@ -214,7 +215,7 @@
     if (!d.items.length) { location.href = '/cart'; return; }
     $('#cartField').value = JSON.stringify(load());
     if (!getPromo() && $('#promoField')?.value) setPromo($('#promoField').value);
-    $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br>${i.text ? `<span>${T('own')}: <b>${esc(i.text)}</b></span><br>` : ''}<span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
+    $('#miniLines').innerHTML = d.items.map((i) => `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(i.image)}" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div style="flex:1;font-size:14px"><b>${esc(i.title)}</b><br>${i.text ? `<span>${esc(i.textLabel || T('own'))}: <b>${esc(i.text)}</b></span><br>` : ''}<span style="color:var(--muted)">${i.qty} × ${esc(i.price)}</span></div><b style="font-size:14px">${esc(i.line)}</b></div>`).join('');
     fillSummary(d);
     renderPromo(d);
     form.addEventListener('submit', () => { $('#cartField').value = JSON.stringify(load()); $('#payBtn').setAttribute('disabled', ''); $('#payBtn').textContent = T('wait'); });

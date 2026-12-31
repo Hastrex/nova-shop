@@ -287,7 +287,7 @@ async function personalItem(i) {
   const v = (res && res.sync_variant) || res || {}; // API отдаёт вариант и сам по себе, и внутри sync_variant
   if (!v.variant_id) throw new Error('Printful не вернул товар каталога для этого варианта');
   const file = (v.files || []).find((f) => f.type !== 'preview');
-  return { variant_id: Number(v.variant_id), name: i.title, files: [{ type: (file && file.type) || 'default', url: personal.printUrl(i.personal_tpl, i.personal) }] };
+  return { variant_id: Number(v.variant_id), name: i.title, files: personal.printFiles(i.personal_tpl, i.personal, (file && file.type) || 'default') };
 }
 
 /** Создание заказа в Printful для части заказа, относящейся к Printful */
