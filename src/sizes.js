@@ -41,7 +41,8 @@ function view(json, sizes, lang) {
   if (!g || !Array.isArray(g.rows)) return null;
   const shown = sizes.filter((s) => g.rows.every((r) => r.values[s]));
   if (shown.length < 2) return null;
-  const num = (v) => (lang === 'en' ? v : v.replace(/\./g, ','));
+  // В каталоге перевод из дюймов (68.58): округляем до половины сантиметра
+  const num = (v) => { const r = v.replace(/\d+(\.\d+)?/g, (n) => String(Math.round(Number(n) * 2) / 2)); return lang === 'en' ? r : r.replace(/\./g, ','); };
   return {
     heads: g.rows.map((r) => (LABELS[r.label.toLowerCase()] || [r.label, r.label, r.label])[LANG_IDX[lang] || 0]),
     rows: shown.map((s) => ({ size: s, cells: g.rows.map((r) => num(r.values[s])) })),

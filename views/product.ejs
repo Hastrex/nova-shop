@@ -6,7 +6,7 @@
       <div class="gallery-main"><img id="mainImg" src="<%= (selected && selected.image) || gallery[0] || '/img/placeholder.svg' %>" alt="<%= tf(p, 'title') %>"></div>
       <% if (gallery.length > 1) { %>
         <div class="thumbs">
-          <% gallery.forEach((g, i) => { %><button class="<%= i === 0 ? 'on' : '' %>" data-src="<%= g %>" aria-label="Foto <%= i + 1 %>"><img src="<%= g %>" alt=""></button><% }) %>
+          <% gallery.forEach((g, i) => { %><button class="<%= i === 0 ? 'on' : '' %>" data-src="<%= g %>" aria-label="Foto <%= i + 1 %>"><img src="<%= g %>" alt="" loading="lazy"></button><% }) %>
         </div>
       <% } %>
     </div>

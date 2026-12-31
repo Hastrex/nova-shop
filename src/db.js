@@ -449,6 +449,16 @@ db.transaction(() => {
   }
 })();
 
+// Снимки товаров: записываем один раз, чтобы не возвращать то, что убрали в админке
+if (!getSetting.get('photos_filled')) {
+  const known = db.prepare('SELECT COUNT(*) n FROM products WHERE supplier_sku IS NOT NULL').get().n;
+  const fill = db.prepare('UPDATE products SET photos = ? WHERE slug = ? AND photos IS NULL');
+  if (known) db.transaction(() => {
+    for (const [slug, n] of Object.entries(require('./product-photos'))) fill.run(Array.from({ length: n }, (_, i) => `/img/products/${slug}-${i + 1}.jpg`).join('\n'), slug);
+    setSettingStmt.run('photos_filled', '1');
+  })();
+}
+
 function settings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const s = { ...DEFAULT_SETTINGS };
