@@ -205,7 +205,8 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
     rows.forEach((r) => keepSkus.add(r.sku));
     const minPrice = Math.min(...rows.map((r) => r.price));
     const minCost = Math.min(...rows.map((r) => r.cost || 0));
-    const pImage = sp.thumbnail_url || rows[0].image;
+    // У товара, созданного через API, thumbnail_url бывает без имени файла: «https://files.cdn.printful.com/»
+    const pImage = /^https?:\/\/[^/]+\/.+/.test(sp.thumbnail_url || '') ? sp.thumbnail_url : rows[0].image;
     const pGallery = [...new Set(rows.map((r) => r.image).filter(Boolean))].slice(0, 6).join('\n');
     const pStock = rows.some((r) => r.stock > 0) ? 999 : 0;
     let parent = bySku.get(supplier.id, parentSku);
