@@ -11,6 +11,7 @@ const RU_FEW = { preces: 'товара', varianti: 'варианта' };
 const DEFAULT_LANG = 'lv';
 
 const EN = {
+  'Pārbaudiet vārdu uz preces. Ja tajā ir kļūda, atbildiet uz šo e-pastu uzreiz, jo drīz sāksim ražošanu.': 'Please check the name on your item. If it is wrong, reply to this email right away, because production starts soon.',
   'Pievienojiet vārdu': 'Add a name',
   'bez piemaksas, pēc izvēles': 'no extra charge, optional',
   'Piemēram, Anna vai Jānis & Līga': 'For example, Anna or John & Lisa',

@@ -505,4 +505,5 @@ module.exports = {
   "Izmantojiet tikai burtus, ciparus un vienkāršas pieturzīmes.": "Используйте только буквы, цифры и простые знаки препинания.",
   "Precēm ar jūsu tekstu 14 dienu atteikuma tiesības neattiecas. Ja prece ir bojāta vai tekstā ir mūsu kļūda, nomainīsim to vai atmaksāsim naudu.": "На товары с вашим текстом 14-дневное право отказа не распространяется. Если товар повреждён или в тексте ошибка по нашей вине, мы заменим его или вернём деньги.",
   "Pārējām precēm:": "Для остальных товаров:",
+  "Pārbaudiet vārdu uz preces. Ja tajā ir kļūda, atbildiet uz šo e-pastu uzreiz, jo drīz sāksim ražošanu.": "Проверьте имя на товаре. Если в нём ошибка, сразу ответьте на это письмо, потому что скоро начнётся производство.",
 };
