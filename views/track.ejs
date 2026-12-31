@@ -1,4 +1,4 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { noindex: !!order }) %>
 <div class="container" style="max-width:760px">
   <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= title %></span></div>
   <h1 class="page-title" style="margin-bottom:12px"><%= title %></h1>
@@ -34,7 +34,7 @@
       <div class="row total"><span><%= t('Kopā') %></span><span><%= fmt(order.total_cents) %></span></div>
       <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
         <% if (invoiceLink) { %><a class="btn sm" href="<%= invoiceLink %>" target="_blank" rel="noopener"><%= t('Lejupielādēt rēķinu (PDF)') %></a><% } %>
-        <% if (['paid', 'processing', 'shipped', 'delivered'].includes(order.status)) { %><a class="btn ghost sm" href="/withdraw?order=<%= encodeURIComponent(order.number) %>"><%= t('Atteikties no līguma šeit') %></a><% } %>
+        <% if (['paid', 'processing', 'shipped', 'delivered'].includes(order.status) && items.some(i => !i.personal)) { %><a class="btn ghost sm" href="/withdraw?order=<%= encodeURIComponent(order.number) %>"><%= t('Atteikties no līguma šeit') %></a><% } %>
         <a class="btn ghost sm" href="/page/contacts"><%= t('Jautājums par pasūtījumu?') %></a>
       </p>
     </div>

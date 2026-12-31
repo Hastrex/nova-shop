@@ -425,13 +425,24 @@ router.get('/track', (req, res) => {
 });
 router.post('/track', trackLimiter, (req, res) => {
   const form = { number: String(req.body.number || '').trim().slice(0, 40), email: String(req.body.email || '').trim().slice(0, 200) };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return res.status(400).render('track', { title: req.t('Pasūtījuma izsekošana'), form, order: null, items: [], error: req.t('Norādiet derīgu e-pasta adresi.') });
   const order = findOrder(form.number, form.email);
   if (!order) return res.status(404).render('track', { title: req.t('Pasūtījuma izsekošana'), form, order: null, items: [], error: req.t('Pasūtījums ar šādu numuru un e-pastu nav atrasts.') });
-  const items = db.prepare('SELECT title, qty, image FROM order_items WHERE order_id = ?').all(order.id);
-  const inv = require('../src/invoice');
-  res.render('track', { title: req.t('Pasūtījuma izsekošana'), form, order, items, error: null,
-    invoiceLink: inv.hasInvoice(order) ? inv.invoiceUrl(order.number).replace(/^https?:\/\/[^/]+/, '') : null });
+  showTracked(req, res, order);
 });
+router.get('/track/:number/:token', trackLimiter, (req, res) => {
+  const number = String(req.params.number).slice(0, 40);
+  const order = require('../src/marketing').checkTrackToken(number, req.params.token) && db.prepare('SELECT * FROM orders WHERE number = ?').get(number);
+  if (!order) return res.redirect(302, `/track?order=${encodeURIComponent(number)}`);
+  res.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
+  showTracked(req, res, order);
+});
+function showTracked(req, res, order) {
+  const items = db.prepare('SELECT title, qty, image, personal FROM order_items WHERE order_id = ?').all(order.id);
+  const inv = require('../src/invoice');
+  res.render('track', { title: req.t('Pasūtījuma izsekošana'), form: {}, order, items, error: null,
+    invoiceLink: inv.hasInvoice(order) ? inv.invoiceUrl(order.number).replace(/^https?:\/\/[^/]+/, '') : null });
+}
 
 /* ---------- Отзывы: только покупатели, после проверки в админке ---------- */
 const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
