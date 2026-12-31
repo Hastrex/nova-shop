@@ -283,7 +283,9 @@ async function personalItem(i) {
   const base = String(process.env.BASE_URL || '');
   if (!/^https:/.test(base)) throw new Error('Для именных товаров нужен BASE_URL с https: Printful забирает файл для печати с сайта');
   personal.printPng(i.personal_tpl, i.personal); // ошибка рисунка должна остановить заказ здесь, а не в Printful
-  const { sync_variant: v } = await pf('GET', `/store/variants/${encodeURIComponent(i.supplier_sku)}`);
+  const res = await pf('GET', `/store/variants/${encodeURIComponent(i.supplier_sku)}`);
+  const v = (res && res.sync_variant) || res || {}; // API отдаёт вариант и сам по себе, и внутри sync_variant
+  if (!v.variant_id) throw new Error('Printful не вернул товар каталога для этого варианта');
   const file = (v.files || []).find((f) => f.type !== 'preview');
   return { variant_id: Number(v.variant_id), name: i.title, files: [{ type: (file && file.type) || 'default', url: personal.printUrl(i.personal_tpl, i.personal) }] };
 }
