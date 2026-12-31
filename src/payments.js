@@ -9,7 +9,7 @@ async function createCheckout({ order, items, baseUrl, lang }) {
     price_data: {
       currency,
       unit_amount: i.price_cents,
-      product_data: { name: i.title, ...(i.image && i.image.startsWith('https://') ? { images: [i.image] } : {}) },
+      product_data: { name: i.title.length > 240 ? `${i.title.slice(0, 239)}…` : i.title, ...(i.image && i.image.startsWith('https://') ? { images: [i.image] } : {}) },
     },
   }));
   if (order.shipping_cents > 0) {

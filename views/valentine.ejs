@@ -1,0 +1,16 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Dāvanas Valentīndienai') %></span></div>
+  <h1 class="page-title"><%= t('Dāvanas Valentīndienai') %></h1>
+  <p class="muted" style="margin:10px 0 0;max-width:640px"><%= t('Krūzes, krekli, somas un kartītes ar vārdiem «Mīlu tevi». Uz dažām precēm varat pievienot savu vārdu vai tekstu.') %></p>
+  <p class="val-last"><% if (season.open) { %><b><%= t('Pasūtiet līdz {d},', { d: fmtDay(season.last, true) }) %></b> <%= t('un dāvanai Latvijā vai ES vajadzētu atnākt līdz 14. februārim.') %><% } else { %><b><%= t('Līdz 14. februārim dāvana pa pastu var nepaspēt.') %></b> <%= t('Dāvanu karte pienāk e-pastā uzreiz pēc apmaksas.') %> <a href="/gift-card"><%= t('Izvēlēties dāvanu karti') %></a><% } %></p>
+  <div class="grid val-grid"><% products.forEach(p => { %><div class="val-item"><%- include('partials/card', { p }) %><% const o = own(p); if (o) { %><a class="val-own" href="/product/<%= p.slug %>#ownText"><%= o.kind === 'card' ? t('Pievienot savu tekstu') : t('Pievienot vārdu') %> →</a><% } %></div><% }) %></div>
+  <% if (sets.length) { %>
+  <section class="section" style="padding-top:20px">
+    <div class="sec-head"><h2><%= t('Dāvanu komplekti') %></h2></div>
+    <%- include('partials/sets', { sets }) %>
+  </section>
+  <% } %>
+  <% if (season.open) { %><p class="muted val-gift"><%= t('Nevarat izvēlēties?') %> <a href="/gift-card"><%= t('Dāvanu karte') %></a> <%= t('pienāk e-pastā uzreiz pēc apmaksas.') %></p><% } %>
+</div>
+<%- include('partials/foot') %>

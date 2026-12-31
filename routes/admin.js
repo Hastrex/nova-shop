@@ -187,12 +187,13 @@ router.post('/products/:id/personal-draft', async (req, res) => {
   try {
     const p = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
     const v = p && (db.prepare('SELECT * FROM products WHERE parent_id = ? AND active = 1 ORDER BY id LIMIT 1').get(p.id) || p);
-    const r = require('../src/personal').check(p && p.personal, req.body.text);
+    const tpl = String(req.body.tpl || (p && p.personal) || ''); // шаблон можно проверить до включения на сайте
+    const r = require('../src/personal').check(tpl, req.body.text);
     if (r.error) return back(res, url, r.error);
     const s = settings();
     const o = await printful.createOrder(
       { number: `TEST-${Date.now()}`, name: `${s.store_name} TEST`, address: 'Ojāra Vācieša iela 6B', city: 'Rīga', zip: 'LV-1004', country_code: 'LV', email: s.support_email, currency: s.currency, shipping_cents: 0 },
-      [{ ...v, qty: 1, personal: r.text, personal_tpl: p.personal }], { draft: true });
+      [{ ...v, qty: 1, personal: r.text, personal_tpl: tpl }], { draft: true });
     res.redirect(`${url}?draft=${o.id}`);
   } catch (e) { back(res, url, e.message); }
 });

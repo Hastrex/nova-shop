@@ -12,6 +12,8 @@ const aff = require('../src/affiliate');
 const { heroProducts } = require('../src/season');
 const { giftSets } = require('../src/sets');
 const personal = require('../src/personal');
+const dates = require('../src/dates');
+const valentine = require('../src/valentine');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
@@ -23,6 +25,8 @@ const categories = () => db.prepare('SELECT c.*, (SELECT COUNT(*) FROM products 
 router.use((req, res, next) => {
   if (!res.locals.categories) res.locals.categories = categories();
   if (res.locals.hasSets === undefined) res.locals.hasSets = giftSets().length > 0;
+  if (res.locals.season === undefined) res.locals.season = valentine.season();
+  res.locals.fmtDay = (d, until) => until && req.lang === 'lv' ? dates.format('lv', d).replace(/ī$/, 'im').replace(/ā$/, 'am') : dates.format(req.lang, d);
   next();
 });
 
@@ -132,6 +136,14 @@ router.get('/sets', (req, res) => {
     metaDesc: req.t('Dāvanu komplekti ar latviešu dizainu: krūzes, krekli, somas un kartītes. Izgatavojam pēc pasūtījuma.') });
 });
 
+router.get('/valentindiena', (req, res) => {
+  if (!res.locals.season) return res.redirect(302, giftSets().length ? '/sets' : '/catalog');
+  const products = valentine.products();
+  applyPriorPrice(products);
+  res.render('valentine', { title: req.t('Dāvanas Valentīndienai'), products, sets: valentine.sets(), colorLabel, own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-milu-tevi-4.jpg',
+    metaDesc: req.t('Latviskas dāvanas Valentīndienai: krūzes ar vārdu, krekli, somas un kartītes «Mīlu tevi». Izgatavojam pēc pasūtījuma.') });
+});
+
 router.get('/product/:slug', (req, res, next) => {
   const p = db.prepare('SELECT p.*, c.name AS cat_name, c.name_en AS cat_name_en, c.name_ru AS cat_name_ru, c.slug AS cat_slug, s.shipping_days, s.id AS sup_id, s.method AS sup_method, s.gpsr_manufacturer, s.gpsr_producer, s.gpsr_eu_contact FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.slug = ? AND p.active = 1').get(req.params.slug);
   if (!p) return next();
@@ -157,7 +169,8 @@ router.get('/product/:slug', (req, res, next) => {
     const o = db.prepare('SELECT number, email, name FROM orders WHERE number = ?').get(String(req.query.ro));
     if (o) reviewPrefill = { order_number: o.number, email: o.email, name: String(o.name || '').split(/\s+/)[0] };
   }
-  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, guide, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill, sets: giftSets({ slug: p.slug }), colorLabel, own: personal.template(p.personal), ownMax: personal.MAX,
+  res.render('product', { title: res.locals.tf(p, 'title'), p, related, gallery, variants, selected, guide, reviews, avg, reviewMsg: String(req.query.review || ''), reviewPrefill, sets: giftSets({ slug: p.slug }), colorLabel, own: personal.template(p.personal), ownMax: (personal.template(p.personal) || {}).max || personal.MAX,
+    eta: p.sup_method === 'printful' ? dates.format(req.lang, ...dates.estimate(res.locals.s)) : null,
     jsonLd, ogType: 'product', ogImage: gallery[0] });
 });
 
@@ -171,9 +184,9 @@ router.get('/personal/:tpl.svg', personalLimiter, (req, res, next) => {
 });
 // Файл для печати: ссылку с подписью получает только Printful
 router.get('/print/:tpl/:enc([A-Za-z0-9_-]+)-:sig([a-f0-9]{24}).png', personalLimiter, (req, res, next) => {
-  const text = personal.readPrintUrl(req.params.tpl, req.params.enc, req.params.sig);
-  if (!text) return next();
-  res.type('png').set({ 'Cache-Control': 'private, max-age=3600', 'X-Robots-Tag': 'noindex' }).send(personal.printPng(req.params.tpl, text));
+  const png = personal.readPrintUrl(req.params.tpl, req.params.enc, req.params.sig);
+  if (!png) return next();
+  res.type('png').set({ 'Cache-Control': 'private, max-age=3600', 'X-Robots-Tag': 'noindex' }).send(png);
 });
 
 const cartRemind = () => { const sc = require('../src/saved-carts'); return sc.enabled() && settings().shop_paused !== '1'; };
@@ -240,8 +253,9 @@ function priceCart(rawItems, { code, email, country } = {}) {
   return { items, subtotal, discount, afterDiscount, shipping, total, gift, giftCard: gc, payable: total - gift, freeFrom, promo: pr, vatRate, eu: rule.eu };
 }
 
+const isCard = (i) => (personal.template(i.personal_tpl) || {}).kind === 'card';
 // Название в заказе: имя покупателя видно в письмах, счёте, Stripe и админке
-const itemTitle = (req, res, i) => `${res.locals.tf(i, 'title')}${i.personal ? ` (${req.t('vārds')}: ${i.personal})` : ''}`;
+const itemTitle = (req, res, i) => `${res.locals.tf(i, 'title')}${i.personal ? ` (${req.t(isCard(i) ? 'teksts' : 'vārds')}: ${i.personal.replace(/\n+/g, ' / ')})` : ''}`;
 
 const promoMessage = (req, res, pr) => (pr && pr.error ? req.t(pr.error, pr.params && pr.params.sumCents ? { sum: res.locals.fmt(pr.params.sumCents) } : undefined) : null);
 
@@ -264,7 +278,7 @@ router.post('/api/cart', (req, res) => {
       discount: c.discount ? `−${res.locals.fmt(c.discount)}` : null,
       error: promoMessage(req, res, c.promo),
     } : null,
-    items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), text: i.personal || undefined, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
+    items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), text: i.personal || undefined, textLabel: i.personal ? req.t(isCard(i) ? 'Teksts' : 'Vārds') : undefined, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.payable),
@@ -532,7 +546,7 @@ router.get('/robots.txt', (req, res) => res.type('text/plain')
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrlOf(req);
-  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`)];
+  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`)];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
   if (aff.inMenu()) paths.push('/mode');

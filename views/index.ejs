@@ -38,6 +38,14 @@
   </div>
 </div>
 
+<% if (season) { %>
+<section class="section" style="padding-bottom:0">
+  <div class="container"><div class="val-band">
+    <div><h2><%= t('Dāvanas Valentīndienai') %></h2><p><% if (season.open) { %><%= t('Pasūtiet līdz {d},', { d: fmtDay(season.last, true) }) %> <%= t('un dāvanai Latvijā vai ES vajadzētu atnākt līdz 14. februārim.') %><% } else { %><%= t('Dāvanu karte pienāk e-pastā uzreiz pēc apmaksas.') %><% } %></p></div>
+    <a class="btn accent" href="/valentindiena"><%= t('Skatīt dāvanas') %></a>
+  </div></div>
+</section>
+<% } %>
 <% if (sets.length) { %>
 <section class="section">
   <div class="container">
