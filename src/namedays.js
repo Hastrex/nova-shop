@@ -9,7 +9,7 @@ const NAMES = require('./namedays.json');
 
 const COLS = `p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id`;
 // Кружка «Līgo» тоже с именем, но она к празднику Лиго
-const own = db.prepare(`SELECT ${COLS} FROM products p WHERE p.active = 1 AND p.stock > 0 AND p.parent_id IS NULL AND p.personal IS NOT NULL AND p.personal NOT IN ('', 'ligo-mug') ORDER BY p.price_cents DESC, p.title`);
+const own = db.prepare(`SELECT ${COLS} FROM products p WHERE p.active = 1 AND p.stock > 0 AND p.parent_id IS NULL AND p.personal IS NOT NULL AND p.personal NOT IN ('', 'ligo-mug') ORDER BY p.personal = 'josta-mug' DESC, p.price_cents DESC, p.title`);
 const family = db.prepare(`SELECT ${COLS} FROM products p WHERE p.active = 1 AND p.stock > 0 AND p.parent_id IS NULL AND p.slug IN ('kruze-mila-mamma', 'kruze-milais-tetis', 'kruze-mila-omite') ORDER BY p.title`);
 
 const lower = (s) => s.normalize('NFC').toLocaleLowerCase('lv');

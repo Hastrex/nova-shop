@@ -218,6 +218,7 @@ async function importProducts({ markup, categoryName, onlyNew = false, source = 
     } else if (!parent) {
       const id = db.prepare(`INSERT INTO products(title, title_en, slug, description, description_en, price_cents, cost_cents, image, gallery, category_id, supplier_id, supplier_sku, stock, active)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(names ? names.lv : pname, names ? names.en : pname, uniqueSlug(db, 'products', names ? names.lv : pname), DESC, DESC_EN, minPrice, minCost, pImage, pGallery, catId, supplier.id, parentSku, pStock).lastInsertRowid;
+      require('./product-presets').apply(id);
       parent = { id };
       added++; entry.status = entry.note ? 'warn' : 'added';
     } else { entry.status = 'kept'; }

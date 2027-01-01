@@ -8,9 +8,9 @@
     <% } %>
     <img src="<%= p.image || '/img/placeholder.svg' %>" alt="<%= tf(p, 'title') %>" loading="lazy">
   </a>
-  <% if (p.variant_count > 1) { %>
-  <a class="quick" href="/product/<%= p.slug %>">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg><span class="lbl"><%= t('Izvēlēties') %></span>
+  <% const needName = locals.needsName && needsName(p); if (p.variant_count > 1 || needName) { %>
+  <a class="quick" href="/product/<%= p.slug %><%= needName ? '#ownText' : '' %>">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg><span class="lbl"><%= needName ? t('Pievienot vārdu') : t('Izvēlēties') %></span>
   </a>
   <% } else { %>
   <button class="quick" data-add="<%= p.variant_count === 1 ? p.first_variant_id : p.id %>" data-title="<%= tf(p, 'title') %>" data-image="<%= p.image %>" <%= p.stock < 1 ? 'disabled' : '' %>>

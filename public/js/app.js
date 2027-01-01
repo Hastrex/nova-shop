@@ -81,7 +81,11 @@
     const seq = ++ownSeq;
     const text = own.value.trim();
     const box = $('#ownPreview'); const err = $('#ownError');
-    if (!text) { box.hidden = true; err.textContent = ''; own.removeAttribute('aria-invalid'); return ''; }
+    if (!text) {
+      const empty = own.dataset.empty || ''; // имя обязательно
+      box.hidden = true; err.textContent = empty; own.toggleAttribute('aria-invalid', !!empty);
+      return empty ? null : '';
+    }
     const url = `${own.dataset.url}?text=${encodeURIComponent(text)}`;
     let msg = '';
     try { const r = await fetch(url); if (!r.ok) msg = (await r.json().catch(() => ({}))).error || T('remindErr'); } catch { msg = T('remindErr'); }

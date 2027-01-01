@@ -42,6 +42,15 @@ const TEMPLATES = {
     photo: '/img/personal/ligo-mug.jpg',
     view: { size: 720, cx: 299, r: 199, turn: 0.187, scale: 199 / 480, y0: 143.98, drop: 34 },
   },
+  'josta-mug': {
+    label: 'Кружка с именем и латышскими знаками',
+    required: true, // без имени середина кружки пустая, поэтому купить её без имени нельзя
+    art: 'josta-mug.png', width: 2700, height: 1050,
+    centers: [675, 2025],
+    baseline: 589, middle: true, size: 176, minSize: 48, maxWidth: 950, color: '#1C1914',
+    photo: '/img/personal/josta-mug.jpg',
+    view: { size: 720, cx: 299, r: 199, turn: 0.187, scale: 199 / 480, y0: 143.98, drop: 34 },
+  },
   'milu-tevi-tote': {
     label: 'Сумка «Mīlu tevi»: имя под надписью',
     art: 'milu-tevi-tote.png', width: 3132, height: 2934,
@@ -80,6 +89,9 @@ function fit(tpl, text) {
   const size = Math.min(tpl.size, (tpl.size * tpl.maxWidth) / full);
   return size < tpl.minSize ? null : size;
 }
+
+/** Базовая линия имени; middle — уменьшенное имя остаётся посередине между полосами (высота букв около 0,72 размера) */
+const baselineOf = (tpl, size) => tpl.baseline - (tpl.middle ? (tpl.size - size) * 0.36 : 0);
 
 /** Текст открытки: переносы по словам и самый крупный подходящий размер; null — не помещается */
 function fitCard(tpl, text) {
@@ -145,10 +157,11 @@ function overlaySvg(key, text) {
   let d;
   if (tpl.kind === 'card') d = cardPath(tpl, text, (x, y) => [v.x + x * v.scale, v.y + y * v.scale]);
   else {
-    const l = layout(fontOf(tpl), text, fit(tpl, text));
+    const size = fit(tpl, text);
+    const l = layout(fontOf(tpl), text, size);
     d = toPath(l.cmds, (x, y) => {
       const dx = (x - l.width / 2) * v.scale;
-      const py = v.y0 + v.scale * (tpl.baseline + y);
+      const py = v.y0 + v.scale * (baselineOf(tpl, size) + y);
       if (!v.r) return [v.cx + dx, py];
       const a = v.turn + dx / v.r;
       return [v.cx + v.r * Math.sin(a), py + v.drop * Math.cos(a)];
@@ -163,8 +176,9 @@ function printPng(key, text) {
   let body;
   if (tpl.kind === 'card') body = `<path fill="${tpl.color}" d="${cardPath(tpl, text)}"/>`;
   else {
-    const l = layout(fontOf(tpl), text, fit(tpl, text));
-    const names = tpl.centers.map((c) => `<path fill="${tpl.color}" d="${toPath(l.cmds, (x, y) => [c - l.width / 2 + x, tpl.baseline + y])}"/>`).join('');
+    const size = fit(tpl, text);
+    const l = layout(fontOf(tpl), text, size);
+    const names = tpl.centers.map((c) => `<path fill="${tpl.color}" d="${toPath(l.cmds, (x, y) => [c - l.width / 2 + x, baselineOf(tpl, size) + y])}"/>`).join('');
     const art = fs.readFileSync(path.join(DIR, tpl.art)).toString('base64');
     body = `<image width="${tpl.width}" height="${tpl.height}" xlink:href="data:image/png;base64,${art}"/>${names}`;
   }

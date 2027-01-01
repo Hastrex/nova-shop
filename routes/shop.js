@@ -29,6 +29,7 @@ router.use((req, res, next) => {
   if (!res.locals.categories) res.locals.categories = categories();
   if (res.locals.hasSets === undefined) res.locals.hasSets = giftSets().length > 0;
   if (res.locals.season === undefined) res.locals.season = valentine.season();
+  res.locals.needsName = (p) => Boolean((personal.template(p.personal) || {}).required);
   res.locals.fmtDay = (d, until) => until && req.lang === 'lv' ? dates.format('lv', d).replace(/ī$/, 'im').replace(/ā$/, 'am') : dates.format(req.lang, d);
   next();
 });
@@ -264,7 +265,7 @@ function priceCart(rawItems, { code, email, country } = {}) {
     const qty = Math.min(Math.max(1, parseInt(r.qty, 10) || 1), 99, Math.max(p.stock, 0));
     if (qty < 1) continue;
     // Имя не проходит проверку — товар без имени молча не продаём
-    const own = r.text ? personal.check(p.personal_tpl, r.text) : null;
+    const own = r.text || (personal.template(p.personal_tpl) || {}).required ? personal.check(p.personal_tpl, r.text) : null;
     if (own && own.error) continue;
     items.push({ ...p, personal: own ? own.text : null, qty, line_cents: p.price_cents * qty });
   }
