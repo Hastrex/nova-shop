@@ -11,6 +11,8 @@
         <span class="status <%= r.status === 'approved' ? 'st-delivered' : r.status === 'rejected' ? 'st-cancelled' : 'st-pending' %>"><%= { pending: 'Ждёт проверки', approved: 'Опубликован', rejected: 'Отклонён' }[r.status] %></span>
       </div>
       <p style="white-space:pre-line;margin:12px 0"><%= r.body %></p>
+      <% if (r.photo) { %><div style="margin:0 0 12px"><a href="/admin/reviews/<%= r.id %>/photo" target="_blank"><img src="/admin/reviews/<%= r.id %>/photo" alt="Фото покупателя" loading="lazy" style="max-width:220px;max-height:220px;border-radius:10px;display:block"></a>
+        <form method="post" action="/admin/reviews/<%= r.id %><%= q %>" data-confirm="Убрать фото? Сам отзыв останется." style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="nophoto"><button class="btn ghost sm">Убрать фото</button></form></div><% } %>
       <form method="post" action="/admin/reviews/<%= r.id %><%= q %>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <% if (r.status !== 'approved') { %><button class="btn sm" name="action" value="approved">Опубликовать</button><% } %>

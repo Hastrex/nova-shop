@@ -374,6 +374,29 @@
 })();
 
 // Copy-to-clipboard buttons (admin share card, product page share row)
+// Фото к отзыву: уменьшаем в браузере до 1000 px. Вместе с размером уходят и скрытые данные снимка (место съёмки).
+(() => {
+  const box = document.getElementById('rvPhoto'); if (!box || !window.createImageBitmap) return;
+  const [file, out] = box.querySelectorAll('input'); const note = box.querySelector('[role=status]'); const prev = box.querySelector('.rv-preview'); const btn = box.closest('form').querySelector('button.accent'); const hint = note.textContent;
+  let job = 0; box.hidden = false;
+  const clear = () => { out.value = ''; prev.hidden = true; note.textContent = hint; };
+  prev.querySelector('button').addEventListener('click', () => { job++; file.value = ''; clear(); btn.disabled = false; file.focus(); });
+  file.addEventListener('change', async () => {
+    const my = ++job; clear(); const f = file.files[0]; if (!f) { btn.disabled = false; return; }
+    btn.disabled = true;
+    try {
+      const bmp = await createImageBitmap(f); const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      let url = ''; for (const q of [0.82, 0.65, 0.45]) { url = c.toDataURL('image/jpeg', q); if (url.length < 900000) break; }
+      if (my !== job) return;
+      if (!url.startsWith('data:image/jpeg') || url.length >= 900000) throw new Error('size');
+      out.value = url; prev.querySelector('img').src = url; prev.hidden = false;
+    } catch { if (my === job) { file.value = ''; note.textContent = box.dataset.err; } }
+    if (my === job) btn.disabled = false;
+  });
+})();
+
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-copy]');
   if (!b || !navigator.clipboard) return;

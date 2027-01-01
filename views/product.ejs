@@ -101,19 +101,20 @@
   <section class="section reviews" id="reviews" style="padding-top:20px">
     <div class="sec-head"><h2><%= t('Atsauksmes') %><% if (avg) { %> <span class="stars" aria-label="<%= avg %> / 5"><%= '★'.repeat(Math.round(avg)) %><%= '☆'.repeat(5 - Math.round(avg)) %></span> <small class="muted"><%= avg %> · <%= reviews.length %></small><% } %></h2></div>
     <p class="muted" style="font-size:13px"><%= t('Atsauksmes var atstāt tikai pircēji: pārbaudām pasūtījuma numuru un e-pastu. Publicējam gan pozitīvas, gan negatīvas atsauksmes, nepublicējam tikai aizskarošas vai tādas, kas nav par preci.') %></p>
-    <% if (reviewMsg) { %><div class="alert <%= reviewMsg === 'sent' ? 'ok' : 'err' %>" role="status"><%= reviewMsg === 'sent' ? t('Paldies! Atsauksme tiks publicēta pēc pārbaudes.') : reviewMsg === 'notbought' ? t('Neatradām apmaksātu pasūtījumu ar šo preci, numuru un e-pastu.') : reviewMsg === 'dupe' ? t('Jūs jau esat atstājis atsauksmi par šo preci.') : t('Aizpildiet visus laukus (atsauksme vismaz 10 rakstzīmes).') %></div><% } %>
+    <% if (reviewMsg) { %><div class="alert <%= reviewMsg === 'sent' ? 'ok' : 'err' %>" role="status"><%= reviewMsg === 'sent' ? t('Paldies! Atsauksme tiks publicēta pēc pārbaudes.') : reviewMsg === 'notbought' ? t('Neatradām apmaksātu pasūtījumu ar šo preci, numuru un e-pastu.') : reviewMsg === 'dupe' ? t('Jūs jau esat atstājis atsauksmi par šo preci.') : reviewMsg === 'photo' ? t('Foto neizdevās pievienot. Mēģiniet citu vai nosūtiet atsauksmi bez foto.') : t('Aizpildiet visus laukus (atsauksme vismaz 10 rakstzīmes).') %></div><% } %>
     <% if (!reviews.length) { %><p><%= t('Atsauksmju vēl nav. Esiet pirmais!') %></p><% } %>
     <div class="review-list">
       <% reviews.forEach(r => { %>
         <div class="review panel">
           <div class="review-head"><b><%= r.name %></b> <span class="stars"><%= '★'.repeat(r.rating) %><%= '☆'.repeat(5 - r.rating) %></span> <span class="badge-verified">✓ <%= t('Pārbaudīts pirkums') %></span> <small class="muted"><%= new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'lv-LV') %></small></div>
           <p style="margin:8px 0 0;white-space:pre-line"><%= r.body %></p>
+          <% if (r.photo) { %><a class="review-photo" href="/review-photo/<%= r.id %>.jpg" target="_blank"><img src="/review-photo/<%= r.id %>.jpg" alt="<%= t('Pircēja foto') %>" loading="lazy"></a><% } %>
           <% if (r.reply) { %><p class="review-reply"><b><%= s.store_name %>:</b> <%= r.reply %></p><% } %>
         </div>
       <% }) %>
     </div>
     <% const rp = typeof reviewPrefill !== 'undefined' && reviewPrefill ? reviewPrefill : null; %>
-    <details class="panel" style="margin-top:16px"<%= (rp && !reviewMsg) || ['invalid', 'notbought'].includes(reviewMsg) ? ' open' : '' %>>
+    <details class="panel" style="margin-top:16px"<%= (rp && !reviewMsg) || ['invalid', 'notbought', 'photo'].includes(reviewMsg) ? ' open' : '' %>>
       <summary style="cursor:pointer;font-weight:600"><%= t('Uzrakstīt atsauksmi') %></summary>
       <form method="post" action="/product/<%= p.slug %>/review" class="form" style="margin-top:14px" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -126,6 +127,9 @@
         </div>
         <div class="field"><label for="rv_email"><%= t('E-pasts, ar kuru pasūtījāt (netiks publicēts)') %></label><input id="rv_email" name="email" type="email" required maxlength="200" value="<%= rp ? rp.email : '' %>"></div>
         <div class="field"><label for="rv_body"><%= t('Atsauksme') %></label><textarea id="rv_body" name="body" required minlength="10" maxlength="2000" rows="4"></textarea></div>
+        <div class="field" id="rvPhoto" hidden data-err="<%= t('Foto neizdevās pievienot. Mēģiniet citu vai nosūtiet atsauksmi bez foto.') %>"><label for="rv_photo"><%= t('Foto (nav obligāti)') %></label><input id="rv_photo" type="file" accept="image/*"><input type="hidden" name="photo">
+          <p class="muted" style="font-size:13px;margin:6px 0 0" role="status"><%= t('Foto publicēsim kopā ar atsauksmi. Lūdzu, nepievienojiet citu cilvēku foto bez viņu piekrišanas.') %></p>
+          <div class="rv-preview" hidden><img alt=""><button type="button" class="btn ghost sm"><%= t('Noņemt foto') %></button></div></div>
         <div class="hp" aria-hidden="true"><label for="rv_web">Website</label><input id="rv_web" name="website" tabindex="-1" autocomplete="off"></div>
         <button class="btn accent"><%= t('Nosūtīt atsauksmi') %></button>
       </form>

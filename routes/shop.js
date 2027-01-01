@@ -193,7 +193,7 @@ router.get('/product/:slug', (req, res, next) => {
   const guide = require('../src/sizes').view(p.size_guide, [...new Set(variants.map((v) => String(v.variant_label || '').split(' / ').pop().trim()))], req.lang);
   const gallery = [...new Set([p.image, ...String(p.photos || '').split(/\s+/), ...variants.map((v) => v.image), ...String(p.gallery || '').split(/\s+/)].filter(Boolean))].slice(0, 8);
   const selected = variants.find((v) => v.id === Number(req.query.v)) || variants.find((v) => v.stock > 0) || variants[0] || null;
-  const reviews = db.prepare("SELECT name, rating, body, reply, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
+  const reviews = db.prepare("SELECT id, name, rating, body, reply, created_at, EXISTS(SELECT 1 FROM review_photos ph WHERE ph.review_id = reviews.id) AS photo FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50").all(p.id);
   const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
   const jsonLd = productJsonLd(res.locals, p, { gallery, variants, reviews, avg });
   // Ссылка из письма «оставьте отзыв»: подписанный номер заказа заполняет форму
@@ -495,6 +495,18 @@ function showTracked(req, res, order) {
 
 /* ---------- Отзывы: только покупатели, после проверки в админке ---------- */
 const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+// Фото к отзыву: браузер присылает уменьшенный JPEG в base64 (public/js/app.js). Показываем только одобренные.
+const PHOTO_MAX = 700 * 1024;
+function reviewPhoto(v) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(v || ''));
+  const b = m && Buffer.from(m[1], 'base64');
+  return b && b.length > 100 && b.length <= PHOTO_MAX && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff && b[b.length - 2] === 0xff && b[b.length - 1] === 0xd9 ? b : null;
+}
+router.get('/review-photo/:id.jpg', (req, res, next) => {
+  const ph = db.prepare("SELECT ph.data FROM review_photos ph JOIN reviews r ON r.id = ph.review_id WHERE ph.review_id = ? AND r.status = 'approved'").get(Number(req.params.id) || 0);
+  if (!ph) return next();
+  res.set('Cache-Control', 'public, max-age=3600').type('image/jpeg').send(ph.data);
+});
 router.post('/product/:slug/review', reviewLimiter, async (req, res, next) => {
   try {
     const p = db.prepare('SELECT id, slug FROM products WHERE slug = ? AND active = 1').get(req.params.slug);
@@ -509,11 +521,14 @@ router.post('/product/:slug/review', reviewLimiter, async (req, res, next) => {
     const bought = order && ['paid', 'processing', 'shipped', 'delivered'].includes(order.status)
       && db.prepare('SELECT 1 FROM order_items oi LEFT JOIN products v ON v.id = oi.product_id WHERE oi.order_id = ? AND (oi.product_id = ? OR v.parent_id = ?)').get(order.id, p.id, p.id);
     if (!bought) return back('notbought');
+    const photo = reviewPhoto(req.body.photo);
+    if (req.body.photo && !photo) return back('photo');
     try {
-      db.prepare('INSERT INTO reviews(product_id, order_id, name, email, rating, body, lang) VALUES(?,?,?,?,?,?,?)').run(p.id, order.id, name, order.email, rating, body, req.lang);
+      const added = db.prepare('INSERT INTO reviews(product_id, order_id, name, email, rating, body, lang) VALUES(?,?,?,?,?,?,?)').run(p.id, order.id, name, order.email, rating, body, req.lang);
+      if (photo) db.prepare('INSERT INTO review_photos(review_id, data) VALUES(?, ?)').run(added.lastInsertRowid, photo);
     } catch (e) { if (/UNIQUE/.test(e.message)) return back('dupe'); throw e; }
     const to = shopInbox(settings());
-    if (to) sendMail({ to, subject: `${settings().store_name}: новый отзыв (${rating}★) — проверьте`, text: `${name}: ${body}\n\nОдобрить: ${process.env.BASE_URL || ''}/admin/reviews` }).catch(() => {});
+    if (to) sendMail({ to, subject: `${settings().store_name}: новый отзыв (${rating}★) — проверьте`, text: `${name}: ${body}${photo ? '\n\n(есть фото)' : ''}\n\nОдобрить: ${process.env.BASE_URL || ''}/admin/reviews` }).catch(() => {});
     back('sent');
   } catch (e) { next(e); }
 });

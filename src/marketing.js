@@ -241,7 +241,7 @@ async function sendReviewRequest(order, products) {
   const text = [
     `${t('Labdien')}, ${order.name}!`,
     '',
-    `${t('Ceram, ka jums patīk pasūtījums')} ${order.number}. ${t('Vai varat dalīties ar savām domām? Tas aizņem minūti un ļoti palīdz mazam veikalam.')}`,
+    `${t('Ceram, ka jums patīk pasūtījums')} ${order.number}. ${t('Vai varat dalīties ar savām domām? Tas aizņem minūti un ļoti palīdz mazam veikalam.')} ${t('Ja vēlaties, pievienojiet foto: citiem pircējiem būs vieglāk izvēlēties.')}`,
     '',
     ...products.map((p) => `• ${title(p)}: ${reviewUrl(order, p.slug)}`),
     '',

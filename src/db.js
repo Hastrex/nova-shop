@@ -303,6 +303,21 @@ CREATE INDEX IF NOT EXISTS idx_saved_carts_email ON saved_carts(email);
 CREATE TABLE IF NOT EXISTS cart_mails (email TEXT NOT NULL, sent_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS cart_optouts (email TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (datetime('now')));
 `);
+// Счета фирмам до оплаты (src/firm-invoice.js) и фото к отзывам (уменьшенный JPEG)
+db.exec(`
+CREATE TABLE IF NOT EXISTS firm_invoices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  number TEXT UNIQUE NOT NULL,
+  data TEXT NOT NULL,                          -- JSON: покупатель, товары, реквизиты на момент счёта
+  status TEXT NOT NULL DEFAULT 'new',          -- new | paid | cancelled
+  once TEXT UNIQUE NOT NULL,                   -- одноразовый ключ формы
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS review_photos (
+  review_id INTEGER PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+  data BLOB NOT NULL
+);
+`);
 addColumn('orders', 'gift_card_code', 'TEXT');
 addColumn('orders', 'gift_cents', 'INTEGER NOT NULL DEFAULT 0'); // оплачено сертификатом (входит в total_cents)
 addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');   // +1 = выход со всех устройств

@@ -599,16 +599,60 @@ router.post('/security/logout-all', (req, res) => {
 /* ---------- Отзывы ---------- */
 router.get('/reviews', (req, res) => {
   const f = ['pending', 'approved', 'rejected'].includes(req.query.f) ? req.query.f : null;
-  const list = db.prepare(`SELECT r.*, p.title AS ptitle, p.slug AS pslug, o.number AS onumber FROM reviews r JOIN products p ON p.id = r.product_id LEFT JOIN orders o ON o.id = r.order_id ${f ? 'WHERE r.status = ?' : ''} ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT 500`).all(...(f ? [f] : []));
+  const list = db.prepare(`SELECT r.*, p.title AS ptitle, p.slug AS pslug, o.number AS onumber, EXISTS(SELECT 1 FROM review_photos ph WHERE ph.review_id = r.id) AS photo FROM reviews r JOIN products p ON p.id = r.product_id LEFT JOIN orders o ON o.id = r.order_id ${f ? 'WHERE r.status = ?' : ''} ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT 500`).all(...(f ? [f] : []));
   res.render('admin/reviews', { title: 'Отзывы', list, f });
+});
+router.get('/reviews/:id/photo', (req, res, next) => {
+  const ph = db.prepare('SELECT data FROM review_photos WHERE review_id = ?').get(Number(req.params.id) || 0);
+  if (!ph) return next();
+  res.set('Cache-Control', 'private, no-store').type('image/jpeg').send(ph.data);
 });
 router.post('/reviews/:id', (req, res) => {
   const id = Number(req.params.id);
   const a = String(req.body.action || '');
   if (a === 'delete') db.prepare('DELETE FROM reviews WHERE id = ?').run(id);
   else if (['approved', 'rejected', 'pending'].includes(a)) db.prepare('UPDATE reviews SET status = ? WHERE id = ?').run(a, id);
+  else if (a === 'nophoto') db.prepare('DELETE FROM review_photos WHERE review_id = ?').run(id);
   else if (a === 'reply') db.prepare('UPDATE reviews SET reply = ? WHERE id = ?').run(String(req.body.reply || '').trim().slice(0, 1000) || null, id);
   back(res, `/admin/reviews${req.query.f ? `?f=${encodeURIComponent(req.query.f)}` : ''}`);
+});
+
+/* ---------- Счета фирмам до оплаты ---------- */
+const firmInv = require('../src/firm-invoice');
+function firmInvoicePage(req, res, f, error) {
+  if (error) { res.locals.flash = error; res.locals.flashErr = true; res.status(400); }
+  res.render('admin/firm-invoices', { title: 'Счета фирмам', f, rows: firmInv.ROWS, list: firmInv.all(), day: firmInv.fmtDate, once: require('crypto').randomBytes(12).toString('hex') });
+}
+function sendFirmInvoice(res, inv) {
+  res.set('Cache-Control', 'private, no-store').type('application/pdf').set('Content-Disposition', `inline; filename="rekins-${inv.number || 'melnraksts'}.pdf"`);
+  firmInv.render(inv, res);
+}
+router.get('/firm-invoices', (req, res) => {
+  const s = settings();
+  const old = req.query.from ? firmInv.get(req.query.from) : null;
+  const blank = { buyer: '', buyer_reg: '', buyer_vat: '', buyer_address: '', days: 7, items: [{ title: 'Krūze ar vārdu un latvju zīmēm' }] };
+  firmInvoicePage(req, res, { ...(old || blank), date: firmInv.today(), bank: s.invoice_bank || '', iban: s.invoice_iban || '' });
+});
+router.post('/firm-invoices', (req, res) => {
+  const { error, f, inv } = firmInv.parse(req.body);
+  if (error) return firmInvoicePage(req, res, f, error);
+  if (req.body.action === 'draft') return sendFirmInvoice(res, inv);
+  const once = String(req.body.once || '');
+  if (!/^[0-9a-f]{24}$/.test(once)) return firmInvoicePage(req, res, f, 'Страница устарела. Нажмите «Создать счёт» ещё раз');
+  firmInv.create(inv, once);
+  setSetting('invoice_bank', inv.bank); setSetting('invoice_iban', inv.iban);
+  back(res, '/admin/firm-invoices');
+});
+router.get('/firm-invoices/:id.pdf', (req, res, next) => {
+  const inv = firmInv.get(req.params.id);
+  if (!inv) return next();
+  sendFirmInvoice(res, inv);
+});
+router.post('/firm-invoices/:id', (req, res) => {
+  const cur = firmInv.get(req.params.id);
+  // Отменённый счёт не возвращаем, оплаченный не отменяем: фирма могла уже получить PDF
+  const ok = cur && cur.status !== 'cancelled' && !(cur.status === 'paid' && req.body.status === 'cancelled') && firmInv.setStatus(cur.id, String(req.body.status || ''));
+  back(res, '/admin/firm-invoices', ok ? null : 'Не получилось изменить счёт. Обновите страницу');
 });
 
 /* ---------- Статистика ---------- */

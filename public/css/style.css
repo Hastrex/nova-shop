@@ -476,6 +476,11 @@ html.policy-open { overflow: hidden; }
 .review-list { display: grid; gap: 12px; margin-top: 12px; }
 .review-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .badge-verified { font-size: 11px; color: #1f7a45; background: #e6f4ea; padding: 2px 8px; border-radius: 20px; }
+.review-photo { display: inline-block; margin-top: 10px; }
+.review-photo img, .rv-preview img { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: 8px; }
+.rv-preview { margin-top: 10px; }
+.rv-preview button { margin-top: 8px; }
+.rv-preview[hidden], #rvPhoto[hidden] { display: none; }
 .review-reply { margin: 10px 0 0; padding: 10px 12px; background: rgba(0,0,0,.03); border-left: 2px solid var(--gold-2, #c9a227); font-size: 14px; }
 .rate-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
 .rate-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }

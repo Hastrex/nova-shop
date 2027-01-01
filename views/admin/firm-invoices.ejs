@@ -1,0 +1,61 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Счета фирмам</h1><div class="sub">Счёт на латышском, который отправляют до оплаты. Фирма платит переводом на ваш счёт в банке.</div></div></div>
+<form method="post" action="/admin/firm-invoices" class="card form" style="margin-bottom:16px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="once" value="<%= once %>">
+  <h3 style="margin:0">Новый счёт</h3>
+  <div class="cols2">
+    <div class="field"><label for="fi_buyer">Название фирмы</label><input id="fi_buyer" name="buyer" required maxlength="200" value="<%= f.buyer %>" placeholder="SIA „Piemērs”"></div>
+    <div class="field"><label for="fi_reg">Регистрационный номер</label><input id="fi_reg" name="buyer_reg" required maxlength="40" value="<%= f.buyer_reg %>" placeholder="40000000000"></div>
+  </div>
+  <div class="cols2">
+    <div class="field"><label for="fi_addr">Юридический адрес</label><input id="fi_addr" name="buyer_address" required maxlength="300" value="<%= f.buyer_address %>" placeholder="Brīvības iela 1, Rīga, LV-1010"></div>
+    <div class="field"><label for="fi_vat">Номер НДС фирмы (если есть)</label><input id="fi_vat" name="buyer_vat" maxlength="40" value="<%= f.buyer_vat %>" placeholder="LV40000000000"></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Товар (на латышском)</th><th style="width:120px">Сколько</th><th style="width:140px">Цена за штуку, €</th></tr></thead>
+    <tbody><% for (let i = 0; i < rows; i++) { const it = f.items[i] || {}; %>
+      <tr>
+        <td style="min-width:240px"><input class="inp" name="item_title" maxlength="200" value="<%= it.title || '' %>" aria-label="Товар, строка <%= i + 1 %>"></td>
+        <td><input class="inp" name="item_qty" inputmode="numeric" maxlength="6" value="<%= it.qty || '' %>" aria-label="Количество, строка <%= i + 1 %>"></td>
+        <td><input class="inp" name="item_price" inputmode="decimal" maxlength="10" value="<%= it.price || '' %>" aria-label="Цена, строка <%= i + 1 %>"></td>
+      </tr><% } %></tbody>
+  </table></div>
+  <div class="field"><div class="hint">Лишние строки оставьте пустыми. Если доставка платная, впишите её отдельной строкой: Piegāde.</div></div>
+  <div class="cols2">
+    <div class="field"><label for="fi_date">Дата счёта</label><input id="fi_date" name="date" type="date" required value="<%= f.date %>"></div>
+    <div class="field"><label for="fi_days">Оплатить за сколько дней</label><input id="fi_days" name="days" type="number" min="1" max="90" required value="<%= f.days || '' %>"></div>
+  </div>
+  <div class="cols2">
+    <div class="field"><label for="fi_bank">Ваш банк</label><input id="fi_bank" name="bank" required maxlength="100" value="<%= f.bank %>" placeholder="Название банка"></div>
+    <div class="field"><label for="fi_iban">Номер вашего счёта (IBAN)</label><input id="fi_iban" name="iban" required maxlength="60" value="<%= f.iban %>" autocomplete="off" spellcheck="false"><div class="hint">После первого счёта банк и номер запомнятся.</div></div>
+  </div>
+  <div class="inline">
+    <button class="btn accent" name="action" value="create">Создать счёт</button>
+    <button class="btn ghost" name="action" value="draft" formtarget="_blank">Посмотреть черновик</button>
+  </div>
+</form>
+<div class="card" style="padding:6px 10px">
+  <% if (!list.length) { %><p class="muted" style="padding:16px">Счетов пока нет.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Номер</th><th>Фирма</th><th>Сумма</th><th>Оплатить до</th><th>Статус</th><th></th></tr></thead>
+    <tbody><% list.forEach(i => { %>
+      <tr>
+        <td style="white-space:nowrap"><b><%= i.number %></b><div class="muted"><%= day(i.date) %></div></td>
+        <td><%= i.buyer %></td>
+        <td style="white-space:nowrap"><b><%= fmt(i.total_cents) %></b></td>
+        <td><%= day(i.due) %></td>
+        <td><span class="status <%= { new: 'st-paid', paid: 'st-delivered', cancelled: 'st-cancelled' }[i.status] %>"><%= { new: 'Ждёт оплаты', paid: 'Оплачен', cancelled: 'Отменён' }[i.status] %></span></td>
+        <td><div class="inline" style="flex-wrap:nowrap">
+          <a class="btn sm" href="/admin/firm-invoices/<%= i.id %>.pdf" target="_blank">PDF</a>
+          <a class="btn ghost sm" href="/admin/firm-invoices?from=<%= i.id %>">Повторить</a>
+          <% if (i.status !== 'cancelled') { %>
+          <form method="post" action="/admin/firm-invoices/<%= i.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm" name="status" value="<%= i.status === 'paid' ? 'new' : 'paid' %>"><%= i.status === 'paid' ? 'Не оплачен' : 'Оплачен' %></button></form>
+          <% } %>
+          <% if (i.status === 'new') { %>
+          <form method="post" action="/admin/firm-invoices/<%= i.id %>" data-confirm="Отменить счёт <%= i.number %>? Номер останется занят."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm" name="status" value="cancelled">Отменить</button></form>
+          <% } %>
+        </div></td>
+      </tr><% }) %></tbody>
+  </table></div><% } %>
+</div>
+<%- include('_foot') %>
