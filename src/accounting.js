@@ -62,7 +62,9 @@ async function fromPrintful(month) {
   for (const row of list) {
     const d = rigaDay(Number(row.created) * 1000);
     if (!d.startsWith(month) || ['draft', 'canceled'].includes(row.status)) continue;
-    const o = row.costs ? row : await printful.getOrder(row.id);
+    // archived — это и удалённый черновик (денег не брали), и старый выполненный заказ: отличаем по отправке
+    const o = row.costs && (row.status !== 'archived' || row.shipments) ? row : await printful.getOrder(row.id);
+    if (o.status === 'archived' && !(o.shipments || []).length) continue;
     const k = o.costs || {};
     const same = !k.currency || String(k.currency).toUpperCase() === cur;
     const firm = nameOrders.firmOf(o.external_id);
@@ -80,7 +82,7 @@ async function report(month) {
   const [st, pf] = await Promise.all([safe('Stripe', fromStripe), safe('Printful', fromPrintful)]);
   const inMonth = (d) => !!d && d.startsWith(month);
 
-  let guessed = false;
+  let guessed = false; const unpaid = [];
   const fee = (ref, cents, country) => {
     if (cents <= 0) return { fee: 0, feeExact: true };
     if (st && st.fees.has(ref)) return { fee: st.fees.get(ref), feeExact: true };
@@ -94,7 +96,9 @@ async function report(month) {
       return { ...o, money, vat: o.vat_rate > 0 ? Math.round((o.total_cents * o.vat_rate) / (100 + o.vat_rate)) : 0, ...fee(o.payment_ref, o.payment_method === 'stripe' ? money : 0, o.country_code) };
     });
   const gifts = db.prepare("SELECT id, amount_cents, payment_ref, activated_at FROM gift_cards WHERE activated_at IS NOT NULL AND payment_ref IS NOT NULL ORDER BY activated_at").all()
-    .map((g) => ({ ...g, day: day(g.activated_at) })).filter((g) => inMonth(g.day)).map((g) => ({ ...g, ...fee(g.payment_ref, g.amount_cents, 'LV') }));
+    .map((g) => ({ ...g, day: day(g.activated_at) })).filter((g) => inMonth(g.day))
+    .filter((g) => { const real = !st || !/^pi_/.test(g.payment_ref) || st.fees.has(g.payment_ref); if (!real) unpaid.push(g.id); return real; }) // пробная оплата: в Stripe таких денег нет
+    .map((g) => ({ ...g, ...fee(g.payment_ref, g.amount_cents, 'LV') }));
   const firms = db.prepare('SELECT * FROM firm_invoices ORDER BY id').all()
     .map((r) => ({ ...JSON.parse(r.data), number: r.number, status: r.status, paid: r.status === 'paid' ? day(r.paid_at || r.created_at) : null }))
     .filter((i) => inMonth(i.date) || inMonth(i.paid));
@@ -116,6 +120,7 @@ async function report(month) {
   t.left = t.printful === null ? null : t.income - t.printful - t.fees;
   if (!pf) warnings.push('Printful сейчас не отвечает, поэтому расходы на печать пустые. Скачайте отчёт ещё раз позже.');
   if (pf && pf.some((p) => p.note)) warnings.push('Есть заказы Printful в другой валюте. Они видны в файле, но в сумму расходов не вошли.');
+  if (unpaid.length) warnings.push(`Сертификат № ${unpaid.join(', ')} не посчитан: такой оплаты в Stripe нет. Скорее всего, это была проба.`);
   if (guessed) warnings.push('Часть комиссий за карты посчитана по тарифу, а не взята из Stripe. В файле они помечены словом «aptuveni».');
   if (!st) warnings.push('Stripe сейчас не отвечает: даты возвратов примерные, частичные возвраты не видны.');
   return { month, title: `${month.slice(0, 4)}. gada ${MONTHS[Number(month.slice(5)) - 1]}`, orders, gifts, firms, refunds, printful: pf, stripeOk: !!st, guessed, t, warnings, unfinished: month >= rigaDay(Date.now()).slice(0, 7) };
