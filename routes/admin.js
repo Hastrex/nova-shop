@@ -655,6 +655,46 @@ router.post('/firm-invoices/:id', (req, res) => {
   back(res, '/admin/firm-invoices', ok ? null : 'Не получилось изменить счёт. Обновите страницу');
 });
 
+/* ---------- Кружки по списку имён ---------- */
+const nameOrders = require('../src/name-orders');
+function nameOrderPage(req, res, { f, product, names, pieces, seen, once }, error) {
+  if (error) { res.locals.flash = error; res.locals.flashErr = true; res.status(400); }
+  const personal = require('../src/personal');
+  const shown = seen && names.length <= 100 ? { seen, pieces, photo: personal.template(product.tpl).photo, names: names.map((n) => ({ ...n, svg: personal.overlaySvg(product.tpl, n.text) })) } : null;
+  res.render('admin/name-orders', { title: 'Кружки по списку', f, shown, products: nameOrders.products(), countries: nameOrders.countries, list: nameOrders.all(),
+    day: (d) => utcToRiga(d).split(',')[0], once: once || require('crypto').randomBytes(12).toString('hex') });
+}
+router.get('/name-orders', (req, res) => nameOrderPage(req, res, { f: { product: 0, names: '', firm: '', name: '', address: '', city: '', zip: '', country: 'LV', email: '', phone: '' } }));
+router.post('/name-orders', async (req, res) => {
+  const o = nameOrders.parse(req.body);
+  const once = String(req.body.once || '');
+  const ok = /^[0-9a-f]{24}$/.test(once);
+  if (o.error) return nameOrderPage(req, res, { ...o, once: ok ? once : '' }, o.error);
+  if (req.body.action !== 'create') return nameOrderPage(req, res, { ...o, once: ok ? once : '' });
+  const err = !ok ? 'Страница устарела. Нажмите «Создать черновик» ещё раз'
+    : o.seen !== req.body.seen ? 'Список изменился. Посмотрите кружки ещё раз и снова нажмите «Создать черновик»' : nameOrders.recipientError(o.f);
+  if (err) return nameOrderPage(req, res, { ...o, once: ok ? once : '' }, err);
+  try { await nameOrders.create(o, once); back(res, '/admin/name-orders'); } catch (e) { nameOrderPage(req, res, { ...o, once }, e.message); }
+});
+router.post('/name-orders/:id/refresh', async (req, res) => {
+  try { await nameOrders.refresh(req.params.id); back(res, '/admin/name-orders'); } catch (e) { back(res, '/admin/name-orders', e.message); }
+});
+
+/* ---------- Отчёт бухгалтеру ---------- */
+const accounting = require('../src/accounting');
+const reportMonth = (req) => (accounting.isMonth(String(req.query.m || '')) ? req.query.m : accounting.months()[0]);
+const monthName = (m) => { const s = new Date(`${m}-15T12:00:00Z`).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ''); return s[0].toUpperCase() + s.slice(1); };
+router.get('/report', async (req, res, next) => {
+  try { res.render('admin/report', { title: 'Отчёт бухгалтеру', r: await accounting.report(reportMonth(req)), months: accounting.months(), monthName }); } catch (e) { next(e); }
+});
+router.get('/report.xlsx', async (req, res, next) => {
+  try {
+    const r = await accounting.report(reportMonth(req));
+    res.set('Cache-Control', 'private, no-store').set('Content-Disposition', `attachment; filename="topbaltic-parskats-${r.month}.xlsx"`)
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(accounting.xlsx(r));
+  } catch (e) { next(e); }
+});
+
 /* ---------- Статистика ---------- */
 router.get('/stats', (req, res) => {
   const days = [7, 30, 90].includes(Number(req.query.d)) ? Number(req.query.d) : 30;

@@ -279,17 +279,34 @@ function startAutoSync() {
   setInterval(() => runSync('schedule'), hours * 3600 * 1000).unref();
 }
 
-/** Позиция с именем: тот же товар каталога, но со своим файлом для печати вместо файла из магазина Printful */
-async function personalItem(i) {
-  const personal = require('./personal');
-  const base = String(process.env.BASE_URL || '');
-  if (!/^https:/.test(base)) throw new Error('Для именных товаров нужен BASE_URL с https: Printful забирает файл для печати с сайта');
-  personal.printPng(i.personal_tpl, i.personal); // ошибка рисунка должна остановить заказ здесь, а не в Printful
-  const res = await pf('GET', `/store/variants/${encodeURIComponent(i.supplier_sku)}`);
+/** Товар каталога Printful и место печати для варианта магазина */
+async function catalogItem(sku) {
+  const res = await pf('GET', `/store/variants/${encodeURIComponent(sku)}`);
   const v = (res && res.sync_variant) || res || {}; // API отдаёт вариант и сам по себе, и внутри sync_variant
   if (!v.variant_id) throw new Error('Printful не вернул товар каталога для этого варианта');
   const file = (v.files || []).find((f) => f.type !== 'preview');
-  return { variant_id: Number(v.variant_id), name: i.title, files: personal.printFiles(i.personal_tpl, i.personal, (file && file.type) || 'default') };
+  return { variant_id: Number(v.variant_id), type: (file && file.type) || 'default' };
+}
+function needHttps() {
+  if (!/^https:/.test(String(process.env.BASE_URL || ''))) throw new Error('Для именных товаров нужен BASE_URL с https: Printful забирает файл для печати с сайта');
+}
+
+/** Позиция с именем: тот же товар каталога, но со своим файлом для печати вместо файла из магазина Printful */
+async function personalItem(i) {
+  const personal = require('./personal');
+  needHttps();
+  personal.printPng(i.personal_tpl, i.personal); // ошибка рисунка должна остановить заказ здесь, а не в Printful
+  const { variant_id, type } = await catalogItem(i.supplier_sku);
+  return { variant_id, name: i.title, files: personal.printFiles(i.personal_tpl, i.personal, type) };
+}
+
+/** Черновик на список имён (src/name-orders.js). Всегда черновик, даже если обычные заказы подтверждаются сами. */
+async function createNameDraft({ external_id, sku, tpl, title, names, recipient }) {
+  const personal = require('./personal');
+  needHttps();
+  personal.printPng(tpl, names[0].text); // проверяем, что файл для печати вообще рисуется
+  const { variant_id, type } = await catalogItem(sku);
+  return pf('POST', '/orders', { external_id, recipient, items: names.map((n) => ({ variant_id, quantity: n.qty, name: `${title}: ${n.text}`, files: personal.printFiles(tpl, n.text, type) })) });
 }
 
 /** Создание заказа в Printful для части заказа, относящейся к Printful */
@@ -418,4 +435,4 @@ async function webhookInfo() {
   try { return await pf('GET', '/webhooks'); } catch { return null; }
 }
 
-module.exports = { copyProduct, replaceFile, syncProduct, mockupOptions, mockupTask, mockupResult, enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };
+module.exports = { copyProduct, replaceFile, syncProduct, mockupOptions, mockupTask, mockupResult, enabled, confirmOrders, pf, ensureSupplier, storeInfo, importProducts, runSync, syncSoon, startAutoSync, createOrder, createNameDraft, confirmOrder, getOrder, registerWebhook, webhookInfo, webhookToken };

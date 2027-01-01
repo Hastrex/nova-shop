@@ -77,7 +77,7 @@ const create = db.transaction((inv, once) => {
   const number = prefix + String(max + 1).padStart(3, '0');
   return Number(db.prepare('INSERT INTO firm_invoices(number, data, once) VALUES(?, ?, ?)').run(number, JSON.stringify(inv), once).lastInsertRowid);
 });
-const setStatus = (id, st) => ['new', 'paid', 'cancelled'].includes(st) && db.prepare('UPDATE firm_invoices SET status = ? WHERE id = ?').run(st, Number(id) || 0).changes > 0;
+const setStatus = (id, st) => ['new', 'paid', 'cancelled'].includes(st) && db.prepare("UPDATE firm_invoices SET status = ?, paid_at = CASE WHEN ? = 'paid' THEN COALESCE(paid_at, datetime('now')) END WHERE id = ?").run(st, st, Number(id) || 0).changes > 0;
 
 /** Пишет PDF в поток. Без номера — черновик. */
 function render(inv, out) {

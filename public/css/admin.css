@@ -5,7 +5,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.5 var
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .layout { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
-.side { background: var(--side); color: #cfc8bd; padding: 24px 16px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+.side { background: var(--side); color: #cfc8bd; padding: 24px 16px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
 .side .logo { font-family: var(--display); font-weight: 800; font-size: 20px; color: #fff; display: flex; align-items: center; gap: 8px; padding: 0 10px 22px; }
 .side .logo i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .side .logo small { font-family: var(--body); font-size: 11px; font-weight: 700; color: var(--lime); border: 1px solid rgba(215,242,92,.4); border-radius: 6px; padding: 1px 6px; }

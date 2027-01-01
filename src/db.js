@@ -318,6 +318,20 @@ CREATE TABLE IF NOT EXISTS review_photos (
   data BLOB NOT NULL
 );
 `);
+addColumn('firm_invoices', 'paid_at', 'TEXT'); // когда отметили оплату: по этой дате счёт попадает в отчёт бухгалтеру
+// Заказы кружек по списку имён (src/name-orders.js)
+db.exec(`
+CREATE TABLE IF NOT EXISTS name_orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  firm TEXT NOT NULL,
+  data TEXT NOT NULL,                          -- JSON: имена, товар, получатель
+  printful_id TEXT,
+  status TEXT NOT NULL DEFAULT '',             -- статус заказа в Printful; deleted — черновик удалили
+  total_cents INTEGER,                         -- сколько просит Printful
+  once TEXT UNIQUE NOT NULL,                   -- одноразовый ключ формы
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
 addColumn('orders', 'gift_card_code', 'TEXT');
 addColumn('orders', 'gift_cents', 'INTEGER NOT NULL DEFAULT 0'); // оплачено сертификатом (входит в total_cents)
 addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');   // +1 = выход со всех устройств

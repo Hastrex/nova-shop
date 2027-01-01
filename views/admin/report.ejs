@@ -1,0 +1,26 @@
+<%- include('_head') %>
+<div class="top"><div><h1>Отчёт бухгалтеру</h1><div class="sub">Один файл Excel на латышском: заказы, счета фирмам, возвраты, Printful и комиссии за карты.</div></div>
+  <form class="inline" action="/admin/report"><select class="inp" style="width:190px" name="m" aria-label="Месяц"><% months.forEach(m => { %><option value="<%= m %>" <%= m === r.month ? 'selected' : '' %>><%= monthName(m) %></option><% }) %></select><button class="btn ghost">Показать</button></form></div>
+<% r.warnings.forEach(w => { %><div class="flash err"><%= w %></div><% }) %>
+<div class="card" style="margin-bottom:16px">
+  <h3><%= monthName(r.month) %></h3>
+  <div class="tw"><table><tbody>
+    <tr><td>Заказы магазина (<%= r.orders.length %>)</td><td><%= fmt(r.t.orders) %></td></tr>
+    <tr><td>Проданные сертификаты (<%= r.gifts.length %>)</td><td><%= fmt(r.t.gifts) %></td></tr>
+    <tr><td>Оплаченные счета фирм</td><td><%= fmt(r.t.firms) %></td></tr>
+    <tr><td>Возвраты покупателям (<%= r.refunds.length %>)</td><td><%= fmt(-r.t.refunds || 0) %></td></tr>
+    <tr><td><b>Всего получено</b></td><td><b><%= fmt(r.t.income) %></b></td></tr>
+    <tr><td>Printful: печать и доставка, с НДС</td><td><%= r.t.printful === null ? 'нет данных' : fmt(-r.t.printful || 0) %></td></tr>
+    <tr><td>Комиссия за карты<%= r.guessed ? ' (примерно)' : '' %></td><td><%= fmt(-r.t.fees || 0) %></td></tr>
+    <tr><td><b>Осталось</b></td><td><b><%= r.t.left === null ? 'нет данных' : fmt(r.t.left) %></b></td></tr>
+  </tbody></table></div>
+  <div class="inline" style="margin-top:16px"><a class="btn accent" href="/admin/report.xlsx?m=<%= r.month %>">Скачать для Excel</a><% if (r.unfinished) { %><span class="muted">Месяц ещё не закончился. Бухгалтеру лучше отправлять после 1-го числа.</span><% } %></div>
+</div>
+<div class="card"><p style="margin:0 0 8px"><b>Что учесть</b></p>
+  <ul class="muted" style="margin:0;padding-left:20px">
+    <li>К отчёту приложите счета самого Printful: расход подтверждают они, а не эта таблица.</li>
+    <li>Реклама, Render, Metricool и другие траты сюда не входят.</li>
+    <li>Счёт фирмы попадает в тот месяц, когда вы нажали «Оплачен». Отмечайте оплату в день, когда пришли деньги.</li>
+    <li>Имён и адресов покупателей в файле нет. Названия и номера фирм есть.</li>
+  </ul></div>
+<%- include('_foot') %>

@@ -1,0 +1,61 @@
+<%- include('_head') %>
+<style>
+  .nm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .nm { margin: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+  .nm-pic { position: relative; aspect-ratio: 1; }
+  .nm-pic img, .nm-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .nm figcaption { padding: 8px 12px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+</style>
+<div class="top"><div><h1>Кружки по списку имён</h1><div class="sub">Вставьте имена, посмотрите каждую кружку и получите один черновик в Printful. Черновик бесплатный: оплачиваете вы сами в кабинете Printful.</div></div></div>
+<% if (!products.length) { %><div class="card"><p class="muted" style="margin:0">Нет активных товаров Printful с местом для имени.</p></div><% } else { %>
+<form method="post" action="/admin/name-orders" class="card form" style="margin-bottom:16px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="once" value="<%= once %>"><input type="hidden" name="seen" value="<%= shown ? shown.seen : '' %>">
+  <div class="field"><label for="no_product">Товар</label><select id="no_product" name="product"><% products.forEach(p => { %><option value="<%= p.id %>" <%= p.id === f.product ? 'selected' : '' %>><%= p.label %></option><% }) %></select></div>
+  <div class="field"><label for="no_names">Имена</label><textarea id="no_names" name="names" rows="9" required placeholder="Anna&#10;Jānis&#10;Ilze x2"><%= f.names %></textarea><div class="hint">Каждое имя с новой строки или через запятую. Если нужно несколько одинаковых, напишите так: Ilze x2. Имена станут заглавными буквами.</div></div>
+  <div class="inline"><button class="btn <%= shown ? 'ghost' : 'accent' %>" name="action" value="preview" formnovalidate>Посмотреть кружки</button></div>
+
+  <% if (shown) { %>
+  <h3 style="margin:8px 0 0">Проверьте имена: <%= shown.names.length %> разных, всего <%= shown.pieces %> шт.</h3>
+  <div class="nm-grid"><% shown.names.forEach(n => { %>
+    <figure class="nm"><div class="nm-pic"><img src="<%= shown.photo %>" alt="" loading="lazy"><%- n.svg %></div><figcaption><span><%= n.text %></span><% if (n.qty > 1) { %><span>× <%= n.qty %></span><% } %></figcaption></figure><% }) %>
+  </div>
+  <p class="muted" style="margin:0">Сверьте каждую букву со списком фирмы, особенно ā, ē, ī, ū, š, ž, ņ, ļ. Кружки с именами вернуть нельзя.</p>
+  <h3 style="margin:8px 0 0">Куда отправить</h3>
+  <div class="cols2">
+    <div class="field"><label for="no_firm">Название фирмы</label><input id="no_firm" name="firm" required maxlength="200" value="<%= f.firm %>"></div>
+    <div class="field"><label for="no_name">Кто получит посылку</label><input id="no_name" name="name" required maxlength="100" value="<%= f.name %>" placeholder="Имя и фамилия"></div>
+  </div>
+  <div class="cols2">
+    <div class="field"><label for="no_addr">Улица и дом</label><input id="no_addr" name="address" required maxlength="200" value="<%= f.address %>"></div>
+    <div class="field"><label for="no_city">Город</label><input id="no_city" name="city" required maxlength="100" value="<%= f.city %>"></div>
+  </div>
+  <div class="cols2">
+    <div class="field"><label for="no_zip">Индекс</label><input id="no_zip" name="zip" required maxlength="20" value="<%= f.zip %>" placeholder="LV-4501"></div>
+    <div class="field"><label for="no_country">Страна</label><select id="no_country" name="country"><% countries.forEach(([c, n]) => { %><option value="<%= c %>" <%= c === f.country ? 'selected' : '' %>><%= n %></option><% }) %></select></div>
+  </div>
+  <div class="cols2">
+    <div class="field"><label for="no_phone">Телефон для курьера</label><input id="no_phone" name="phone" maxlength="40" value="<%= f.phone %>"></div>
+    <div class="field"><label for="no_email">E-mail получателя (можно не писать)</label><input id="no_email" name="email" type="email" maxlength="200" value="<%= f.email %>"></div>
+  </div>
+  <div class="inline"><button class="btn accent" name="action" value="create">Создать черновик в Printful</button></div>
+  <% } %>
+</form><% } %>
+<div class="card" style="padding:6px 10px">
+  <% if (!list.length) { %><p class="muted" style="padding:16px">Заказов по списку пока нет.</p><% } else { %>
+  <div class="tw"><table>
+    <thead><tr><th>Дата</th><th>Фирма</th><th>Имена</th><th>К оплате Printful</th><th>Статус</th><th></th></tr></thead>
+    <tbody><% list.forEach(o => { const S = { '': ['Не дошёл до Printful?', 'failed'], draft: ['Черновик, не оплачен', 'paid'], inreview: ['Проверяется', 'sent'], pending: ['Принят', 'sent'], inprocess: ['Печатается', 'sent'], onhold: ['Остановлен, зайдите в Printful', 'failed'], failed: ['Ошибка, зайдите в Printful', 'failed'], partial: ['Часть отправлена', 'shipped'], fulfilled: ['Отправлен', 'delivered'], canceled: ['Отменён', 'cancelled'], deleted: ['Удалён в Printful', 'cancelled'] }[o.status] || [o.status, 'sent']; %>
+      <tr>
+        <td style="white-space:nowrap"><%= day(o.created_at) %></td>
+        <td><b><%= o.firm %></b></td>
+        <td><%= o.pieces %> шт.<div class="muted"><%= o.names.slice(0, 4).map(n => n.text).join(', ') %><%= o.names.length > 4 ? '…' : '' %></div></td>
+        <td style="white-space:nowrap"><%= o.total_cents ? fmt(o.total_cents) : '—' %></td>
+        <td><span class="status st-<%= S[1] %>"><%= S[0] %></span></td>
+        <td><div class="inline" style="flex-wrap:nowrap">
+          <% if (o.printful_id) { %><a class="btn sm" href="https://www.printful.com/dashboard/default/orders?search=<%= o.printful_id %>" target="_blank" rel="noopener">↗ В Printful</a><% } %>
+          <form method="post" action="/admin/name-orders/<%= o.id %>/refresh"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm">Обновить</button></form>
+        </div></td>
+      </tr><% }) %></tbody>
+  </table></div><% } %>
+</div>
+<%- include('_foot') %>
