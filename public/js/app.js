@@ -154,7 +154,15 @@
     const v = $('#promoInput').value.trim().toUpperCase(); if (!v) return;
     setPromo(v); await refreshTotals().catch(() => {});
   });
-  $('#country_code')?.addEventListener('change', () => { refreshTotals().catch(() => {}); });
+  // Штат нужен только США, Канаде и Австралии
+  function toggleState() {
+    const box = $('#stateField'); if (!box) return;
+    const need = box.dataset.need.split(',').includes($('#country_code').value);
+    box.hidden = !need; $('#state').required = need;
+  }
+  toggleState();
+  window.addEventListener('pageshow', toggleState); // браузер вернул страну после «Назад»
+  $('#country_code')?.addEventListener('change', () => { toggleState(); refreshTotals().catch(() => {}); });
   $('#promoInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#promoApply').click(); } });
   $('#promoRemove')?.addEventListener('click', async () => { setPromo(''); $('#promoInput').value = ''; await refreshTotals().catch(() => {}); });
 

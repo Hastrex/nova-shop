@@ -729,7 +729,7 @@ router.post('/settings', (req, res) => {
     const v = String(req.body[k] || '').trim();
     if (v && !/^https:\/\/[^\s"'<>]+$/i.test(v)) return back(res, '/admin/settings', `Ссылка должна начинаться с https://: ${v}`);
   }
-  for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, 500));
+  for (const k of SETTING_KEYS) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).trim().slice(0, k === 'gift_sets' || k === 'hero_schedule' ? 5000 : 500));
   setSetting('currency', /^[A-Z]{3}$/.test(String(req.body.currency || '').toUpperCase()) ? String(req.body.currency).toUpperCase() : 'EUR');
   setSetting('free_shipping_from', toCents(req.body.free_shipping_from));
   setSetting('shipping_price', toCents(req.body.shipping_price));

@@ -117,7 +117,7 @@ const COLORS_LV = {
   'green': 'Zaļš', 'forest green': 'Tumši zaļš', 'military green': 'Haki', 'olive': 'Olīvu', 'khaki': 'Haki',
   'yellow': 'Dzeltens', 'gold': 'Zeltains', 'orange': 'Oranžs', 'pink': 'Rozā', 'light pink': 'Gaiši rozā', 'purple': 'Violets',
   'brown': 'Brūns', 'beige': 'Bēšs', 'sand': 'Smilšu', 'cream': 'Krēmkrāsas', 'soft cream': 'Krēmkrāsas', 'natural': 'Naturāls', 'oatmeal': 'Auzu', 'off white': 'Pienbalts',
-  'dark green': 'Tumši zaļš', 'spruce': 'Tumši zaļš', 'solid white blend': 'Balts', 'oyster': 'Naturāls', 'one size': 'Viens izmērs',
+  'dark green': 'Tumši zaļš', 'spruce': 'Tumši zaļš', 'solid white blend': 'Balts', 'oyster': 'Naturāls', 'one size': 'Viens izmērs', '11 oz': '330 ml',
 };
 const COLORS_RU = {
   'white': 'Белый', 'black': 'Чёрный', 'navy': 'Тёмно-синий', 'dark navy': 'Тёмно-синий', 'french navy': 'Тёмно-синий',
@@ -127,12 +127,27 @@ const COLORS_RU = {
   'green': 'Зелёный', 'forest green': 'Тёмно-зелёный', 'military green': 'Хаки', 'olive': 'Оливковый', 'khaki': 'Хаки',
   'yellow': 'Жёлтый', 'gold': 'Золотистый', 'orange': 'Оранжевый', 'pink': 'Розовый', 'light pink': 'Светло-розовый', 'purple': 'Фиолетовый',
   'brown': 'Коричневый', 'beige': 'Бежевый', 'sand': 'Песочный', 'cream': 'Кремовый', 'soft cream': 'Кремовый', 'natural': 'Натуральный', 'oatmeal': 'Овсяный', 'off white': 'Молочный',
-  'dark green': 'Тёмно-зелёный', 'spruce': 'Тёмно-зелёный', 'solid white blend': 'Белый', 'oyster': 'Натуральный', 'one size': 'Один размер',
+  'dark green': 'Тёмно-зелёный', 'spruce': 'Тёмно-зелёный', 'solid white blend': 'Белый', 'oyster': 'Натуральный', 'one size': 'Один размер', '11 oz': '330 мл',
 };
-function colorLabel(label, lang) {
+// Женский род — для «krūze», «soma», «кружка»…: «Balta», «Белая»
+const FEMININE = {
+  lv: [/(^|\s)(krūze|cepure|soma|kartīte|uzlīme)(\s|$)/i, (w) => (/(melanžs|izmērs)$/.test(w) ? w : w.replace(/[sš]$/, 'a'))],
+  ru: [/(^|\s)(кружка|кепка|бейсболка|шапка|сумка|открытка|наклейка|футболка|майка)(\s|$)/i, (w) => w.replace(/(ый|ой)$/, 'ая').replace(/ий$/, 'яя')],
+};
+/** Цвет и размер на языке витрины. name — название товара, от него зависит род цвета. */
+function colorLabel(label, lang, name) {
   const map = lang === 'lv' ? COLORS_LV : lang === 'ru' ? COLORS_RU : null;
   if (!map || !label) return label;
-  return String(label).split(' / ').map((part) => map[part.trim().toLowerCase()] || part).join(' / ');
+  const [noun, toFeminine] = FEMININE[lang];
+  const fix = noun.test(String(name || '')) ? toFeminine : (w) => w;
+  return String(label).split(' / ').map((part) => { const w = map[part.trim().toLowerCase()]; return w ? fix(w) : part; }).join(' / ');
+}
+/** «Krūze Mīlu tevi / White / 11 oz» → «Krūze Mīlu tevi / Balta / 330 ml». parentTitle — название основного товара на языке витрины. */
+function variantTitle(title, lang, parentTitle) {
+  const [base, ...rest] = String(title || '').split(' / ');
+  if (lang === 'en' || !rest.length) return title;
+  const name = parentTitle || base;
+  return `${name} / ${colorLabel(rest.join(' / '), lang, name)}`;
 }
 
 router.get('/sets', (req, res) => {
@@ -160,7 +175,7 @@ router.get('/product/:slug', (req, res, next) => {
   }
   const variants = db.prepare('SELECT id, title, title_en, variant_label, price_cents, compare_at_cents, image, stock FROM products WHERE parent_id = ? AND active = 1 ORDER BY id').all(p.id)
     .map((v) => applyPriorPrice({ ...v }))
-    .map((v) => ({ ...v, title: res.locals.tf(v, 'title'), image: v.image || p.image, label: colorLabel(v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title, req.lang) }));
+    .map((v) => ({ ...v, title: variantTitle(res.locals.tf(v, 'title'), req.lang, res.locals.tf(p, 'title')), image: v.image || p.image, label: colorLabel(v.variant_label || v.title.split(' / ').slice(1).join(' / ') || v.title, req.lang, res.locals.tf(p, 'title')) }));
   const related = db.prepare('SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE p.active = 1 AND p.parent_id IS NULL AND p.id != ? AND (p.category_id IS ? OR p.featured = 1) ORDER BY RANDOM() LIMIT 4').all(p.id, p.category_id);
   applyPriorPrice(related);
   const guide = require('../src/sizes').view(p.size_guide, [...new Set(variants.map((v) => String(v.variant_label || '').split(' / ').pop().trim()))], req.lang);
@@ -229,7 +244,7 @@ router.get('/cart/stop', (req, res) => {
 function priceCart(rawItems, { code, email, country } = {}) {
   const s = settings();
   const items = [];
-  const getP = db.prepare(`SELECT p.id, p.title, p.title_en, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku, COALESCE(par.personal, p.personal) AS personal_tpl
+  const getP = db.prepare(`SELECT p.id, p.title, p.title_en, p.title_ru, par.title AS par_title, par.title_en AS par_title_en, par.title_ru AS par_title_ru, COALESCE(par.slug, p.slug) AS slug, p.price_cents, p.cost_cents, COALESCE(NULLIF(p.image, ''), par.image) AS image, p.stock, p.supplier_id, p.supplier_sku, COALESCE(par.personal, p.personal) AS personal_tpl
     FROM products p LEFT JOIN products par ON par.id = p.parent_id
     WHERE p.id = ? AND p.active = 1 AND NOT EXISTS (SELECT 1 FROM products c WHERE c.parent_id = p.id AND c.active = 1)`);
   for (const r of Array.isArray(rawItems) ? rawItems.slice(0, 50) : []) {
@@ -260,8 +275,9 @@ function priceCart(rawItems, { code, email, country } = {}) {
 }
 
 const isCard = (i) => (personal.template(i.personal_tpl) || {}).kind === 'card';
+const cartTitle = (req, res, i) => variantTitle(res.locals.tf(i, 'title'), req.lang, res.locals.tf(i, 'par_title'));
 // Название в заказе: имя покупателя видно в письмах, счёте, Stripe и админке
-const itemTitle = (req, res, i) => `${res.locals.tf(i, 'title')}${i.personal ? ` (${req.t(isCard(i) ? 'teksts' : 'vārds')}: ${i.personal.replace(/\n+/g, ' / ')})` : ''}`;
+const itemTitle = (req, res, i) => `${cartTitle(req, res, i)}${i.personal ? ` (${req.t(isCard(i) ? 'teksts' : 'vārds')}: ${i.personal.replace(/\n+/g, ' / ')})` : ''}`;
 
 const promoMessage = (req, res, pr) => (pr && pr.error ? req.t(pr.error, pr.params && pr.params.sumCents ? { sum: res.locals.fmt(pr.params.sumCents) } : undefined) : null);
 
@@ -284,7 +300,7 @@ router.post('/api/cart', (req, res) => {
       discount: c.discount ? `−${res.locals.fmt(c.discount)}` : null,
       error: promoMessage(req, res, c.promo),
     } : null,
-    items: c.items.map((i) => ({ id: i.id, title: res.locals.tf(i, 'title'), text: i.personal || undefined, textLabel: i.personal ? req.t(isCard(i) ? 'Teksts' : 'Vārds') : undefined, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
+    items: c.items.map((i) => ({ id: i.id, title: cartTitle(req, res, i), text: i.personal || undefined, textLabel: i.personal ? req.t(isCard(i) ? 'Teksts' : 'Vārds') : undefined, slug: i.slug, image: i.image, qty: i.qty, price: res.locals.fmt(i.price_cents), line: res.locals.fmt(i.line_cents), stock: i.stock })),
     subtotal: res.locals.fmt(c.subtotal),
     shipping: c.shipping ? res.locals.fmt(c.shipping) : req.t('Bez maksas'),
     total: res.locals.fmt(c.payable),
@@ -316,7 +332,8 @@ router.post('/checkout', async (req, res, next) => {
     f.email = f.email.toLowerCase();
     f.country_code = f.country_code.toUpperCase();
     f.country = COUNTRY_NAME[f.country_code] || '';
-    f.state = f.state.toUpperCase();
+    // Поле видно только для стран из NEED_STATE; автозаполнение браузера для остальных не сохраняем
+    f.state = NEED_STATE.includes(f.country_code) ? f.state.toUpperCase() : '';
     const errors = [];
     if (s.shop_paused === '1') errors.push(res.locals.ts('pause_message'));
     if (!c.items.length) errors.push(req.t('Grozs ir tukšs.'));

@@ -362,7 +362,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .payments span { font-size: 10px; letter-spacing: .22em; color: #8a8174; }
 
 /* ---------- Toast & cookie ---------- */
-.toast { visibility: hidden; opacity: 0; position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 40px); background: var(--ink); color: var(--bg); padding: 14px 22px 14px 14px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow); z-index: 100; transition: transform .6s var(--ease), opacity .4s, visibility .4s; max-width: calc(100% - 32px); font-size: 14px; border: 1px solid rgba(176, 141, 87, .35); }
+.toast { visibility: hidden; opacity: 0; position: fixed; width: max-content; left: 50%; bottom: 30px; transform: translate(-50%, 40px); background: var(--ink); color: var(--bg); padding: 14px 22px 14px 14px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow); z-index: 100; transition: transform .6s var(--ease), opacity .4s, visibility .4s; max-width: calc(100% - 32px); font-size: 14px; border: 1px solid rgba(176, 141, 87, .35); }
 .toast.show { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
 .toast img { width: 48px; height: 60px; object-fit: cover; }
 .toast b { font-weight: 400; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; color: var(--gold-2); }
