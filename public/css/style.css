@@ -497,6 +497,14 @@ html.policy-open { overflow: hidden; }
 .set .price { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .set-free { font-size: 13px; color: #2f6b3c; }
 .set-free[hidden] { display: none; }
+.sets:has(.set-item) { align-items: start; }
+.set-item.own { margin: 4px 0 0; }
+.set .own textarea.input { min-height: 92px; }
+.set .own .input { width: 100%; }
+.set .own-preview { max-width: 320px; }
+.nd-sets .sets { max-width: 560px; }
+.biz-mugs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0; }
+.biz-mugs img { display: block; width: 100%; height: auto; }
 .size-guide { margin: 14px 0 18px; font-size: 14px; }
 .size-guide summary { cursor: pointer; font-weight: 600; }
 .size-scroll { overflow-x: auto; margin-top: 12px; }
@@ -580,7 +588,7 @@ body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; b
 .own-preview { position: relative; margin-top: 12px; border-radius: 14px; overflow: hidden; }
 .own-preview[hidden] { display: none; }
 .own-preview img { display: block; width: 100%; height: auto; }
-.own-preview #ownLayer { position: absolute; inset: 0; }
+.own-preview .own-layer { position: absolute; inset: 0; }
 .own-line { display: block; font-size: 14px; }
 .own-note { font-size: 13px; color: var(--ink-2); margin: 14px 0; }
 

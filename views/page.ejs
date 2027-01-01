@@ -51,11 +51,18 @@
         <li><%= s.vat_enabled === '1' ? 'Счёт на вашу компанию с латвийским НДС.' : 'Счёт на вашу компанию (продавец не плательщик НДС).' %></li>
         <li>Сезонные дизайны ко Дню святого Валентина, Лиго (Янов день) и 18 ноября.</li>
       </ul>
+      <% if (locals.nameMug) { %>
+      <h2>Кружки с именами коллег</h2>
+      <p>Рисунок у всех один, с латышскими знаками, а имя на каждой кружке своё. Подойдёт команде, новому коллеге в первый рабочий день или участникам курса.</p>
+      <div class="biz-mugs"><img src="/img/business/kruze-ilze.jpg" alt="Кружка с латышскими знаками и именем Ilze" width="600" height="600" loading="lazy"><img src="/img/business/kruze-martins.jpg" alt="Кружка с латышскими знаками и именем Mārtiņš" width="600" height="600" loading="lazy"><img src="/img/business/kruze-kristine.jpg" alt="Кружка с латышскими знаками и именем Kristīne" width="600" height="600" loading="lazy"></div>
+      <p>Пришлите имена точно так, как они должны стоять на кружке, до 20 знаков каждое. Как будет выглядеть имя, можно проверить <a href="/product/kruze-ar-vardu-un-latvju-zimem#ownText">на странице кружки</a>. Если нужно всего несколько, там же можно сразу заказать.</p>
+      <p>Кружки с именами вернуть нельзя, но повреждённые заменим.</p>
+      <% } %>
       <h2>Сроки</h2>
       <p>Каждый товар изготавливается под заказ. Производство занимает 2–5 рабочих дней, доставка по ЕС обычно <%= s.delivery_days %> рабочих дней. Для праздничных подарков напишите нам минимум за 3 недели.</p>
       <h2>Получить предложение</h2>
       <p>Напишите, какие товары, сколько и к какой дате, и мы ответим с ценой в течение рабочего дня. Или пишите на <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>.</p>
-      <%- include('partials/contact-form') %>
+      <%- include('partials/contact-form', { msgHint: t('Piemēram: 12 krūzes ar vārdiem, līdz 1. martam, piegāde uz vienu adresi.') }) %>
     <% } %>
     <% } else if (lang === 'en') { %>
     <% if (slug === 'shipping') { %>
@@ -107,11 +114,18 @@
         <li><%= s.vat_enabled === '1' ? 'An invoice for your company with Latvian VAT.' : 'An invoice for your company (the seller is not VAT registered).' %></li>
         <li>Seasonal designs for Valentine’s Day, Jāņi (Midsummer) and 18 November.</li>
       </ul>
+      <% if (locals.nameMug) { %>
+      <h2>Mugs with your colleagues’ names</h2>
+      <p>One design with Latvian folk signs for everyone, and a different name on each mug. Good for a team, a new colleague’s first day or course participants.</p>
+      <div class="biz-mugs"><img src="/img/business/kruze-ilze.jpg" alt="Mug with Latvian folk signs and the name Ilze" width="600" height="600" loading="lazy"><img src="/img/business/kruze-martins.jpg" alt="Mug with Latvian folk signs and the name Mārtiņš" width="600" height="600" loading="lazy"><img src="/img/business/kruze-kristine.jpg" alt="Mug with Latvian folk signs and the name Kristīne" width="600" height="600" loading="lazy"></div>
+      <p>Send us the names exactly as they should appear, up to 20 characters each. You can check how a name will look on the <a href="/product/kruze-ar-vardu-un-latvju-zimem#ownText">mug page</a>. If you only need a few, you can order them there right away.</p>
+      <p>Mugs with names can’t be returned, but we will replace damaged ones.</p>
+      <% } %>
       <h2>Timing</h2>
       <p>Every item is made to order. Production takes 2–5 business days, delivery within the EU usually <%= s.delivery_days %> business days. For holiday gifts, please write to us at least 3 weeks in advance.</p>
       <h2>Get an offer</h2>
       <p>Tell us which products, how many and by what date, and we will reply with a price within one business day. Or email <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>.</p>
-      <%- include('partials/contact-form') %>
+      <%- include('partials/contact-form', { msgHint: t('Piemēram: 12 krūzes ar vārdiem, līdz 1. martam, piegāde uz vienu adresi.') }) %>
     <% } %>
     <% } else { %>
     <% if (slug === 'shipping') { %>
@@ -163,11 +177,18 @@
         <li><%= s.vat_enabled === '1' ? 'Rēķinu uzņēmumam ar PVN.' : 'Rēķinu uzņēmumam (pārdevējs nav PVN maksātājs).' %></li>
         <li>Sezonas dizainus Valentīndienai, Jāņiem un 18. novembrim.</li>
       </ul>
+      <% if (locals.nameMug) { %>
+      <h2>Krūzes ar kolēģu vārdiem</h2>
+      <p>Dizains visiem viens, ar latvju zīmēm, bet vārds uz katras krūzes ir savs. Der komandai, jaunam kolēģim pirmajā darba dienā vai kursa dalībniekiem.</p>
+      <div class="biz-mugs"><img src="/img/business/kruze-ilze.jpg" alt="Krūze ar latvju zīmēm un vārdu Ilze" width="600" height="600" loading="lazy"><img src="/img/business/kruze-martins.jpg" alt="Krūze ar latvju zīmēm un vārdu Mārtiņš" width="600" height="600" loading="lazy"><img src="/img/business/kruze-kristine.jpg" alt="Krūze ar latvju zīmēm un vārdu Kristīne" width="600" height="600" loading="lazy"></div>
+      <p>Atsūtiet vārdus tieši tā, kā tiem jābūt uz krūzes, katrā līdz 20 rakstzīmēm. Kā vārds izskatīsies, varat pārbaudīt <a href="/product/kruze-ar-vardu-un-latvju-zimem#ownText">krūzes lapā</a>. Ja vajag tikai dažas, tur varat arī uzreiz pasūtīt.</p>
+      <p>Krūzes ar vārdiem atgriezt nevar, bet bojātas nomainīsim.</p>
+      <% } %>
       <h2>Termiņi</h2>
       <p>Katra prece tiek izgatavota pēc pasūtījuma. Ražošana aizņem 2–5 darba dienas, piegāde ES parasti <%= s.delivery_days %> darba dienas. Svētku dāvanām, lūdzu, rakstiet vismaz 3 nedēļas iepriekš.</p>
       <h2>Saņemt piedāvājumu</h2>
       <p>Uzrakstiet, kuras preces, cik daudz un līdz kuram datumam vajag, un vienas darba dienas laikā atsūtīsim cenu. Vai rakstiet uz <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a>.</p>
-      <%- include('partials/contact-form') %>
+      <%- include('partials/contact-form', { msgHint: t('Piemēram: 12 krūzes ar vārdiem, līdz 1. martam, piegāde uz vienu adresi.') }) %>
     <% } %>
     <% } %>
   </div>

@@ -50,7 +50,7 @@
         <% if (isCard) { %><textarea class="input" id="ownText" rows="5" maxlength="<%= ownMax %>" placeholder="<%= t('Piemēram: Mīļā Anna! Paldies, ka esi. Tavs Jānis') %>" data-url="/personal/<%= p.personal %>.svg" aria-describedby="ownHint ownError"></textarea>
         <% } else { %><input class="input" id="ownText" maxlength="<%= ownMax %>" autocomplete="off" <% if (own.required) { %>required data-empty="<%= t('Ierakstiet vārdu.') %>" <% } %>placeholder="<%= t('Piemēram, Anna vai Jānis & Līga') %>" data-url="/personal/<%= p.personal %>.svg" aria-describedby="ownHint ownError"><% } %>
         <p class="own-err" id="ownError" role="alert"></p>
-        <div class="own-preview" id="ownPreview" hidden><img src="<%= own.photo %>" alt="<%= isCard ? t('Priekšskatījums ar jūsu tekstu') : t('Priekšskatījums ar jūsu vārdu') %>" width="720" height="720"><img id="ownLayer" alt=""></div>
+        <div class="own-preview" id="ownPreview" hidden><img src="<%= own.photo %>" alt="<%= isCard ? t('Priekšskatījums ar jūsu tekstu') : t('Priekšskatījums ar jūsu vārdu') %>" width="720" height="720"><img class="own-layer" alt=""></div>
         <p class="muted" id="ownHint"><%= isCard ? t('Līdz {n} rakstzīmēm. Uzdrukāsim tieši tā, kā ierakstīts; ja lauku atstāsiet tukšu, iekšpuse būs balta. Kartīti ar tekstu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.', { n: ownMax }) : t('Līdz {n} rakstzīmēm. Drukāsim tieši tā, kā ierakstīts, ar lielajiem burtiem. Preci ar vārdu 14 dienu laikā atgriezt nevar, bet bojātu nomainīsim.', { n: ownMax }) %></p>
       </div>
       <% } %>

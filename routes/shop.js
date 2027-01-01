@@ -173,7 +173,7 @@ router.get('/varda-diena', (req, res) => {
   const family = namedays.family();
   applyPriorPrice(products); applyPriorPrice(family);
   const found = namedays.find(typeof req.query.vards === 'string' ? req.query.vards : '');
-  res.render('nameday', { title: req.t('Dāvanas vārda dienā'), products, family, found, days: namedays.upcoming(), noindex: Boolean(found), own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-milu-tevi-4.jpg',
+  res.render('nameday', { title: req.t('Dāvanas vārda dienā'), sets: giftSets().filter((g) => g.named), colorLabel, products, family, found, days: namedays.upcoming(), noindex: Boolean(found), own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-milu-tevi-4.jpg',
     metaDesc: req.t('Latviska dāvana vārda dienā: krūze ar vārdu un kartīte ar jūsu tekstu. Uzziniet, kad ir vārda diena un līdz kuram datumam pasūtīt.') });
 });
 
@@ -535,7 +535,8 @@ router.get('/page/:slug', (req, res, next) => {
   if (req.params.slug === 'business') form.subject = req.t('Sadarbība');
   const metaDesc = req.params.slug === 'zimes' ? req.t('Ko nozīmē latvju zīmes: Auseklis, Jumis, Māras zīme, Saule, Ūsiņš un citas. Kuras ir aizsardzības zīmes, kuras nes laimi un veiksmi, ar attēliem.')
     : req.params.slug === 'about' ? req.t('Kas ir Topbaltic: neliels Latvijas interneta veikals ar pašu zīmētiem dizainiem, kurus izgatavojam pēc pasūtījuma.') : '';
-  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, form, error: null, sent: !!req.query.sent, metaDesc,
+  const nameMug = req.params.slug === 'business' && namedays.products().some((p) => p.personal === 'josta-mug');
+  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, nameMug, form, error: null, sent: !!req.query.sent, metaDesc,
     fullTitle: req.params.slug === 'zimes' ? req.t('Latvju zīmes un to nozīme: aizsardzības zīmes, Auseklis, Jumis, Māra') : '' });
 });
 

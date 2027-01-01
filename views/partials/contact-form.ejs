@@ -21,7 +21,7 @@
           </select></div>
         <div class="field"><label for="c_order"><%= t('Pasūtījuma numurs (ja ir)') %></label><input id="c_order" name="order_number" maxlength="40" value="<%= form.order_number || '' %>"></div>
       </div>
-      <div class="field"><label for="c_msg"><%= t('Ziņojums') %></label><textarea id="c_msg" name="message" required minlength="10" maxlength="5000" rows="6"><%= form.message || '' %></textarea></div>
+      <div class="field"><label for="c_msg"><%= t('Ziņojums') %></label><textarea id="c_msg" name="message" required minlength="10" maxlength="5000" rows="6"<% if (locals.msgHint) { %> placeholder="<%= msgHint %>"<% } %>><%= form.message || '' %></textarea></div>
       <div class="hp" aria-hidden="true"><label for="c_web">Website</label><input id="c_web" name="website" tabindex="-1" autocomplete="off"></div>
       <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('Piekrītu') %> <a href="/page/privacy" target="_blank"><%= t('privātuma politikai') %></a></span></label>
       <button class="btn accent"><%= t('Nosūtīt ziņojumu') %></button>

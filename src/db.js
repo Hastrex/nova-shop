@@ -466,6 +466,13 @@ if (!getSetting.get('photos_filled')) {
 // Имя на кружке «Mīlu tevi»: включаем один раз, дальше — в карточке товара в админке
 if (!getSetting.get('personal_filled') && db.prepare("UPDATE products SET personal = 'milu-tevi-mug' WHERE slug = 'kruze-milu-tevi' AND parent_id IS NULL").run().changes) setSettingStmt.run('personal_filled', '1');
 
+// Набор к именинам: добавляем один раз, дальше — в настройках магазина
+if (!getSetting.get('name_set_added')) {
+  const sets = (getSetting.get('gift_sets') || {}).value || '';
+  if (!sets.includes('kruze-ar-vardu-un-latvju-zimem')) setSettingStmt.run('gift_sets', `${sets.trim()}\nkruze-ar-vardu-un-latvju-zimem + apsveikuma-kartite-labdien | Krūze ar vārdu un kartīte | Name mug and card | Кружка с именем и открытка`.trim());
+  setSettingStmt.run('name_set_added', '1');
+}
+
 function settings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const s = { ...DEFAULT_SETTINGS };

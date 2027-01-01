@@ -75,12 +75,11 @@
   }
 
   /* ---------- Имя на товаре: проверка и предпросмотр ---------- */
-  const own = $('#ownText');
-  let ownSeq = 0;
-  async function checkOwn() {
-    const seq = ++ownSeq;
+  const own = $('#ownText'); // поле на странице товара; в наборах — [data-own]
+  async function checkOwn(own) {
+    const seq = own.seq = (own.seq || 0) + 1;
     const text = own.value.trim();
-    const box = $('#ownPreview'); const err = $('#ownError');
+    const wrap = own.closest('.own'); const box = $('.own-preview', wrap); const err = $('.own-err', wrap);
     if (!text) {
       const empty = own.dataset.empty || ''; // имя обязательно
       box.hidden = true; err.textContent = empty; own.toggleAttribute('aria-invalid', !!empty);
@@ -89,26 +88,26 @@
     const url = `${own.dataset.url}?text=${encodeURIComponent(text)}`;
     let msg = '';
     try { const r = await fetch(url); if (!r.ok) msg = (await r.json().catch(() => ({}))).error || T('remindErr'); } catch { msg = T('remindErr'); }
-    if (seq === ownSeq) {
+    if (seq === own.seq) {
       err.textContent = msg;
       own.toggleAttribute('aria-invalid', !!msg);
       box.hidden = !!msg;
-      if (!msg) $('#ownLayer').src = url;
+      if (!msg) $('.own-layer', box).src = url;
     }
     if (msg) return null;
     return own.tagName === 'TEXTAREA' ? text.normalize('NFC').replace(/[^\S\n]+/g, ' ') : text.normalize('NFC').replace(/\s+/g, ' ').toLocaleUpperCase('lv');
   }
-  if (own) {
+  $$('#ownText, [data-own]').forEach((el) => {
     let t;
-    own.addEventListener('input', () => { clearTimeout(t); t = setTimeout(checkOwn, 350); });
-    if (own.value) checkOwn(); // браузер вернул текст после «Назад»
-  }
+    el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => checkOwn(el), 350); });
+    if (el.value) checkOwn(el); // браузер вернул текст после «Назад»
+  });
 
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-add]');
     if (!btn) return;
     e.preventDefault();
-    const text = btn.id === 'addBtn' && own ? await checkOwn() : '';
+    const text = btn.id === 'addBtn' && own ? await checkOwn(own) : '';
     if (text === null) { own.focus(); return; }
     const qty = btn.id === 'addBtn' ? Math.max(1, parseInt($('#qty')?.value, 10) || 1) : 1;
     add(Number(btn.dataset.add), qty, text);
@@ -122,10 +121,16 @@
   });
 
   /* ---------- Подарочные наборы ---------- */
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-add-set]');
-    if (!btn) return;
-    $$('[data-set-item]', btn.closest('.set')).forEach((i) => add(Number(i.value), Number(i.dataset.qty) || 1));
+    if (!btn || btn.disabled) return;
+    const items = $$('[data-set-item]', btn.closest('.set')).map((i) => ({ i, field: $('[data-own]', i.closest('.set-item') || i) }));
+    btn.disabled = true; // пока проверяем имя, второй раз не добавляем
+    const texts = await Promise.all(items.map(({ field }) => (field ? checkOwn(field) : '')));
+    btn.disabled = false;
+    const bad = texts.indexOf(null);
+    if (bad >= 0) { items[bad].field.focus(); return; }
+    items.forEach(({ i }, n) => add(Number(i.value), Number(i.dataset.qty) || 1, texts[n]));
     toast(`${btn.dataset.image ? `<img src="${esc(btn.dataset.image)}" alt="">` : ''}<div><b>${T('added')}</b><br><span style="opacity:.7">${esc(btn.dataset.title)}</span></div><a href="/cart">${T('checkout')}</a>`);
   });
 

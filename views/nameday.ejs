@@ -10,6 +10,13 @@
   </form>
   <% if (found) { %><p class="val-last nd-answer" role="status"><% if (found.day) { %><b><%= found.name %>: <%= fmtDay(found.day) %>.</b> <% if (found.open) { %><%= t('Pasūtiet līdz {d},', { d: fmtDay(found.last, true) }) %> <%= t('un dāvanai Latvijā vai ES vajadzētu atnākt laikus.') %><% } else { %><%= t('Pa pastu dāvana var nepaspēt.') %> <%= t('Dāvanu karte pienāk e-pastā uzreiz pēc apmaksas.') %> <a href="/gift-card"><%= t('Izvēlēties dāvanu karti') %></a><% } %><% } else { %><%= t('Šo vārdu kalendārā neatradām. Vārdus, kuru kalendārā nav, svin 22. maijā.') %><% } %></p><% } %>
   <div class="grid val-grid nd-grid"><% products.forEach(p => { %><div class="val-item"><%- include('partials/card', { p }) %><% const o = own(p); if (o) { %><a class="val-own" href="/product/<%= p.slug %>#ownText"><%= o.kind === 'card' ? t('Pievienot savu tekstu') : t('Pievienot vārdu') %> →</a><% } %></div><% }) %></div>
+  <% if (sets.length) { %>
+  <section class="section nd-sets" style="padding-top:20px">
+    <h2 class="nd-h2"><%= t('Krūze un kartīte kopā') %></h2>
+    <p class="muted" style="margin:0 0 18px;max-width:640px"><%= t('Vārdu krūzei un tekstu kartītei ierakstiet šeit, grozā ieliksiet abus ar vienu pogu.') %></p>
+    <%- include('partials/sets', { sets }) %>
+  </section>
+  <% } %>
   <section class="section" style="padding-top:20px">
     <h2 class="nd-h2"><%= t('Tuvākās vārda dienas') %></h2>
     <p class="muted" style="margin:0 0 18px;max-width:640px"><%= t('Uz šīm dienām dāvana vēl var paspēt, ja sūtāt uz adresi Latvijā vai ES.') %></p>
