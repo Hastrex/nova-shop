@@ -16,7 +16,7 @@
           <td class="muted"><%= new Date(o.created_at + 'Z').toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) %></td>
           <td><%= o.name %><div class="muted"><%= o.email %></div></td>
           <td><b><%= fmt(o.total_cents) %></b></td>
-          <td class="margin"><%= fmt(o.total_cents - o.cost_cents) %></td>
+          <td class="margin"><%= o.calc.exact ? '' : '≈ ' %><%= fmt(o.calc.profit) %></td>
           <td class="muted"><%= o.payment_method === 'stripe' ? 'Карта' : 'Вручную' %></td>
           <td><span class="status st-<%= o.status %>"><%= STATUS[o.status] %></span></td>
         </tr>

@@ -4,6 +4,7 @@ const { requireAdmin } = require('../src/auth');
 const { uniqueSlug, toCents, parseCSV, isSafeUrl, STATUS_LABELS } = require('../src/util');
 const { forwardOrder, notifyCustomer, markPaid, syncPrintful } = require('../src/dropship');
 const printful = require('../src/printful');
+const { orderProfit, unitProfit } = require('../src/profit');
 const { stripe } = require('../src/payments');
 const { mailEnabled } = require('../src/mailer');
 
@@ -24,9 +25,9 @@ router.get('/', (req, res) => {
   const paidStatuses = "('paid','processing','shipped','delivered')";
   const stats = db.prepare(`SELECT
       COALESCE(SUM(total_cents),0) AS revenue,
-      COALESCE(SUM(total_cents - cost_cents - CASE WHEN vat_rate > 0 THEN ROUND(total_cents * vat_rate / (100 + vat_rate)) ELSE 0 END),0) AS profit,
       COUNT(*) AS orders
     FROM orders WHERE status IN ${paidStatuses}`).get();
+  stats.profit = db.prepare(`SELECT * FROM orders WHERE status IN ${paidStatuses}`).all().reduce((a, o) => a + orderProfit(o).profit, 0);
   const month = db.prepare(`SELECT COALESCE(SUM(total_cents),0) AS revenue, COUNT(*) AS orders FROM orders WHERE status IN ${paidStatuses} AND created_at >= datetime('now','-30 days')`).get();
   const users = db.prepare("SELECT COUNT(*) c FROM users WHERE role = 'customer'").get().c;
   const products = db.prepare('SELECT COUNT(*) c FROM products WHERE active = 1 AND parent_id IS NULL').get().c;
@@ -76,13 +77,13 @@ function launchChecks(req) {
 /* ---------- Товары ---------- */
 router.get('/products', (req, res) => {
   const q = String(req.query.q || '').trim();
-  const products = db.prepare(`SELECT p.*, c.name cat_name, s.name sup_name,
+  const products = db.prepare(`SELECT p.*, c.name cat_name, s.name sup_name, s.method sup_method,
       (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id) AS variant_count
     FROM products p
     LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN suppliers s ON s.id = p.supplier_id
     WHERE (? = '' OR p.title LIKE ? OR p.supplier_sku LIKE ?)
     ORDER BY COALESCE(p.parent_id, p.id) DESC, p.parent_id IS NOT NULL, p.id`).all(q, `%${q}%`, `%${q}%`);
-  res.render('admin/products', { title: 'Товары', products, q });
+  res.render('admin/products', { title: 'Товары', products, q, unitProfit });
 });
 
 // Цена «от» и наличие карточки пересчитываются по её вариантам
@@ -100,7 +101,7 @@ const formLists = (selfId) => ({
 });
 
 router.get('/products/new', (req, res) => {
-  res.render('admin/product-form', { title: 'Новый товар', p: { active: 1, stock: 100, parent_id: Number(req.query.parent) || null }, variants: [], ...formLists() });
+  res.render('admin/product-form', { title: 'Новый товар', unit: null, p: { active: 1, stock: 100, parent_id: Number(req.query.parent) || null }, variants: [], ...formLists() });
 });
 
 router.get('/products/:id', (req, res, next) => {
@@ -126,7 +127,7 @@ router.get('/products/:id', (req, res, next) => {
       copy: [['LV', url('instagram')], ['EN', url('instagram', 'en')], ['RU', url('instagram', 'ru')]],
     };
   }
-  res.render('admin/product-form', { title: p.title, p, variants, share, ...formLists(p.id) });
+  res.render('admin/product-form', { title: p.title, p, variants, share, unit: p.price_cents && p.cost_cents ? unitProfit(p, (db.prepare('SELECT method FROM suppliers WHERE id = ?').get(p.supplier_id) || {}).method) : null, ...formLists(p.id) });
 });
 
 // Русские поля карточки: пустое значение хранится как NULL, тогда витрина показывает латышский текст
@@ -276,7 +277,7 @@ router.get('/orders', (req, res) => {
   const q = String(req.query.q || '').trim();
   const orders = db.prepare(`SELECT * FROM orders WHERE (? = '' OR status = ?) AND (? = '' OR number LIKE ? OR email LIKE ? OR name LIKE ?) ORDER BY id DESC LIMIT 500`)
     .all(status, status, q, `%${q}%`, `%${q}%`, `%${q}%`);
-  res.render('admin/orders', { title: 'Заказы', orders, status, q });
+  res.render('admin/orders', { title: 'Заказы', orders: orders.map((o) => ({ ...o, calc: orderProfit(o) })), status, q });
 });
 
 router.get('/orders/:id/invoice.pdf', (req, res, next) => {
@@ -293,7 +294,7 @@ router.get('/orders/:id', (req, res, next) => {
   const items = db.prepare('SELECT oi.*, s.name sup_name FROM order_items oi LEFT JOIN suppliers s ON s.id = oi.supplier_id WHERE order_id = ?').all(order.id);
   const sos = db.prepare('SELECT so.*, s.name sup_name, s.method FROM supplier_orders so LEFT JOIN suppliers s ON s.id = so.supplier_id WHERE order_id = ? ORDER BY so.id').all(order.id);
   const withdrawals = db.prepare('SELECT * FROM withdrawals WHERE order_id = ? ORDER BY id').all(order.id);
-  res.render('admin/order', { title: `Заказ ${order.number}`, order, items, sos, withdrawals });
+  res.render('admin/order', { title: `Заказ ${order.number}`, order, calc: orderProfit(order), items, sos, withdrawals });
 });
 
 router.post('/orders/:id/update', async (req, res, next) => {

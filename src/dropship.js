@@ -3,6 +3,7 @@ const { sendMail, shopInbox } = require('./mailer');
 const { money, STATUS_LABELS } = require('./util');
 const i18n = require('./i18n');
 const printful = require('./printful');
+const { chargedCents } = require('./profit');
 
 /**
  * Передаёт оплаченный заказ поставщикам.
@@ -39,6 +40,7 @@ async function forwardOrder(orderId) {
     let status = 'manual';
     let response = 'Поставщик не настроен для автоматической отправки — оформите заказ вручную.';
     let externalId = null;
+    let charged = null;
     try {
       if (supplier && supplier.method === 'printful') {
         if (!printful.enabled()) {
@@ -46,6 +48,7 @@ async function forwardOrder(orderId) {
         } else {
           const r = await printful.createOrder(order, list);
           externalId = String(r.id);
+          charged = chargedCents(r.costs, order.currency);
           status = 'sent';
           response = `Printful заказ #${r.id}, статус: ${r.status}${r.status === 'draft' ? ' (черновик — подтвердите, чтобы запустить производство)' : ''}${r.costs ? `, к оплате Printful: ${r.costs.total} ${r.costs.currency || ''}` : ''}`;
         }
@@ -76,7 +79,7 @@ async function forwardOrder(orderId) {
       status = 'failed';
       response = String(e.message || e);
     }
-    db.prepare("UPDATE supplier_orders SET status = ?, response = ?, external_id = ?, updated_at = datetime('now') WHERE id = ?").run(status, response, externalId, soId);
+    db.prepare("UPDATE supplier_orders SET status = ?, response = ?, external_id = ?, charged_cents = ?, updated_at = datetime('now') WHERE id = ?").run(status, response, externalId, charged, soId);
   }
 
   if (order.status === 'paid') {
@@ -188,9 +191,10 @@ async function syncPrintful(soId) {
   if (shipped) st = 'shipped';
   else if (['failed', 'canceled', 'onhold'].includes(po.status)) st = 'failed';
   else if (['pending', 'inprocess', 'partial', 'fulfilled'].includes(po.status)) st = 'sent';
-  db.prepare("UPDATE supplier_orders SET status = ?, tracking_number = ?, tracking_url = ?, response = ?, updated_at = datetime('now') WHERE id = ?")
+  db.prepare("UPDATE supplier_orders SET status = ?, tracking_number = ?, tracking_url = ?, response = ?, charged_cents = COALESCE(?, charged_cents), updated_at = datetime('now') WHERE id = ?")
     .run(st, shipped ? shipped.tracking_number : so.tracking_number, shipped ? shipped.tracking_url : so.tracking_url,
-      `Printful заказ #${po.id}, статус: ${po.status}${shipped ? `, отправлен (${shipped.carrier || ''} ${shipped.tracking_number})` : ''}`, so.id);
+      `Printful заказ #${po.id}, статус: ${po.status}${shipped ? `, отправлен (${shipped.carrier || ''} ${shipped.tracking_number})` : ''}`,
+      chargedCents(po.costs, settings().currency), so.id);
 
   if (shipped) {
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(so.order_id);

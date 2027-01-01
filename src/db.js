@@ -223,6 +223,7 @@ addColumn('orders', 'vat_rate', 'REAL'); // ставка НДС (%), включ�
 addColumn('users', 'country_code', 'TEXT');
 addColumn('supplier_orders', 'external_id', 'TEXT');
 addColumn('supplier_orders', 'tracking_url', 'TEXT');
+addColumn('supplier_orders', 'charged_cents', 'INTEGER'); // сколько поставщик взял за заказ: товар, доставка, НДС (src/profit.js)
 addColumn('products', 'parent_id', 'INTEGER');
 // 1 — товар скрыла синхронизация Printful (его там не было); вернётся сам, когда снова появится.
 // Товар, выключенный вручную в админке, синхронизация не включает.
