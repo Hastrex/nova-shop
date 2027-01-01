@@ -37,6 +37,14 @@
   const remindToken = () => { try { return localStorage.getItem(RKEY) || ''; } catch { return ''; } };
   const setRemindToken = (v) => { try { v ? localStorage.setItem(RKEY, v) : localStorage.removeItem(RKEY); } catch { /* noop */ } };
   const post = (url, body) => fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(body) });
+  // Статистика магазина: только суммы за день, без cookies. Считаем, когда человек листает страницу или нажимает.
+  const hit = (s) => { post('/api/hit', { s }).catch(() => {}); };
+  const ACTS = ['pointerdown', 'keydown', 'scroll'];
+  const firstAct = () => {
+    ACTS.forEach((e) => removeEventListener(e, firstAct));
+    hit(['visit', ...(location.pathname.startsWith('/product/') ? ['product'] : []), ...($('#checkoutForm') && load().length ? ['checkout'] : [])]);
+  };
+  ACTS.forEach((e) => addEventListener(e, firstAct, { passive: true }));
   let syncT;
   function queueSync() {
     const token = remindToken();
@@ -62,6 +70,7 @@
     const it = c.find((i) => i.id === id && (i.text || '') === text);
     if (it) it.qty = Math.min(99, it.qty + qty); else c.push(text ? { id, qty, text } : { id, qty });
     save(c);
+    hit(['cart']);
   }
 
   let toastT;

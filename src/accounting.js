@@ -8,6 +8,7 @@ const { NAME } = require('./countries');
 const { cardFee } = require('./profit');
 const printful = require('./printful');
 const nameOrders = require('./name-orders');
+const costs = require('./costs');
 
 const ZONE = 'Europe/Riga';
 const rigaDay = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: ZONE });
@@ -117,13 +118,15 @@ async function report(month) {
     issued: sum(firms.filter((i) => inMonth(i.date) && i.status !== 'cancelled'), 'total_cents'),
     refunds: sum(refunds, 'cents'), printful: pf ? sum(pf.filter((p) => p.counted), 'total') : null, fees: sum(orders, 'fee') + sum(gifts, 'fee') };
   t.income = t.orders + t.gifts + t.firms - t.refunds;
-  t.left = t.printful === null ? null : t.income - t.printful - t.fees;
+  const other = costs.list(month);
+  t.costs = sum(other, 'cents');
+  t.left = t.printful === null ? null : t.income - t.printful - t.fees - t.costs;
   if (!pf) warnings.push('Printful сейчас не отвечает, поэтому расходы на печать пустые. Скачайте отчёт ещё раз позже.');
   if (pf && pf.some((p) => p.note)) warnings.push('Есть заказы Printful в другой валюте. Они видны в файле, но в сумму расходов не вошли.');
   if (unpaid.length) warnings.push(`Сертификат № ${unpaid.join(', ')} не посчитан: такой оплаты в Stripe нет. Скорее всего, это была проба.`);
   if (guessed) warnings.push('Часть комиссий за карты посчитана по тарифу, а не взята из Stripe. В файле они помечены словом «aptuveni».');
   if (!st) warnings.push('Stripe сейчас не отвечает: даты возвратов примерные, частичные возвраты не видны.');
-  return { month, title: `${month.slice(0, 4)}. gada ${MONTHS[Number(month.slice(5)) - 1]}`, orders, gifts, firms, refunds, printful: pf, stripeOk: !!st, guessed, t, warnings, unfinished: month >= rigaDay(Date.now()).slice(0, 7) };
+  return { month, title: `${month.slice(0, 4)}. gada ${MONTHS[Number(month.slice(5)) - 1]}`, orders, gifts, firms, refunds, costs: other, breakEven: costs.breakEven(other), printful: pf, stripeOk: !!st, guessed, t, warnings, unfinished: month >= rigaDay(Date.now()).slice(0, 7) };
 }
 
 function xlsx(r) {
@@ -150,9 +153,10 @@ function xlsx(r) {
       head('Izdevumi', `Summa, ${s.currency}`, 'Piezīme'),
       ['Printful: ražošana un piegāde, ar PVN', t.printful === null ? '' : c(t.printful), t.printful === null ? 'NAV DATU: Printful neatbildēja' : 'Attaisnojuma dokuments ir Printful rēķini'],
       ['Stripe komisija par karšu maksājumiem', c(t.fees), r.guessed ? 'Daļa aprēķināta pēc tarifa, aptuveni' : 'Pēc Stripe datiem'],
-      [b('Kopā izdevumi'), t.printful === null ? '' : B(t.printful + t.fees)],
+      ...(r.costs.length ? [[`Citi izdevumi (${r.costs.length})`, c(t.costs), 'Ievadīti ar roku, vajadzīgi attaisnojuma dokumenti']] : []),
+      [b('Kopā izdevumi'), t.printful === null ? '' : B(t.printful + t.fees + t.costs)],
       [],
-      [b('Starpība'), t.left === null ? '' : B(t.left), 'Nav nodokļu aprēķins. Citi izdevumi (reklāma, mājaslapa u. c.) nav iekļauti'],
+      [b('Starpība'), t.left === null ? '' : B(t.left), r.costs.length ? 'Nav nodokļu aprēķins' : 'Nav nodokļu aprēķins. Citi izdevumi (reklāma, mājaslapa u. c.) nav iekļauti'],
       [],
       ['Uzņēmumiem šajā mēnesī izrakstītie rēķini', c(t.issued), 'Ieskaitot vēl neapmaksātos, bez anulētajiem'],
     ] },
@@ -177,6 +181,11 @@ function xlsx(r) {
       ...(r.printful || []).map((p) => [String(p.id), d(p.day), p.for, c(p.goods), c(p.shipping), c(p.other), c(p.vat), c(p.total), p.status, p.note]),
       r.printful ? [b('Kopā ieskaitīts'), '', '', '', '', '', '', B(t.printful)] : ['NAV DATU: Printful neatbildēja'],
     ] },
+    ...(r.costs.length ? [{ name: 'Citi izdevumi', widths: [44, 18, 14], rows: [
+      head('Par ko', 'Veids', 'Summa'),
+      ...r.costs.map((x) => [x.name, x.kind === 'once' ? 'vienreiz' : 'katru mēnesi', c(x.cents)]),
+      [b('Kopā'), '', B(t.costs)],
+    ] }] : []),
   ]);
 }
 

@@ -7,7 +7,8 @@
 const crypto = require('crypto');
 const { db } = require('./db');
 
-const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|uptime|curl|wget|python|node-fetch|axios|go-http/i;
+// Render сам открывает главную каждые несколько секунд (проверка сервера): это около 20 000 просмотров в день
+const BOT = /^render\/|bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|uptime|curl|wget|python|node-fetch|axios|go-http/i;
 const SKIP = /^\/(admin|api|healthz|stripe|printful|invoice|review-photo|fonts|css|js|img|favicon|robots\.txt|sitemap\.xml|feed|subscribe|unsubscribe|logout|track\/.)/;
 
 let day = null; let salt = null; let seen = new Set();
@@ -16,6 +17,31 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/R
 const upView = db.prepare('INSERT INTO stats_views(day, path, views) VALUES(?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views = views + 1');
 const upRef = db.prepare('INSERT INTO stats_refs(day, source, visits) VALUES(?, ?, 1) ON CONFLICT(day, source) DO UPDATE SET visits = visits + 1');
 const upDay = db.prepare('INSERT INTO stats_days(day, visitors, views) VALUES(?, ?, 1) ON CONFLICT(day) DO UPDATE SET visitors = visitors + excluded.visitors, views = views + 1');
+
+const upStep = db.prepare('INSERT INTO stats_steps(day, step, people) VALUES(?, ?, 1) ON CONFLICT(day, step) DO UPDATE SET people = people + 1');
+
+/** Код посетителя на сегодня. Каждый день соль новая, вчерашние коды забываем. */
+function visitorId(req, ua) {
+  const d = today();
+  if (d !== day) { day = d; salt = crypto.randomBytes(16); seen = new Set(); }
+  return crypto.createHash('sha256').update(salt).update(req.ip || '').update(ua).digest('base64').slice(0, 16);
+}
+
+/**
+ * Путь покупателя. Шаги присылает страница, когда человек её листает или нажимает, поэтому роботов здесь почти нет.
+ * Каждый человек считается на каждом шаге один раз в день.
+ */
+const STEPS = ['visit', 'product', 'cart', 'checkout', 'order'];
+function step(req, names) {
+  const ua = req.get('user-agent') || '';
+  if (!ua || BOT.test(ua) || (req.user && req.user.role === 'admin')) return;
+  const id = visitorId(req, ua);
+  for (const name of new Set(names)) {
+    if (!STEPS.includes(name) || seen.has(`${name}:${id}`)) continue;
+    seen.add(`${name}:${id}`);
+    try { upStep.run(day, name); } catch { /* статистика не должна ломать сайт */ }
+  }
+}
 
 function normPath(p) {
   const s = String(p || '/').split('?')[0].replace(/\/+$/, '') || '/';
@@ -42,9 +68,8 @@ function middleware(req, res, next) {
     try {
       if (res.statusCode !== 200 || !/html/.test(res.get('content-type') || '')) return;
       if (req.user && req.user.role === 'admin') return; // свои визиты не считаем
-      const d = today();
-      if (d !== day) { day = d; salt = crypto.randomBytes(16); seen = new Set(); }
-      const id = crypto.createHash('sha256').update(salt).update(req.ip || '').update(ua).digest('base64').slice(0, 16);
+      const id = visitorId(req, ua);
+      const d = day;
       const isNew = !seen.has(id);
       if (isNew) seen.add(id);
       upDay.run(d, isNew ? 1 : 0);
@@ -65,7 +90,12 @@ function report(days = 30) {
     series.push({ d, visitors: (byDay.get(d) || {}).visitors || 0, views: (byDay.get(d) || {}).views || 0 });
   }
   const orders = db.prepare("SELECT COUNT(*) c, COALESCE(SUM(total_cents),0) v FROM orders WHERE status NOT IN ('pending','cancelled') AND date(created_at) >= ?").get(from);
+  const since = db.prepare('SELECT MIN(day) d FROM stats_steps').get().d || null;
+  const people = Object.fromEntries(db.prepare('SELECT step, SUM(people) n FROM stats_steps WHERE day >= ? GROUP BY step').all(from).map((r) => [r.step, r.n]));
+  const start = since && since > from ? since : from;
+  const paid = db.prepare("SELECT COUNT(*) c FROM orders WHERE status NOT IN ('pending','cancelled') AND date(created_at) >= ?").get(start).c;
   return {
+    since, start, paid, steps: STEPS.map((k) => people[k] || 0),
     series,
     visitors: series.reduce((a, x) => a + x.visitors, 0),
     views: series.reduce((a, x) => a + x.views, 0),
@@ -76,4 +106,4 @@ function report(days = 30) {
   };
 }
 
-module.exports = { middleware, report };
+module.exports = { middleware, step, report };

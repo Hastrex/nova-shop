@@ -613,6 +613,8 @@ body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; b
 .nd-list li { display: grid; grid-template-columns: 130px 1fr auto; gap: 4px 20px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .nd-list em { font-style: normal; color: var(--muted); font-size: 14px; }
 @media (max-width: 640px) { .nd-list li { grid-template-columns: 112px 1fr; } .nd-list em { grid-column: 2; } }
+.ab-list li { grid-template-columns: 1fr auto 190px; }
+@media (max-width: 640px) { .ab-list li { grid-template-columns: 1fr auto; } .ab-list em { grid-column: 1 / -1; } .ab-list em:empty { display: none; } }
 .val-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 30px 34px; background: #f7e9e6; }
 .val-band h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3vw, 40px); }
 .val-band p { margin: 0; font-size: 15px; }

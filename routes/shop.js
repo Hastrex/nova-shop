@@ -15,6 +15,8 @@ const personal = require('../src/personal');
 const dates = require('../src/dates');
 const valentine = require('../src/valentine');
 const namedays = require('../src/namedays');
+const abroad = require('../src/abroad');
+const stats = require('../src/stats');
 const seo = require('../src/seo');
 const articles = require('../src/articles');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
@@ -175,6 +177,21 @@ router.get('/varda-diena', (req, res) => {
   const found = namedays.find(typeof req.query.vards === 'string' ? req.query.vards : '');
   res.render('nameday', { title: req.t('Dāvanas vārda dienā'), sets: giftSets().filter((g) => g.named), colorLabel, products, family, found, days: namedays.upcoming(), noindex: Boolean(found), own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-milu-tevi-4.jpg',
     metaDesc: req.t('Latviska dāvana vārda dienā: krūze ar vārdu un kartīte ar jūsu tekstu. Uzziniet, kad ir vārda diena un līdz kuram datumam pasūtīt.') });
+});
+
+router.get('/davanas-arzemes', (req, res) => {
+  const products = abroad.products();
+  if (!products.length) return res.redirect(302, '/catalog');
+  applyPriorPrice(products);
+  res.render('abroad', { title: req.t('Dāvanas latviešiem ārzemēs'), products, shipping: abroad.shipping(), own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-latvju-zimes-2.jpg',
+    metaDesc: req.t('Latviskas dāvanas tuviniekiem ārzemēs: krūze ar vārdu, cepures, plakāti un kartītes ar latvju zīmēm. Piegāde uz Īriju, Vāciju, Norvēģiju, ASV un citām valstīm.') });
+});
+
+// Шаги покупателя для статистики: без cookies, в базе только суммы за день
+router.post('/api/hit', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: false, legacyHeaders: false }), (req, res) => {
+  const s = Array.isArray(req.body.s) ? req.body.s.slice(0, 5).map(String) : [];
+  stats.step(req, s.filter((x) => x !== 'order')); // заказ считает только сервер
+  res.status(204).end();
 });
 
 router.get('/product/:slug', (req, res, next) => {
@@ -369,6 +386,7 @@ router.post('/checkout', async (req, res, next) => {
       for (const i of c.items) ins.run(id, i.id, i.supplier_id, i.supplier_sku, itemTitle(req, res, i), i.image, i.qty, i.price_cents, i.cost_cents, i.personal, i.personal ? i.personal_tpl : null);
       return id;
     })();
+    stats.step(req, ['order']);
 
     res.cookie('last_order', number, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
     if (method === 'gift_card') {
@@ -610,7 +628,7 @@ router.get('/robots.txt', (req, res) => res.type('text/plain')
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrlOf(req);
-  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...(namedays.available() ? ['/varda-diena'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`), ...articles.paths()];
+  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...(namedays.available() ? ['/varda-diena'] : []), ...(abroad.available() ? ['/davanas-arzemes'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`), ...articles.paths()];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
   if (aff.inMenu()) paths.push('/mode');

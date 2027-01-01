@@ -695,6 +695,13 @@ router.get('/report.xlsx', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Расходы вне заказов: список на странице отчёта
+const costs = require('../src/costs');
+const costsPage = (req) => `/admin/report?m=${accounting.isMonth(String(req.body.month || '')) ? req.body.month : accounting.months()[0]}`;
+router.post('/costs', (req, res) => back(res, costsPage(req), costs.add(req.body)));
+router.post('/costs/:id/stop', (req, res) => back(res, costsPage(req), costs.stop(Number(req.params.id), String(req.body.month || '')) ? null : 'Не получилось. Обновите страницу'));
+router.post('/costs/:id/delete', (req, res) => back(res, costsPage(req), costs.remove(Number(req.params.id)) ? null : 'Этого расхода уже нет'));
+
 /* ---------- Статистика ---------- */
 router.get('/stats', (req, res) => {
   const days = [7, 30, 90].includes(Number(req.query.d)) ? Number(req.query.d) : 30;

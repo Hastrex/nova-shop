@@ -12,14 +12,31 @@
     <tr><td><b>Всего получено</b></td><td><b><%= fmt(r.t.income) %></b></td></tr>
     <tr><td>Printful: печать и доставка, с НДС</td><td><%= r.t.printful === null ? 'нет данных' : fmt(-r.t.printful || 0) %></td></tr>
     <tr><td>Комиссия за карты<%= r.guessed ? ' (примерно)' : '' %></td><td><%= fmt(-r.t.fees || 0) %></td></tr>
+    <tr><td>Другие расходы (<%= r.costs.length %>)</td><td><%= fmt(-r.t.costs || 0) %></td></tr>
     <tr><td><b>Осталось</b></td><td><b><%= r.t.left === null ? 'нет данных' : fmt(r.t.left) %></b></td></tr>
   </tbody></table></div>
   <div class="inline" style="margin-top:16px"><a class="btn accent" href="/admin/report.xlsx?m=<%= r.month %>">Скачать для Excel</a><% if (r.unfinished) { %><span class="muted">Месяц ещё не закончился. Бухгалтеру лучше отправлять после 1-го числа.</span><% } %></div>
 </div>
+<div class="card" style="margin-bottom:16px" id="costs">
+  <h3>Другие расходы</h3>
+  <p class="muted" style="margin:0 0 12px">Render, Metricool, реклама, домен, бухгалтер. Сумму пишите в евро, сколько сняли с карты.</p>
+  <% if (r.costs.length) { %><div class="tw"><table><tbody>
+    <% r.costs.forEach(c => { %><tr><td><%= c.name %></td><td><%= fmt(c.cents) %></td><td class="muted"><%= c.kind === 'once' ? 'один раз' : c.to_month ? 'каждый месяц, последний: ' + monthName(c.to_month) : 'каждый месяц' %></td>
+      <td><div class="inline" style="justify-content:flex-end"><% if (c.kind === 'month' && !c.to_month) { %><form method="post" action="/admin/costs/<%= c.id %>/stop" data-confirm="Последний раз платили за <%= monthName(r.month) %>? В следующих месяцах этого расхода не будет."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="month" value="<%= r.month %>"><button class="btn ghost sm">Больше не плачу</button></form><% } %>
+      <form method="post" action="/admin/costs/<%= c.id %>/delete" data-confirm="Удалить из всех месяцев? Так исправляют ошибку."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="month" value="<%= r.month %>"><button class="btn danger sm">Удалить</button></form></div></td></tr><% }) %>
+  </tbody></table></div><% } %>
+  <% if (r.breakEven) { %><p style="margin:14px 0"><b>Каждый месяц: <%= fmt(r.breakEven.monthly) %>.</b> <% if (r.breakEven.mugs) { %>Одна кружка за <%= fmt(r.breakEven.price) %> приносит примерно <%= fmt(r.breakEven.profit) %>. Чтобы окупить эти расходы, нужно продать <%= r.breakEven.mugs %> шт. в месяц.<% } %></p><% } %>
+  <form method="post" action="/admin/costs" class="inline" style="align-items:flex-end;margin-top:14px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="month" value="<%= r.month %>">
+    <div class="field" style="margin:0;flex:1 1 200px"><label for="cName">За что</label><input id="cName" name="name" required maxlength="80" placeholder="Например, Metricool"></div>
+    <div class="field" style="margin:0;width:120px"><label for="cSum">Сумма, €</label><input id="cSum" name="sum" required inputmode="decimal" placeholder="7,50"></div>
+    <div class="field" style="margin:0;width:190px"><label for="cKind">Как часто</label><select id="cKind" name="kind"><option value="month">Каждый месяц</option><option value="once">Один раз</option></select></div>
+    <button class="btn">Добавить</button></form>
+  <p class="muted" style="margin:12px 0 0">Расход начнётся с месяца, который открыт сейчас: <%= monthName(r.month) %>. Если цена изменилась, откройте последний месяц со старой ценой и нажмите «Больше не плачу». Потом откройте следующий месяц и добавьте новую.</p>
+</div>
 <div class="card"><p style="margin:0 0 8px"><b>Что учесть</b></p>
   <ul class="muted" style="margin:0;padding-left:20px">
     <li>К отчёту приложите счета самого Printful: расход подтверждают они, а не эта таблица.</li>
-    <li>Реклама, Render, Metricool и другие траты сюда не входят.</li>
+    <li>Реклама, Render, Metricool и другие траты входят, только если вы вписали их выше. К ним тоже нужны счета.</li>
     <li>Счёт фирмы попадает в тот месяц, когда вы нажали «Оплачен». Отмечайте оплату в день, когда пришли деньги.</li>
     <li>Имён и адресов покупателей в файле нет. Названия и номера фирм есть.</li>
   </ul></div>

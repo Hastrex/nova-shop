@@ -1,14 +1,25 @@
 <%- include('_head') %>
-<div class="top"><div><h1>Статистика</h1><div class="sub">Без cookies и без персональных данных: в базе только суммы по дням. Ваши визиты в роли админа и роботы не считаются.</div></div>
+<div class="top"><div><h1>Статистика</h1><div class="sub">Без cookies и без персональных данных: в базе только суммы по дням. Ваши визиты в роли админа не считаются.</div></div>
   <div class="inline"><% [7, 30, 90].forEach(d => { %><a class="btn <%= d === days ? '' : 'ghost' %> sm" href="/admin/stats?d=<%= d %>"><%= d %> дней</a><% }) %></div></div>
 <div class="kpis">
-  <div class="kpi dark"><span>Посетители</span><b><%= r.visitors %></b></div>
+  <div class="kpi dark"><span>Посетители и роботы</span><b><%= r.visitors %></b></div>
   <div class="kpi"><span>Просмотры</span><b><%= r.views %></b></div>
   <div class="kpi"><span>Заказы</span><b><%= r.orders.c %></b></div>
-  <div class="kpi"><span>Конверсия</span><b><%= r.visitors ? (r.orders.c / r.visitors * 100).toFixed(1) + '%' : '—' %></b></div>
+  <div class="kpi"><span>Живые люди</span><b><%= r.since ? r.steps[0] : '—' %></b></div>
 </div>
 <div class="card" style="margin:16px 0">
-  <h3>Посетители по дням</h3>
+  <h3>Путь покупателя</h3>
+  <% if (!r.since) { %><p class="muted">Данных пока нет. Счёт начнётся с первого посетителя.</p><% } else { %>
+  <% const names = ['Зашли на сайт', 'Открыли товар', 'Положили в корзину', 'Начали оформление', 'Нажали «Заказать»']; const top = Math.max(r.steps[0], 1); %>
+  <div class="tw"><table><tbody>
+    <% names.forEach((n, i) => { %><tr><td><%= n %></td><td><b><%= r.steps[i] %></b></td><td class="muted"><%= i && r.steps[0] ? Math.round(r.steps[i] / top * 100) + '% от зашедших' : '' %></td></tr><% }) %>
+    <tr><td>Оплаченные заказы</td><td><b><%= r.paid %></b></td><td></td></tr>
+  </tbody></table></div>
+  <p class="muted" style="margin:12px 0 0">Считаем с <%= r.start.split('-').reverse().join('.') %> тех, кто листал страницу или нажимал. Роботов здесь почти нет. Человек, который пришёл в два разных дня, посчитан дважды.</p><% } %>
+</div>
+<div class="card" style="margin:16px 0">
+  <h3>Посетители и роботы по дням</h3>
+  <p class="muted" style="margin:0 0 12px">До начала января 2027 в просмотры попадала проверка сервера: около 20 000 в день.</p>
   <% const max = Math.max(...r.series.map(x => x.visitors), 1); %>
   <div class="chart">
     <% r.series.forEach(x => { %><div class="bar"><div style="height:<%= Math.max(2, x.visitors / max * 100) %>%" data-v="<%= x.visitors %> пос. · <%= x.views %> просм."></div><span><%= x.d.slice(8) %></span></div><% }) %>

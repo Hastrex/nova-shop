@@ -3,6 +3,22 @@
  * Если фразы здесь нет, показывается латышский текст.
  */
 module.exports = {
+  'Dāvanas latviešiem ārzemēs': 'Подарки латышам за границей',
+  'Krūzes, cepures un kartītes ar latvju zīmēm un vārdiem tiem, kas dzīvo tālu no Latvijas. Pasūtot ierakstiet saņēmēja adresi, un sūtījums aizceļos tieši pie viņa.': 'Кружки, шапки и открытки с латышскими знаками и словами для тех, кто живёт далеко от Латвии. При заказе укажите адрес получателя, и посылка поедет сразу к нему.',
+  'Cik maksā piegāde': 'Сколько стоит доставка',
+  'Izgatavojam {a} darba dienās. Piegāde ES parasti aizņem {b} darba dienas, ārpus ES ilgāk.': 'Изготовление {a} рабочих дней. Доставка по ЕС обычно занимает {b} рабочих дней, за пределы ЕС дольше.',
+  'bez maksas no {sum}': 'бесплатно от {sum}',
+  'Eiropas Savienība, arī Īrija un Vācija': 'Европейский союз, в том числе Ирландия и Германия',
+  'Norvēģija, Šveice, Islande': 'Норвегия, Швейцария, Исландия',
+  'ASV': 'США',
+  'Kanāda': 'Канада',
+  'Austrālija, Jaunzēlande, Japāna': 'Австралия, Новая Зеландия, Япония',
+  'Citas valstis no mūsu saraksta': 'Другие страны из нашего списка',
+  'Ārpus ES saņēmējam var prasīt ievedmuitu vai nodokli. Uz Lielbritāniju pagaidām nesūtām.': 'За пределами ЕС с получателя могут взять пошлину или налог. В Великобританию пока не отправляем.',
+  'Dzīvojat ārzemēs, bet dāvana jāsūta uz Latviju?': 'Живёте за границей, а подарок нужен в Латвии?',
+  'Pasūtiet no jebkuras valsts un norādiet saņēmēja adresi Latvijā. Piegāde Latvijā maksā {sum}. Apmaksāt var ar Visa vai Mastercard karti, Apple Pay vai Google Pay.': 'Закажите из любой страны и укажите адрес получателя в Латвии. Доставка по Латвии стоит {sum}. Оплатить можно картой Visa или Mastercard, Apple Pay или Google Pay.',
+  'Vairāk ideju: ko dāvināt latvietim ārzemēs': 'Больше идей: что подарить латышу за границей',
+  'Latviskas dāvanas tuviniekiem ārzemēs: krūze ar vārdu, cepures, plakāti un kartītes ar latvju zīmēm. Piegāde uz Īriju, Vāciju, Norvēģiju, ASV un citām valstīm.': 'Латышские подарки близким за границей: кружка с именем, шапки, плакаты и открытки с латышскими знаками. Доставка в Ирландию, Германию, Норвегию, США и другие страны.',
   'Saņemsiet aptuveni {d}': 'Получите примерно {d}',
   'Pasūtot šodien, Latvijā un ES. Izgatavosim {a} darba dienās, piegāde {b} darba dienās.': 'При заказе сегодня, в Латвии и ЕС. Изготовление {a} рабочих дней, доставка {b} рабочих дней.',
   'Dāvanas Valentīndienai': 'Подарки ко Дню святого Валентина',

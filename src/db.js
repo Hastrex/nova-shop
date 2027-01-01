@@ -332,6 +332,21 @@ CREATE TABLE IF NOT EXISTS name_orders (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
+// Путь покупателя: сколько людей за день дошли до шага (src/stats.js), и расходы вне заказов (src/costs.js)
+db.exec(`
+CREATE TABLE IF NOT EXISTS stats_steps (
+  day TEXT NOT NULL, step TEXT NOT NULL, people INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, step)
+);
+CREATE TABLE IF NOT EXISTS fixed_costs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  cents INTEGER NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'month',          -- month — каждый месяц, once — один раз
+  from_month TEXT NOT NULL,                    -- YYYY-MM
+  to_month TEXT                                -- последний месяц оплаты; NULL — платим до сих пор
+);
+`);
 addColumn('orders', 'gift_card_code', 'TEXT');
 addColumn('orders', 'gift_cents', 'INTEGER NOT NULL DEFAULT 0'); // оплачено сертификатом (входит в total_cents)
 addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');   // +1 = выход со всех устройств

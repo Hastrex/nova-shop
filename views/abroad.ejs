@@ -1,0 +1,21 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Dāvanas latviešiem ārzemēs') %></span></div>
+  <h1 class="page-title"><%= t('Dāvanas latviešiem ārzemēs') %></h1>
+  <p class="muted" style="margin:10px 0 0;max-width:640px"><%= t('Krūzes, cepures un kartītes ar latvju zīmēm un vārdiem tiem, kas dzīvo tālu no Latvijas. Pasūtot ierakstiet saņēmēja adresi, un sūtījums aizceļos tieši pie viņa.') %></p>
+  <div class="grid val-grid nd-grid"><% products.forEach(p => { %><div class="val-item"><%- include('partials/card', { p }) %><% const o = own(p); if (o) { %><a class="val-own" href="/product/<%= p.slug %>#ownText"><%= o.kind === 'card' ? t('Pievienot savu tekstu') : t('Pievienot vārdu') %> →</a><% } %></div><% }) %></div>
+  <section class="section" style="padding-top:20px">
+    <h2 class="nd-h2"><%= t('Cik maksā piegāde') %></h2>
+    <p class="muted" style="margin:0 0 18px;max-width:640px"><%= t('Izgatavojam {a} darba dienās. Piegāde ES parasti aizņem {b} darba dienas, ārpus ES ilgāk.', { a: s.processing_days, b: s.delivery_days }) %></p>
+    <ul class="nd-list ab-list"><% shipping.forEach(z => { %>
+      <li><span><%= t(z.label) %></span><b><%= fmt(z.cents) %></b><em><%= z.freeFrom ? t('bez maksas no {sum}', { sum: fmt(z.freeFrom) }) : '' %></em></li><% }) %>
+    </ul>
+    <p class="muted" style="margin:18px 0 0;max-width:640px"><%= t('Ārpus ES saņēmējam var prasīt ievedmuitu vai nodokli. Uz Lielbritāniju pagaidām nesūtām.') %></p>
+  </section>
+  <section class="section" style="padding-top:20px">
+    <h2 class="nd-h2"><%= t('Dzīvojat ārzemēs, bet dāvana jāsūta uz Latviju?') %></h2>
+    <p style="margin:0;max-width:640px"><%= t('Pasūtiet no jebkuras valsts un norādiet saņēmēja adresi Latvijā. Piegāde Latvijā maksā {sum}. Apmaksāt var ar Visa vai Mastercard karti, Apple Pay vai Google Pay.', { sum: fmt(shipping[0].cents) }) %></p>
+  </section>
+  <p class="muted val-gift"><a href="/raksti/ko-davinat-latvietim-arzemes"><%= t('Vairāk ideju: ko dāvināt latvietim ārzemēs') %></a></p>
+</div>
+<%- include('partials/foot') %>

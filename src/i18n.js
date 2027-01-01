@@ -11,6 +11,22 @@ const RU_FEW = { preces: 'товара', varianti: 'варианта' };
 const DEFAULT_LANG = 'lv';
 
 const EN = {
+  'Dāvanas latviešiem ārzemēs': 'Gifts for Latvians abroad',
+  'Krūzes, cepures un kartītes ar latvju zīmēm un vārdiem tiem, kas dzīvo tālu no Latvijas. Pasūtot ierakstiet saņēmēja adresi, un sūtījums aizceļos tieši pie viņa.': 'Mugs, hats and cards with Latvian folk signs and words for those who live far from Latvia. Enter the recipient’s address at checkout and the parcel goes straight to them.',
+  'Cik maksā piegāde': 'Shipping prices',
+  'Izgatavojam {a} darba dienās. Piegāde ES parasti aizņem {b} darba dienas, ārpus ES ilgāk.': 'Made in {a} business days. Delivery within the EU usually takes {b} business days, outside the EU longer.',
+  'bez maksas no {sum}': 'free from {sum}',
+  'Eiropas Savienība, arī Īrija un Vācija': 'European Union, including Ireland and Germany',
+  'Norvēģija, Šveice, Islande': 'Norway, Switzerland, Iceland',
+  'ASV': 'USA',
+  'Kanāda': 'Canada',
+  'Austrālija, Jaunzēlande, Japāna': 'Australia, New Zealand, Japan',
+  'Citas valstis no mūsu saraksta': 'Other countries on our list',
+  'Ārpus ES saņēmējam var prasīt ievedmuitu vai nodokli. Uz Lielbritāniju pagaidām nesūtām.': 'Outside the EU, the recipient may be asked to pay import tax or duty. We do not ship to the United Kingdom yet.',
+  'Dzīvojat ārzemēs, bet dāvana jāsūta uz Latviju?': 'Living abroad and sending a gift to Latvia?',
+  'Pasūtiet no jebkuras valsts un norādiet saņēmēja adresi Latvijā. Piegāde Latvijā maksā {sum}. Apmaksāt var ar Visa vai Mastercard karti, Apple Pay vai Google Pay.': 'Order from any country and enter the recipient’s address in Latvia. Delivery in Latvia costs {sum}. You can pay with Visa, Mastercard, Apple Pay or Google Pay.',
+  'Vairāk ideju: ko dāvināt latvietim ārzemēs': 'More ideas: what to give a Latvian living abroad',
+  'Latviskas dāvanas tuviniekiem ārzemēs: krūze ar vārdu, cepures, plakāti un kartītes ar latvju zīmēm. Piegāde uz Īriju, Vāciju, Norvēģiju, ASV un citām valstīm.': 'Latvian gifts for family abroad: a mug with a name, hats, posters and cards with Latvian folk signs. Shipping to Ireland, Germany, Norway, the US and more.',
   'Saņemsiet aptuveni {d}': 'Arrives around {d}',
   'Pasūtot šodien, Latvijā un ES. Izgatavosim {a} darba dienās, piegāde {b} darba dienās.': 'If you order today, in Latvia and the EU. Made in {a} business days, delivered in {b} business days.',
   'Dāvanas Valentīndienai': 'Valentine’s Day gifts',
