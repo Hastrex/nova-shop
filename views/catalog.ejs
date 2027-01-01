@@ -3,6 +3,7 @@
 <div class="container">
   <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/catalog"><%= t('Katalogs') %></a><% if (category) { %>/<span><%= tf(category, 'name') %></span><% } %></div>
   <h1 class="page-title"><%= title %> <sup style="font-size:16px;color:var(--muted);font-family:var(--body)"><%= total %></sup></h1>
+  <% if (intro) { %><p class="cat-intro"><%= intro %> <a href="/page/zimes"><%= t('Latvju zīmju nozīme') %></a></p><% } %>
   <div class="toolbar">
     <div class="chips">
       <a class="chip <%= !cat ? 'on' : '' %>" href="<%= qs({ cat: '', page: '' }) %>"><%= t('Visas') %></a>

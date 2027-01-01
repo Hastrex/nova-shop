@@ -490,7 +490,8 @@ const EN = {
   'Pasūtīt un apmaksāt': 'Order and pay',
   'Dāvanas uzņēmumiem': 'Corporate gifts',
   'Latvju zīmju nozīme': 'Meaning of Latvian symbols',
-  'Auseklis, Jumis, Māra, Saule un citas latvju zīmes: ko tās nozīmē un kur tās atrast.': 'Auseklis, Jumis, Māra, Saule and other Latvian folk signs: what they mean and where to find them.',
+  'Ko nozīmē latvju zīmes: Auseklis, Jumis, Māras zīme, Saule, Ūsiņš un citas. Kuras ir aizsardzības zīmes, kuras nes laimi un veiksmi, ar attēliem.': 'What Latvian signs mean: Auseklis, Jumis, Māra, Saule, Ūsiņš and others. Which ones protect, which bring luck and plenty, with pictures.',
+  'Latvju zīmes un to nozīme: aizsardzības zīmes, Auseklis, Jumis, Māra': 'Latvian symbols and their meanings: Auseklis, Jumis, Māra',
   'Piegādei ārpus ES cena ir bez Latvijas PVN. Saņēmēja valstī var būt jāmaksā importa nodokļi un muitas maksas.': 'For delivery outside the EU the price excludes Latvian VAT. Import taxes and customs fees may be due in the destination country.',
   'Pasūtīt ar pienākumu maksāt': 'Order with obligation to pay',
   // Безопасность и данные (GDPR)
