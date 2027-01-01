@@ -11,6 +11,8 @@ const RU_FEW = { preces: 'товара', varianti: 'варианта' };
 const DEFAULT_LANG = 'lv';
 
 const EN = {
+  'Izmantojam tikai nepieciešamās sīkdatnes.': 'We only use necessary cookies.',
+  'Labi': 'OK',
   'Dāvanas latviešiem ārzemēs': 'Gifts for Latvians abroad',
   'Krūzes, cepures un kartītes ar latvju zīmēm un vārdiem tiem, kas dzīvo tālu no Latvijas. Pasūtot ierakstiet saņēmēja adresi, un sūtījums aizceļos tieši pie viņa.': 'Mugs, hats and cards with Latvian folk signs and words for those who live far from Latvia. Enter the recipient’s address at checkout and the parcel goes straight to them.',
   'Cik maksā piegāde': 'Shipping prices',

@@ -1,7 +1,7 @@
 <%- include('partials/head', { metaDesc: (tf(p, 'description') || '').slice(0, 160) }) %>
 <div class="container">
   <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/catalog"><%= t('Katalogs') %></a><% if (p.cat_name) { %>/<a href="/catalog?cat=<%= p.cat_slug %>"><%= tf(p, 'cat_name') %></a><% } %></div>
-  <div class="pdp">
+  <div class="pdp pdp-first">
     <div class="gallery">
       <div class="gallery-main"><img id="mainImg" src="<%= (selected && selected.image) || gallery[0] || '/img/placeholder.svg' %>" alt="<%= tf(p, 'title') %>"></div>
       <% if (gallery.length > 1) { %>
@@ -43,6 +43,7 @@
         <p class="muted"><%= t('Mērīts pašam apģērbam, noliktam uz līdzenas virsmas. Salīdziniet ar līdzīgu apģērbu no sava skapja. Iespējama līdz 5 cm atšķirība.') %></p>
       </details>
       <% } %>
+      <% if (own) { %><a class="own-jump" href="#ownText"><%= own.kind === 'card' ? t('Pievienot savu tekstu') : t('Pievienot vārdu') %> ↓</a><% } %>
       <div class="desc"><%= tf(p, 'description') %></div>
       <% if (own) { const isCard = own.kind === 'card'; %>
       <div class="own panel">
@@ -90,6 +91,8 @@
       <% } %>
     </div>
   </div>
+
+  <div class="buy-bar" id="buyBar" hidden><b id="buyBarPrice"></b><button type="button" class="btn accent" id="buyBarBtn" data-add2="<%= t('Pievienot grozam') %>" data-pick="<%= t('Izvēlēties') %>"></button></div>
 
   <% if (sets.length) { %>
   <section class="section" style="padding-top:20px">

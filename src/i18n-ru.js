@@ -3,6 +3,8 @@
  * Если фразы здесь нет, показывается латышский текст.
  */
 module.exports = {
+  'Izmantojam tikai nepieciešamās sīkdatnes.': 'Используем только необходимые cookie.',
+  'Labi': 'Хорошо',
   'Dāvanas latviešiem ārzemēs': 'Подарки латышам за границей',
   'Krūzes, cepures un kartītes ar latvju zīmēm un vārdiem tiem, kas dzīvo tālu no Latvijas. Pasūtot ierakstiet saņēmēja adresi, un sūtījums aizceļos tieši pie viņa.': 'Кружки, шапки и открытки с латышскими знаками и словами для тех, кто живёт далеко от Латвии. При заказе укажите адрес получателя, и посылка поедет сразу к нему.',
   'Cik maksā piegāde': 'Сколько стоит доставка',

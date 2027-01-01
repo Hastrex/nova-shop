@@ -311,46 +311,49 @@
     $$('.reveal').forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; io.observe(el); });
   } else $$('.reveal').forEach((el) => el.classList.add('in'));
 
-  /* ---------- Окно согласия с политикой ---------- */
-  const policy = $('#policy');
+  /* ---------- Полоски внизу экрана: сообщение о cookies и кнопка покупки на телефоне ---------- */
+  const policy = $('#policy'); const bar = $('#buyBar');
+  const dock = () => {
+    const h = (el) => (el && !el.hidden ? el.offsetHeight : 0);
+    document.documentElement.style.setProperty('--bar', `${h(bar)}px`);
+    document.documentElement.style.setProperty('--dock', `${h(bar) + h(policy)}px`);
+  };
+  addEventListener('resize', dock);
   if (policy) {
     const ver = policy.dataset.version || '1';
     const cookieVer = (document.cookie.match(/(?:^|; )policy_ok=([^;]*)/) || [])[1];
     let stored = null;
     try { stored = localStorage.getItem('policy_ok'); } catch { /* приватный режим */ }
     if (stored !== ver && decodeURIComponent(cookieVer || '') !== ver) {
-      const box = policy.querySelector('.policy-box');
-      const focusables = () => [...box.querySelectorAll('a[href], button')];
-      const prevFocus = document.activeElement;
-      const close = (accepted) => {
-        if (accepted) {
-          try { localStorage.setItem('policy_ok', ver); } catch { /* noop */ }
-          document.cookie = `policy_ok=${encodeURIComponent(ver)}; max-age=${365 * 24 * 3600}; path=/; samesite=lax`;
-        }
-        policy.classList.remove('show');
-        document.documentElement.classList.remove('policy-open');
-        setTimeout(() => { policy.hidden = true; }, 400);
-        document.removeEventListener('keydown', onKey);
-        if (prevFocus && prevFocus.focus) prevFocus.focus();
-      };
-      const onKey = (e) => {
-        if (e.key === 'Escape') close(false); // закрыть до следующей страницы
-        if (e.key === 'Tab') {
-          const f = focusables(); const first = f[0]; const last = f[f.length - 1];
-          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-        }
-      };
-      setTimeout(() => {
-        policy.hidden = false;
-        requestAnimationFrame(() => policy.classList.add('show'));
-        document.documentElement.classList.add('policy-open');
-        $('#policyAccept').focus({ preventScroll: true });
-        document.addEventListener('keydown', onKey);
-      }, 600);
-      $('#policyAccept').addEventListener('click', () => close(true));
+      policy.hidden = false;
+      $('#policyAccept').addEventListener('click', () => {
+        try { localStorage.setItem('policy_ok', ver); } catch { /* noop */ }
+        document.cookie = `policy_ok=${encodeURIComponent(ver)}; max-age=${365 * 24 * 3600}; path=/; samesite=lax`;
+        policy.hidden = true;
+        dock();
+      });
     }
   }
+  const addBtn = $('#addBtn');
+  if (bar && addBtn && 'IntersectionObserver' in window) {
+    const go = $('#buyBarBtn'); const variants = $('.variant-box');
+    let chosen = !variants; // размер или цвет человек должен выбрать сам
+    let away = false;
+    const sync = () => {
+      $('#buyBarPrice').textContent = $('#pdpPrice b')?.textContent || '';
+      go.textContent = chosen ? go.dataset.add2 : go.dataset.pick;
+      bar.hidden = !away || (addBtn.disabled && chosen);
+      dock();
+    };
+    $$('.vbtn').forEach((b) => b.addEventListener('click', () => { chosen = true; setTimeout(sync); }));
+    go.addEventListener('click', () => {
+      if (!chosen) return variants.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (own?.required && !own.value.trim()) own.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      addBtn.click();
+    });
+    new IntersectionObserver(([en]) => { away = !en.isIntersecting; sync(); }).observe(addBtn);
+  }
+  dock();
 
   $('#remindForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
