@@ -1,0 +1,18 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<a href="/raksti"><%= t('Raksti') %></a>/<span><%= a.title %></span></div>
+  <article class="prose art">
+    <h1 class="page-title"><%= a.title %></h1>
+    <p class="art-lead"><%= a.lead %></p>
+    <% a.sections.forEach(([h, text, img]) => { %>
+    <section class="art-sec<%= img ? ' has-img' : '' %>">
+      <% if (img) { %><img src="<%= img %>" alt="<%= h %>" width="600" height="600" loading="lazy"><% } %>
+      <div><h2><%= h %></h2><p><%- html(text) %></p></div>
+    </section>
+    <% }) %>
+    <h2><%= a.shipTitle %></h2>
+    <ul><% a.ship(s).forEach((x) => { %><li><%- html(x) %></li><% }) %></ul>
+    <p><a class="btn" href="/catalog"><%= t('Visas preces') %></a></p>
+  </article>
+</div>
+<%- include('partials/foot') %>
