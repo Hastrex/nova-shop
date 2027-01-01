@@ -598,3 +598,18 @@ body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; b
 
 .cat-intro { max-width: 760px; margin: 14px 0 0; color: var(--ink-2); line-height: 1.7; }
 .cat-intro a { border-bottom: 1px solid var(--gold); white-space: nowrap; }
+
+/* Статьи */
+.art-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin: 28px 0 90px; }
+.art-card { display: block; max-width: 420px; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink-2); }
+.art-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.art-card-t { display: grid; gap: 8px; padding: 18px 20px 22px; line-height: 1.6; }
+.art-card b { font-family: var(--display); font-size: 24px; font-weight: 400; line-height: 1.25; color: var(--ink); }
+.art-lead { font-size: 18px; margin: 16px 0 10px; }
+.art-sec { margin: 34px 0; }
+.art-sec h2 { margin-top: 0; }
+.art-sec p { margin: 0; }
+.art-sec img { width: 100%; height: auto; border-radius: 14px; }
+.art-sec.has-img { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: center; }
+.prose a.btn { border-bottom: 0; }
+@media (max-width: 620px) { .art-sec.has-img { grid-template-columns: 1fr; gap: 16px; } .art-sec img { aspect-ratio: 4 / 3; object-fit: cover; } }

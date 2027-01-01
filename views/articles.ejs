@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= title %></span></div>
+  <h1 class="page-title"><%= title %></h1>
+  <p class="cat-intro"><%= metaDesc %></p>
+  <div class="art-list">
+    <% articles.forEach((a) => { %>
+    <a class="art-card" href="<%= a.path %>">
+      <img src="<%= a.image %>" alt="" width="600" height="600" loading="lazy">
+      <span class="art-card-t"><b><%= a.title %></b><span><%= a.lead %></span></span>
+    </a>
+    <% }) %>
+  </div>
+</div>
+<%- include('partials/foot') %>

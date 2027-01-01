@@ -15,6 +15,7 @@ const personal = require('../src/personal');
 const dates = require('../src/dates');
 const valentine = require('../src/valentine');
 const seo = require('../src/seo');
+const articles = require('../src/articles');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
@@ -509,6 +510,18 @@ router.get('/page/:slug', (req, res, next) => {
     fullTitle: req.params.slug === 'zimes' ? req.t('Latvju zīmes un to nozīme: aizsardzības zīmes, Auseklis, Jumis, Māra') : '' });
 });
 
+/* ---------- Статьи ---------- */
+router.get('/raksti', (req, res) => {
+  const list = articles.list(req.lang);
+  res.render('articles', { title: req.t('Raksti'), articles: list, ogImage: list[0].image, fullTitle: req.t('Raksti par latviskām dāvanām un tradīcijām'),
+    metaDesc: req.t('Padomi, ko dāvināt, un stāsti par latvju zīmēm un tradīcijām.') });
+});
+router.get('/raksti/:slug', (req, res, next) => {
+  const a = articles.get(req.params.slug, req.lang);
+  if (!a) return next();
+  res.render('article', { title: a.title, a, html: articles.html, fullTitle: a.seo, metaDesc: a.desc, ogImage: a.image, ogType: 'article', jsonLd: articles.jsonLd(res.locals, req.lang, a) });
+});
+
 /* ---------- Форма «Связаться с нами» ---------- */
 const contactLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
@@ -552,7 +565,7 @@ router.get('/robots.txt', (req, res) => res.type('text/plain')
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrlOf(req);
-  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`)];
+  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`), ...articles.paths()];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
   if (aff.inMenu()) paths.push('/mode');
