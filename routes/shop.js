@@ -14,6 +14,7 @@ const { giftSets } = require('../src/sets');
 const personal = require('../src/personal');
 const dates = require('../src/dates');
 const valentine = require('../src/valentine');
+const seo = require('../src/seo');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
 
 const router = express.Router();
@@ -36,7 +37,7 @@ router.get('/', (req, res) => {
   // Если хитов ещё нет — показываем новинки, чтобы главная не была пустой
   applyPriorPrice(featured); applyPriorPrice(fresh);
   const highlight = featured.length ? featured : fresh;
-  res.render('index', { title: '', sets: giftSets(), colorLabel, hero: heroProducts(highlight), featured: highlight, fresh, hasFeatured: featured.length > 0,
+  res.render('index', { title: '', sets: giftSets(), colorLabel, hero: heroProducts(highlight), featured: highlight, fresh, hasFeatured: featured.length > 0, jsonLd: seo.siteJsonLd(res.locals),
     fullTitle: res.locals.ts('seo_title') || '', metaDesc: res.locals.ts('seo_description') || '' });
 });
 
@@ -58,8 +59,12 @@ router.get('/catalog', (req, res) => {
   const products = db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM products v WHERE v.parent_id = p.id AND v.active = 1) AS variant_count, (SELECT v.id FROM products v WHERE v.parent_id = p.id AND v.active = 1 ORDER BY v.id LIMIT 1) AS first_variant_id FROM products p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .all(...params, PER_PAGE, (page - 1) * PER_PAGE);
   applyPriorPrice(products);
+  // Заголовок и вступление под запросы покупателей: «Krūzes ar latvju zīmēm» вместо «Krūzes»
+  const txt = q || (cat && !category) ? null : seo.catalog(category ? category.slug : '', req.lang);
+  const name = category ? res.locals.tf(category, 'name') : (q ? `${req.t('Meklēšana')}: ${q}` : req.t('Katalogs'));
   res.render('catalog', {
-    title: category ? res.locals.tf(category, 'name') : (q ? `${req.t('Meklēšana')}: ${q}` : req.t('Katalogs')),
+    title: txt ? txt.title : name, intro: txt && page === 1 ? txt.intro : '', metaDesc: txt ? txt.desc : '',
+    jsonLd: category ? seo.crumbsJsonLd(res.locals, req.lang, [[req.t('Sākums'), '/'], [req.t('Katalogs'), '/catalog'], [name, `/catalog?cat=${category.slug}`]]) : null,
     products, q, cat, sort, page, pages: Math.max(1, Math.ceil(total / PER_PAGE)), total, category,
   });
 });
@@ -498,9 +503,10 @@ router.get('/page/:slug', (req, res, next) => {
   if (!PAGES[req.params.slug]) return next();
   const form = ['contacts', 'business'].includes(req.params.slug) && req.user ? { name: req.user.name, email: req.user.email } : {};
   if (req.params.slug === 'business') form.subject = req.t('Sadarbība');
-  const metaDesc = req.params.slug === 'zimes' ? req.t('Auseklis, Jumis, Māra, Saule un citas latvju zīmes: ko tās nozīmē un kur tās atrast.')
+  const metaDesc = req.params.slug === 'zimes' ? req.t('Ko nozīmē latvju zīmes: Auseklis, Jumis, Māras zīme, Saule, Ūsiņš un citas. Kuras ir aizsardzības zīmes, kuras nes laimi un veiksmi, ar attēliem.')
     : req.params.slug === 'about' ? req.t('Kas ir Topbaltic: neliels Latvijas interneta veikals ar pašu zīmētiem dizainiem, kurus izgatavojam pēc pasūtījuma.') : '';
-  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, form, error: null, sent: !!req.query.sent, metaDesc });
+  res.render('page', { title: req.t(PAGES[req.params.slug]), slug: req.params.slug, form, error: null, sent: !!req.query.sent, metaDesc,
+    fullTitle: req.params.slug === 'zimes' ? req.t('Latvju zīmes un to nozīme: aizsardzības zīmes, Auseklis, Jumis, Māra') : '' });
 });
 
 /* ---------- Форма «Связаться с нами» ---------- */
