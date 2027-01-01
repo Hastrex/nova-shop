@@ -34,7 +34,7 @@
       <p>По GDPR вы можете запросить доступ к своим данным, их исправление или удаление, написав на <%= s.support_email %>. Если у вас есть аккаунт, скачать данные или удалить аккаунт можно самостоятельно на странице <a href="/account">Мой аккаунт</a>. В рассылку мы добавляем только после подтверждения e-mail. Данные заказов храним столько, сколько требует закон о бухгалтерии. Вы вправе подать жалобу в Государственную инспекцию данных Латвии (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
       <h2>Поддержка покупателей</h2>
-      <p>E-mail: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Телефон: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Отвечаем в течение рабочего дня, можно писать по-русски.</p>
+      <p>E-mail: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Телефон: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Часы работы: пн–пт 10:00–19:00.<br>Отвечаем в течение рабочего дня, можно писать по-русски.</p>
       <h2>Реквизиты</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
@@ -90,7 +90,7 @@
       <p>Under the GDPR you may request access to, correction or deletion of your data by emailing <%= s.support_email %>. If you have an account, you can download your data or delete your account yourself on the <a href="/account">My account</a> page. We add you to our newsletter only after you confirm your email address. We keep order data for as long as accounting laws require. You have the right to lodge a complaint with the Data State Inspectorate of Latvia (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
       <h2>Customer support</h2>
-      <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Phone: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>We reply within one business day.</p>
+      <p>Email: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Phone: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Hours: Mon–Fri 10:00–19:00.<br>We reply within one business day.</p>
       <h2>Company details</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
@@ -146,7 +146,7 @@
       <p>Saskaņā ar VDAR jūs varat pieprasīt piekļuvi saviem datiem, to labošanu vai dzēšanu, rakstot uz <%= s.support_email %>. Ja jums ir konts, savus datus varat lejupielādēt vai kontu dzēst paši lapā <a href="/account">«Mans konts»</a>. Jaunumu sarakstā jūs iekļaujam tikai pēc tam, kad esat apstiprinājis savu e-pastu. Pasūtījumu datus glabājam tik ilgi, cik to prasa grāmatvedības normatīvie akti. Jums ir tiesības iesniegt sūdzību Datu valsts inspekcijā (www.dvi.gov.lv).</p>
     <% } else if (slug === 'contacts') { %>
       <h2>Klientu atbalsts</h2>
-      <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Tālrunis: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Atbildam vienas darba dienas laikā.</p>
+      <p>E-pasts: <a href="mailto:<%= s.support_email %>"><%= s.support_email %></a><br><% if (s.company_phone) { %>Tālrunis: <a href="tel:<%= s.company_phone.replace(/[^+\d]/g, '') %>"><%= s.company_phone %></a><br><% } %>Darba laiks: P.–Pk. 10:00–19:00.<br>Atbildam vienas darba dienas laikā.</p>
       <h2>Rekvizīti</h2>
       <p><%= s.company_info %></p>
       <%- include('partials/contact-form') %>
