@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<div class="container">
+  <div class="crumbs"><a href="/"><%= t('Sākums') %></a>/<span><%= t('Dāvanas vārda dienā') %></span></div>
+  <h1 class="page-title"><%= t('Dāvanas vārda dienā') %></h1>
+  <p class="muted" style="margin:10px 0 0;max-width:640px"><%= t('Uz krūzes «Mīlu tevi» bez piemaksas uzdrukāsim vārdu. Draugam vai kolēģim der kartīte «Labdien» ar jūsu tekstu iekšpusē.') %></p>
+  <form class="nd-find" id="kad" action="/varda-diena#kad" method="get">
+    <div class="field"><label for="ndName"><%= t('Kam ir vārda diena?') %></label>
+      <input id="ndName" name="vards" maxlength="40" autocomplete="off" required value="<%= found ? found.name : '' %>" placeholder="<%= t('Piemēram, Zane') %>"></div>
+    <button class="btn accent"><%= t('Uzzināt datumu') %></button>
+  </form>
+  <% if (found) { %><p class="val-last nd-answer" role="status"><% if (found.day) { %><b><%= found.name %>: <%= fmtDay(found.day) %>.</b> <% if (found.open) { %><%= t('Pasūtiet līdz {d},', { d: fmtDay(found.last, true) }) %> <%= t('un dāvanai Latvijā vai ES vajadzētu atnākt laikus.') %><% } else { %><%= t('Pa pastu dāvana var nepaspēt.') %> <%= t('Dāvanu karte pienāk e-pastā uzreiz pēc apmaksas.') %> <a href="/gift-card"><%= t('Izvēlēties dāvanu karti') %></a><% } %><% } else { %><%= t('Šo vārdu kalendārā neatradām. Vārdus, kuru kalendārā nav, svin 22. maijā.') %><% } %></p><% } %>
+  <div class="grid val-grid nd-grid"><% products.forEach(p => { %><div class="val-item"><%- include('partials/card', { p }) %><% const o = own(p); if (o) { %><a class="val-own" href="/product/<%= p.slug %>#ownText"><%= o.kind === 'card' ? t('Pievienot savu tekstu') : t('Pievienot vārdu') %> →</a><% } %></div><% }) %></div>
+  <section class="section" style="padding-top:20px">
+    <h2 class="nd-h2"><%= t('Tuvākās vārda dienas') %></h2>
+    <p class="muted" style="margin:0 0 18px;max-width:640px"><%= t('Uz šīm dienām dāvana vēl var paspēt, ja sūtāt uz adresi Latvijā vai ES.') %></p>
+    <ul class="nd-list"><% days.forEach(d => { %>
+      <li><b><%= fmtDay(d.day) %></b><span><%= d.names.join(', ') %></span><em><%= t('pasūtiet līdz {d}', { d: fmtDay(d.last, true) }) %></em></li><% }) %>
+    </ul>
+  </section>
+  <% if (family.length) { %>
+  <section class="section" style="padding-top:20px">
+    <h2 class="nd-h2"><%= t('Mammai, tētim un omītei') %></h2>
+    <div class="grid val-grid"><% family.forEach(p => { %><div class="val-item"><%- include('partials/card', { p }) %></div><% }) %></div>
+  </section>
+  <% } %>
+  <p class="muted val-gift"><%= t('Nevarat izvēlēties?') %> <a href="/gift-card"><%= t('Dāvanu karte') %></a> <%= t('pienāk e-pastā uzreiz pēc apmaksas.') %></p>
+</div>
+<%- include('partials/foot') %>

@@ -14,6 +14,7 @@ const { giftSets } = require('../src/sets');
 const personal = require('../src/personal');
 const dates = require('../src/dates');
 const valentine = require('../src/valentine');
+const namedays = require('../src/namedays');
 const seo = require('../src/seo');
 const articles = require('../src/articles');
 const { COUNTRIES, NAME: COUNTRY_NAME, NEED_STATE, shippingRule } = require('../src/countries');
@@ -163,6 +164,16 @@ router.get('/valentindiena', (req, res) => {
   applyPriorPrice(products);
   res.render('valentine', { title: req.t('Dāvanas Valentīndienai'), products, sets: valentine.sets(), colorLabel, own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-milu-tevi-4.jpg',
     metaDesc: req.t('Latviskas dāvanas Valentīndienai: krūzes ar vārdu, krekli, somas un kartītes «Mīlu tevi». Izgatavojam pēc pasūtījuma.') });
+});
+
+router.get('/varda-diena', (req, res) => {
+  const products = namedays.products();
+  if (!products.length) return res.redirect(302, '/catalog');
+  const family = namedays.family();
+  applyPriorPrice(products); applyPriorPrice(family);
+  const found = namedays.find(typeof req.query.vards === 'string' ? req.query.vards : '');
+  res.render('nameday', { title: req.t('Dāvanas vārda dienā'), products, family, found, days: namedays.upcoming(), noindex: Boolean(found), own: (p) => personal.template(p.personal), ogImage: '/img/products/kruze-milu-tevi-4.jpg',
+    metaDesc: req.t('Latviska dāvana vārda dienā: krūze ar vārdu un kartīte ar jūsu tekstu. Uzziniet, kad ir vārda diena un līdz kuram datumam pasūtīt.') });
 });
 
 router.get('/product/:slug', (req, res, next) => {
@@ -582,7 +593,7 @@ router.get('/robots.txt', (req, res) => res.type('text/plain')
 // Карта сайта для поисковиков: страницы на латышском и английском
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrlOf(req);
-  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`), ...articles.paths()];
+  const paths = ['/', '/catalog', '/gift-card', ...(giftSets().length ? ['/sets'] : []), ...(valentine.season() ? ['/valentindiena'] : []), ...(namedays.available() ? ['/varda-diena'] : []), ...Object.keys(PAGES).map((p) => `/page/${p}`), ...articles.paths()];
   db.prepare('SELECT slug FROM categories').all().forEach((c) => paths.push(`/catalog?cat=${c.slug}`));
   db.prepare('SELECT slug FROM products WHERE active = 1 AND parent_id IS NULL').all().forEach((p) => paths.push(`/product/${p.slug}`));
   if (aff.inMenu()) paths.push('/mode');

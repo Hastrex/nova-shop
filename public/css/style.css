@@ -590,6 +590,16 @@ body.xmas .header::after { content: ''; position: absolute; left: 0; right: 0; b
 .val-item { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .val-own { font-size: 14px; color: #9e3039; text-decoration: underline; padding: 6px 0; text-align: center; }
 .val-gift { margin: 0 0 40px; }
+.nd-find { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; margin: 28px 0 0; max-width: 700px; }
+.nd-find .field { flex: 1 1 260px; margin: 0; }
+.nd-find .field input { font-size: 16px; }
+.nd-answer { margin-bottom: 0; }
+.nd-grid { margin-top: 34px; }
+.nd-h2 { margin: 0 0 10px; font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3vw, 40px); }
+.nd-list { list-style: none; margin: 0; padding: 0; max-width: 820px; }
+.nd-list li { display: grid; grid-template-columns: 130px 1fr auto; gap: 4px 20px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.nd-list em { font-style: normal; color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) { .nd-list li { grid-template-columns: 112px 1fr; } .nd-list em { grid-column: 2; } }
 .val-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 30px 34px; background: #f7e9e6; }
 .val-band h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3vw, 40px); }
 .val-band p { margin: 0; font-size: 15px; }
