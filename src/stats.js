@@ -115,6 +115,18 @@ function login(req) {
   try { upStep.run(day, 'login'); } catch { /* статистика не должна ломать сайт */ }
 }
 
+/** Сайт klikweb.lv статический, его посещения и заявки считает этот сервер: kw-visit, kw-view, kw-form */
+function klikweb(req, form = false) {
+  const ua = req.get('user-agent') || '';
+  if (!ua || BOT.test(ua)) return;
+  const id = visitorId(req, ua);
+  try {
+    if (form) { upStep.run(day, 'kw-form'); return; }
+    upStep.run(day, 'kw-view');
+    if (!seen.has(`kw:${id}`)) { seen.add(`kw:${id}`); upStep.run(day, 'kw-visit'); }
+  } catch { /* статистика не должна ломать сайт */ }
+}
+
 /**
  * Сводка для личного дашборда владельца: одна строка «[site-stats] {...}» в журнале сервера.
  * Только суммы по дням, без имён и адресов. Дашборд читает последнюю строку через Render.
@@ -132,6 +144,11 @@ function summary(days = 31) {
   byTime("SELECT created_at at FROM users WHERE role != 'admin'", 3);
   byTime('SELECT COALESCE(confirmed_at, created_at) at FROM subscribers WHERE confirmed = 1', 5);
   byTime("SELECT created_at at FROM orders WHERE status NOT IN ('pending','cancelled')", 6);
+  // klikweb.lv: [дата, посетители, просмотры, заявки]
+  const kw = new Map(list.map((d) => [d, [d, 0, 0, 0]]));
+  for (const r of db.prepare("SELECT day, step, people FROM stats_steps WHERE step LIKE 'kw-%' AND day >= ?").all(list[0])) {
+    const row = kw.get(r.day); if (row) row[['kw-visit', 'kw-view', 'kw-form'].indexOf(r.step) + 1] = r.people;
+  }
   const count = (sql) => db.prepare(sql).get().n;
   return {
     site: 'topbaltic.eu', at: new Date().toISOString(),
@@ -139,6 +156,7 @@ function summary(days = 31) {
     subscribers: count('SELECT COUNT(*) n FROM subscribers WHERE confirmed = 1'),
     orders: count("SELECT COUNT(*) n FROM orders WHERE status NOT IN ('pending','cancelled')"),
     days: [...rows.values()],
+    klikweb: [...kw.values()],
   };
 }
 
@@ -150,4 +168,4 @@ function startSummary() {
   setInterval(() => { if (last !== today()) write(); }, 300e3).unref();
 }
 
-module.exports = { middleware, step, login, report, summary, startSummary };
+module.exports = { middleware, step, login, klikweb, report, summary, startSummary };

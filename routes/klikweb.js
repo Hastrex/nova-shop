@@ -1,10 +1,11 @@
 /**
  * Форма заявки с сайта klikweb.lv: у него нет своего сервера, поэтому заявка приходит сюда и уходит письмом.
- * В базе магазина ничего не сохраняется. Адрес получателя: KLIKWEB_FORM_TO.
+ * В базе магазина сохраняются только суммы по дням: посещения и число заявок. Адрес получателя: KLIKWEB_FORM_TO.
  */
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { sendMail, mailEnabled } = require('../src/mailer');
+const stats = require('../src/stats');
 
 const router = express.Router();
 const ORIGINS = ['https://klikweb.lv', 'https://www.klikweb.lv'];
@@ -20,6 +21,10 @@ router.use((req, res, next) => {
 const limiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
   handler: (req, res) => res.status(429).json({ ok: false }) });
 
+// Посещение страницы: только плюс один к счётчику дня
+const hitLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 200, handler: (req, res) => res.status(429).end() });
+router.post('/hit', hitLimiter, (req, res) => { stats.klikweb(req); res.status(204).end(); });
+
 router.post('/', limiter, express.urlencoded({ extended: false, limit: '20kb' }), async (req, res) => {
   const body = req.body || {};
   // Ловушка для ботов: скрытое поле должно остаться пустым
@@ -32,6 +37,7 @@ router.post('/', limiter, express.urlencoded({ extended: false, limit: '20kb' })
   try {
     await sendMail({ to: process.env.KLIKWEB_FORM_TO, replyTo: email, subject: `KlikWeb: заявка, ${f.name.replace(/\s+/g, ' ')}`,
       text: FIELDS.map(([k, label]) => `${label}: ${f[k] || '—'}`).join('\n') });
+    stats.klikweb(req, true);
     res.json({ ok: true });
   } catch (e) {
     console.error('Заявка KlikWeb не отправлена:', e.message);
