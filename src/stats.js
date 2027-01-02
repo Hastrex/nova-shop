@@ -106,4 +106,48 @@ function report(days = 30) {
   };
 }
 
-module.exports = { middleware, step, report };
+/** Вход покупателя в аккаунт: каждый человек один раз в день, в путь покупателя этот счётчик не входит */
+function login(req) {
+  const ua = req.get('user-agent') || '';
+  const id = visitorId(req, ua);
+  if (seen.has(`login:${id}`)) return;
+  seen.add(`login:${id}`);
+  try { upStep.run(day, 'login'); } catch { /* статистика не должна ломать сайт */ }
+}
+
+/**
+ * Сводка для личного дашборда владельца: одна строка «[site-stats] {...}» в журнале сервера.
+ * Только суммы по дням, без имён и адресов. Дашборд читает последнюю строку через Render.
+ * Строка дня: [дата, посетители, просмотры, новые аккаунты, входы, новые подписчики рассылки, оплаченные заказы].
+ */
+function summary(days = 31) {
+  const riga = (d) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' });
+  const list = Array.from({ length: days }, (_, i) => riga(new Date(Date.now() - (days - 1 - i) * 86400000)));
+  const rows = new Map(list.map((d) => [d, [d, 0, 0, 0, 0, 0, 0]]));
+  const add = (d, col, n) => { const r = rows.get(d); if (r) r[col] += n; };
+  for (const r of db.prepare('SELECT day, visitors, views FROM stats_days WHERE day >= ?').all(list[0])) { add(r.day, 1, r.visitors); add(r.day, 2, r.views); }
+  for (const r of db.prepare("SELECT day, people FROM stats_steps WHERE step = 'login' AND day >= ?").all(list[0])) add(r.day, 4, r.people);
+  // В базе время UTC, день нужен рижский
+  const byTime = (sql, col) => { for (const { at } of db.prepare(sql).all()) add(riga(new Date(at.replace(' ', 'T') + 'Z')), col, 1); };
+  byTime("SELECT created_at at FROM users WHERE role != 'admin'", 3);
+  byTime('SELECT COALESCE(confirmed_at, created_at) at FROM subscribers WHERE confirmed = 1', 5);
+  byTime("SELECT created_at at FROM orders WHERE status NOT IN ('pending','cancelled')", 6);
+  const count = (sql) => db.prepare(sql).get().n;
+  return {
+    site: 'topbaltic.eu', at: new Date().toISOString(),
+    accounts: count("SELECT COUNT(*) n FROM users WHERE role != 'admin'"),
+    subscribers: count('SELECT COUNT(*) n FROM subscribers WHERE confirmed = 1'),
+    orders: count("SELECT COUNT(*) n FROM orders WHERE status NOT IN ('pending','cancelled')"),
+    days: [...rows.values()],
+  };
+}
+
+/** Пишет сводку при запуске и раз в сутки, сразу после полуночи по Риге: вчерашний день уже полный */
+function startSummary() {
+  let last = null;
+  const write = () => { last = today(); try { console.log('[site-stats] ' + JSON.stringify(summary())); } catch (e) { console.error('site-stats', e.message); } };
+  write();
+  setInterval(() => { if (last !== today()) write(); }, 300e3).unref();
+}
+
+module.exports = { middleware, step, login, report, summary, startSummary };

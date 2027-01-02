@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const { db } = require('../src/db');
 const { signIn, signOut, signPending, readPending } = require('../src/auth');
 const totp = require('../src/totp');
+const stats = require('../src/stats');
 
 const router = express.Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, handler: (req, res) => res.status(429).render('error', { title: req.t('Pārāk daudz mēģinājumu. Lūdzu, mēģiniet vēlreiz pēc 15 minūtēm.'), message: '' }) });
@@ -27,6 +28,7 @@ router.post('/login', limiter, (req, res) => {
     return res.redirect(`/login/2fa${n ? `?next=${encodeURIComponent(n)}` : ''}`);
   }
   signIn(res, u);
+  if (u.role !== 'admin') stats.login(req);
   res.redirect(safeNext(req.body.next) || (u.role === 'admin' ? '/admin' : '/account'));
 });
 
@@ -45,6 +47,7 @@ router.post('/login/2fa', limiter, (req, res) => {
   }
   res.clearCookie('sid2fa');
   signIn(res, u);
+  if (u.role !== 'admin') stats.login(req);
   res.redirect(safeNext(req.body.next) || (u.role === 'admin' ? '/admin' : '/account'));
 });
 

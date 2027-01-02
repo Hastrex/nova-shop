@@ -145,4 +145,7 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-app.listen(port, () => console.log(`🛍  Магазин запущен: http://localhost:${port}  (админка: /admin)`));
+app.listen(port, () => {
+  console.log(`🛍  Магазин запущен: http://localhost:${port}  (админка: /admin)`);
+  require('./src/stats').startSummary();
+});
